@@ -13969,16 +13969,160 @@ function ovFit(){FITRAF=0;if(FITLOCK)return;FITLOCK=true;try{const B=ovBox;if(!B
   if(!(innerHeight<720||innerWidth<960))return;
   const cs=getComputedStyle(ov),ah=ov.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-2,aw=ov.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-2;
   const body=B.querySelector(':scope>.ovbody');
-  const natural=()=>{const s0=B.style.maxHeight,b0=body&&body.style.overflow,f0=body&&body.style.flex;B.style.maxHeight='none';if(body){body.style.overflow='visible';body.style.flex='none'}
-    const r=B.getBoundingClientRect(),h=r.height,w=Math.max(r.width,B.scrollWidth*(r.width/(B.clientWidth||r.width)));B.style.maxHeight=s0;if(body){body.style.overflow=b0;body.style.flex=f0}return {h,w}};
-  let z=1;for(let i=0;i<5;i++){const n=natural(),f=Math.min(1,ah/n.h,aw/n.w);if(f>.985)break;const nz=Math.max(.5,z*f*.99);if(Math.abs(nz-z)<.005)break;z=nz;B.style.zoom=String(z)}}
+  /* measured once at full size, then zoomed in one step: browsers disagree about how a zoomed box reports its size,
+     so measuring after zooming could shrink too far on one phone and not far enough on another */
+  const s0=B.style.maxHeight,b0=body&&body.style.overflow,f0=body&&body.style.flex;B.style.maxHeight='none';if(body){body.style.overflow='visible';body.style.flex='none'}
+  const r=B.getBoundingClientRect(),h=Math.max(r.height,B.scrollHeight)+(body?Math.max(0,body.scrollHeight-body.clientHeight):0),w=Math.max(r.width,B.scrollWidth);B.style.maxHeight=s0;if(body){body.style.overflow=b0;body.style.flex=f0}
+  const f=Math.min(1,ah/h,aw/w);if(f<.999)B.style.zoom=String(Math.max(.5,f*.98));FITSZ=B.innerHTML.length+'|'+Math.round(h)+'|'+Math.round(w)}
   catch(er){FITERR.push(er)}finally{FITLOCK=false}}
+let FITSZ='';
 const ovFitSoon=()=>{if(!FITRAF)FITRAF=requestAnimationFrame(()=>requestAnimationFrame(ovFit))};
 {const o0=overlay;overlay=function(){try{ovBox.style.zoom=''}catch(e){}const r=o0.apply(this,arguments);ovFitSoon();return r}}
 try{new MutationObserver(()=>{if(!FITLOCK)ovFitSoon()}).observe(ovBox,{childList:true,subtree:true,characterData:true})}catch(e){}
-addEventListener('resize',ovFitSoon);try{screen.orientation&&screen.orientation.addEventListener('change',ovFitSoon)}catch(e){}
+addEventListener('resize',ovFitSoon);
+/* refit when the pixel font finishes loading (text gets wider) and whenever the menu's content changes size */
+try{document.fonts&&document.fonts.addEventListener('loadingdone',ovFitSoon);document.fonts&&document.fonts.ready.then(ovFitSoon)}catch(e){}
+try{const RO=new ResizeObserver(()=>{if(!FITLOCK&&!ov.hidden)ovFitSoon()});const watch=()=>{try{RO.disconnect();const b=ovBox.querySelector(':scope>.ovbody')||ovBox;for(const c of b.children)RO.observe(c)}catch(e){}};new MutationObserver(watch).observe(ovBox,{childList:true});watch()}catch(e){}try{screen.orientation&&screen.orientation.addEventListener('change',ovFitSoon)}catch(e){}
 /* on short screens the menu's backdrop is darker, so floor banners behind it don't show through the title */
-{const st=document.createElement('style');st.textContent='@media (max-height:720px){.ov{background:rgba(8,3,2,.93)!important}}';document.head.appendChild(st)}
+{const st=document.createElement('style');st.textContent='@media (max-height:720px){.ov{background:rgba(8,3,2,.93)!important}}'+
+  /* keep menus clear of the notch, rounded corners and home bar on phones (the app draws edge to edge) */
+  ':root{--sat:env(safe-area-inset-top,0px);--sar:env(safe-area-inset-right,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px)}'+
+  '.ov{padding:max(18px,var(--sat)) max(18px,var(--sar)) max(18px,var(--sab)) max(18px,var(--sal))!important}'+
+  '@media (max-height:500px){.ov{padding:max(8px,var(--sat)) max(10px,var(--sar)) max(8px,var(--sab)) max(10px,var(--sal))!important}}';document.head.appendChild(st)}
+
+/* ================= phone layouts: dense menus get their own compact layouts on short screens =================
+   A landscape phone is about 360px tall once the notch and home bar are cleared. Instead of shrinking a desktop
+   layout until it is unreadable, these menus rearrange to use the width: the team screen puts the slots beside the
+   roster, the travelling NPCs put their portrait beside their scene, long lists run in two or more columns. */
+{const st=document.createElement('style');st.textContent=`@media (max-height:500px){
+#ovBox>.ovhead{margin:0 0 3px!important;gap:8px!important}
+#ovBox>.ovhead h3{font-size:18px!important}
+#ovBox>.ovhead .ovback,#ovBox>.ovhead .ovact button{min-height:30px!important;padding:3px 10px!important;font-size:13px!important}
+#ovBox>.ovbody{padding:0 2px 2px!important}
+#ovBox h3{margin:2px 0 4px}
+#ovBox p{margin:3px 0}
+#ovBox h4{margin:4px 0}
+#ovBox .menu{gap:7px;margin-top:6px}
+#ovBox .menu>button,#ovBox .menu>span>button{padding:6px 16px;min-height:36px;font-size:16px}
+#ovBox .row{padding:4px 10px}
+#ovBox .row button{min-height:32px;padding:4px 12px;font-size:14px}
+
+/* team screen: the three slots, active synergies and the preset buttons stand in a column beside the whole roster */
+#ovBox>.ovbody:has(>.tslots){display:grid!important;grid-template-columns:150px 1fr;grid-template-rows:auto auto auto 1fr;column-gap:10px;row-gap:5px;align-items:start;align-content:start}
+#ovBox>.ovbody:has(>.tslots)>*{grid-column:1/-1}
+#ovBox>.ovbody>.tslots{grid-column:1!important;grid-row:2;flex-direction:column;margin:0!important;gap:4px!important;justify-content:flex-start}
+#ovBox>.ovbody>.tpool{grid-column:2!important;grid-row:2/5;margin:0!important;grid-template-columns:repeat(7,minmax(0,1fr))!important;gap:4px!important}
+#ovBox>.ovbody:has(>.tslots)>.synbox{grid-column:1!important;grid-row:3;margin:0!important;padding:0!important;font-size:11px}
+#ovBox>.ovbody:has(>.tslots)>.tpre-bar{grid-column:1!important;grid-row:4;margin:0!important;flex-direction:column;align-items:stretch;gap:4px!important}
+#ovBox .tslot{width:150px!important;min-height:0!important;height:auto;padding:2px 5px 2px 6px!important;display:grid!important;grid-template-columns:44px 1fr;grid-template-rows:auto auto;column-gap:6px;row-gap:0;align-items:center;justify-items:start;text-align:left}
+#ovBox .tslot img{grid-row:1/3;width:44px!important;height:44px!important}
+#ovBox .tslot b{font-size:14px;align-self:end}#ovBox .tslot small{font-size:11px;align-self:start}
+#ovBox .tslot i{left:3px;top:1px;font-size:12px}
+#ovBox .tslot.empty{display:flex!important;height:50px;justify-content:center;align-items:center}
+#ovBox .tpick{padding:2px 1px!important;font-size:12px!important;gap:0 4px!important;flex-direction:row!important;flex-wrap:wrap;justify-content:center;align-content:center;line-height:1.2}
+#ovBox .tpick img{width:52px!important;height:52px!important;flex:0 0 100%;object-fit:contain}
+#ovBox .tpick b{flex:0 0 100%;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ovBox .tpick em{font-size:11px}
+#ovBox .tpick small{display:none}
+#ovBox .tpick .rar{font-size:10px;padding:0 3px;line-height:13px}
+#ovBox .tflt{margin:0!important}
+#ovBox .tflt button{min-height:24px!important;padding:1px 7px!important;font-size:12px!important}
+#ovBox>.ovbody:has(>.tslots) .synbox h4{font-size:12px;margin:2px 0}
+#ovBox>.ovbody:has(>.tslots) .synbox>div{font-size:11px!important;margin:1px 0!important}
+#ovBox>.ovbody:has(>.tslots) .synbox>div>span,#ovBox>.ovbody:has(>.tslots) .synbox>p,#ovBox>.ovbody:has(>.tslots) .synbox>p~div{display:none}
+#ovBox .tpre-bar button{min-height:30px!important;padding:3px 8px!important;font-size:13px!important;width:auto}
+
+/* travelling NPCs (tanuki, gambler, shrine, ronin, smith, ferryman, lanterns): portrait and words beside their scene */
+#ovBox>.ovbody:has(>.evd){display:grid!important;grid-template-columns:auto auto;justify-content:center;align-items:center;column-gap:16px;row-gap:6px}
+#ovBox>.ovbody:has(>.evd)>*{grid-column:1/-1}
+#ovBox>.ovbody:has(>.evd+canvas)>.evd{grid-column:1;grid-row:1;flex-direction:column;align-items:flex-start;max-width:300px;margin:0!important;gap:6px}
+#ovBox>.ovbody>.evd+canvas{grid-column:2;grid-row:1;width:min(400px,46vw)!important;height:auto!important}
+#ovBox .evd{margin:0 auto 6px!important;gap:12px!important}
+#ovBox .evd>canvas{width:92px!important;height:92px!important}
+#ovBox .evd .evs{margin:2px 0}
+
+/* long lists of rows run in two columns */
+#ovBox>.ovbody:has(>.row~.row~.row~.row~.row~.row){display:grid!important;grid-template-columns:1fr 1fr;column-gap:6px;row-gap:4px;align-content:start}
+#ovBox>.ovbody:has(>.row~.row~.row~.row~.row~.row)>:not(.row){grid-column:1/-1}
+/* pause: two columns of buttons beside the run summary */
+#ovBox .pzg .menu{display:grid!important;grid-template-columns:1fr 1fr;gap:5px!important}
+#ovBox .pzg .menu button{min-height:34px!important;padding:4px 8px!important;font-size:14px!important}
+#ovBox .pzg .menu button:first-child{grid-column:1/-1}
+
+/* characters: one row of ten, square portraits */
+#ovBox .clist.cmp{grid-template-columns:repeat(10,minmax(0,1fr))!important;gap:4px!important;margin:0!important}
+#ovBox .clist.cmp .ccard{padding:3px 1px!important;gap:0!important}
+#ovBox .clist.cmp .ccard .cpor{width:100%!important;height:auto!important;aspect-ratio:1;flex:none!important;padding:0!important;align-items:center!important}
+#ovBox .clist.cmp .ccard .cpor img{width:100%!important;height:100%!important;object-fit:contain}
+#ovBox .clist.cmp .chead b{font-size:12px!important}
+#ovBox .clist.cmp .cinfo button{min-height:24px!important;padding:1px 6px!important;font-size:11px!important}
+
+/* team & skills: each skill shows its name; hold it for the full text */
+#ovBox .ticols{gap:6px!important}
+#ovBox .ticols .row{padding:4px 8px!important}
+#ovBox .ticols small{font-size:12px!important;line-height:1.3!important;margin:1px 0!important}
+#ovBox .ticols small.phs{display:block;border-bottom:1px dotted rgba(255,215,130,.25);padding:1px 0}
+
+/* mastery: one strip of faces, a compact header, tighter skill cards */
+#ovBox .mtabs{flex-wrap:nowrap!important;gap:2px!important;margin:0 0 3px!important;justify-content:center}
+#ovBox .mtab{padding:1px!important;min-width:0!important;min-height:0!important}
+#ovBox .mtab img{width:30px!important;height:30px!important}
+#ovBox .mtab span{display:none}
+#ovBox .mhead{margin:0!important;padding:0!important;min-height:0!important;gap:10px!important}
+#ovBox .mhead img{width:40px!important;height:40px!important}
+#ovBox .mgrid{gap:3px 6px!important}
+#ovBox .mgrid small{font-size:11px!important}
+
+/* controls: tighter rows */
+#ovBox .set{row-gap:2px!important}
+#ovBox .set label{min-height:0!important;padding:1px 4px!important}
+#ovBox .set kbd,#ovBox .set button{min-height:24px!important;padding:1px 8px!important;font-size:13px!important}
+
+/* inventory: tighter team cards and slots */
+#ovBox .iv3{gap:8px!important}
+#ovBox .ivt{padding:3px 6px!important;margin:0 0 3px!important;gap:6px!important}
+#ovBox .ivt img{width:36px!important;height:36px!important}
+#ovBox .ivsk{gap:2px!important}
+#ovBox .ivsk span{font-size:11px!important;padding:0 4px!important;line-height:16px!important}
+#ovBox .ivc{min-height:0!important;height:44px!important}
+#ovBox .ivfoot{display:none}
+
+/* codex: more columns */
+#ovBox .grid2:has(>.cx){grid-template-columns:repeat(8,minmax(0,1fr))!important;gap:3px!important}
+#ovBox .grid2>.cx{padding:3px 5px!important;min-height:0!important;font-size:12px}
+#ovBox>.ovbody>h3{font-size:16px!important;margin:6px 0 2px!important}
+
+/* achievements and mastery: names on the card, the details on hold */
+#ovBox .acx small.phd{display:none}
+#ovBox .acx{min-height:0!important;padding:2px 4px!important}
+#ovBox .mgrid h4 small,#ovBox .mn2 small,#ovBox .mn2 i{display:none!important}
+#ovBox .mn2{padding:6px 8px 6px 6px!important;font-size:14px!important;align-content:center}
+#ovBox .mn2 .mk{grid-row:auto!important;font-size:16px!important}
+#ovBox .mn2 b{padding-right:28px}
+#ovBox .mhead small{font-size:11px!important}
+
+/* NPC offers: smaller portrait, compact choice cards */
+#ovBox .evd>canvas{width:72px!important;height:72px!important}
+#ovBox .evd .evn{font-size:17px!important}
+#ovBox .evd .evs{font-size:13px!important}
+#ovBox .rcards{gap:8px!important;margin:4px 0!important}
+#ovBox .rcard{padding:6px 8px!important;gap:2px!important;font-size:13px!important}
+#ovBox .rcard .rk{font-size:24px!important}
+
+/* summoning: smaller seal, square portraits */
+#ovBox .gseal{width:96px!important;height:96px!important}
+#ovBox .gseal .ring{width:110px!important;height:110px!important}
+#ovBox .gseal .core{width:96px!important;height:96px!important;font-size:40px!important;line-height:96px!important}
+#ovBox .fpick{padding:2px 1px!important}
+#ovBox .fpick img{width:44px!important;height:44px!important}
+#ovBox .gz{gap:12px!important}
+
+/* the one-time "press and hold" hint stays small and out of the way of buttons */
+#lphint{top:calc(6px + var(--sat))!important;bottom:auto!important;font-size:12px!important;padding:4px 10px!important}
+}`;document.head.appendChild(st)}
+/* team & skills on a phone: keep each skill's name, move its long description into the hold-to-read tooltip */
+{const o0=overlay;overlay=function(){const r=o0.apply(this,arguments);try{if(innerHeight<=500)queueMicrotask(()=>{for(const sm of ovBox.querySelectorAll('.ticols small')){const t=sm.textContent,i=t.indexOf(' — ');if(i>0&&!sm.dataset.tip){sm.dataset.tip=t;sm.textContent=t.slice(0,i);sm.classList.add('phs')}}
+  for(const a of ovBox.querySelectorAll('.acx')){const sm=a.querySelector('small');if(sm&&!sm.classList.contains('phd')){sm.classList.add('phd');a.dataset.tip=(a.dataset.tip?a.dataset.tip+'\n':'')+sm.textContent}}})}catch(e){}return r}}
 
 /* ================= tooltips on touch: long-press to read =================
    Phones can't hover, so on a touchscreen: press and hold anything that has a tooltip (relics, blessings, characters,
@@ -14045,7 +14189,7 @@ function splashCanvas(id){const S=SPLASH[id],R=RIG[id];if(!S||!R)return null;let
 {const pp=posePortraitCanvas;posePortraitCanvas=function(id){try{const c=splashCanvas(id);if(c)return c}catch(e){}return pp.apply(this,arguments)}}
 try{for(const k in PPC)delete PPC[k];for(const k in DJPP)delete DJPP[k]}catch(e){}
 /* the summoning reveal showed portraits stretched to 3:4; splash art is square */
-{const st=document.createElement('style');st.textContent='.reveal .gface img{width:160px;height:160px;object-fit:contain}.gzr .gface img{width:132px;height:132px}';document.head.appendChild(st)}
+{const st=document.createElement('style');st.textContent='.reveal .gface img{width:160px;height:160px;object-fit:contain}.gzr .gface img{width:132px;height:132px}.fpick img{width:52px!important;height:52px!important;object-fit:contain}.gstage .gfate img{width:36px!important;height:36px!important;object-fit:contain}';document.head.appendChild(st)}
 
 /* ================= the loading screen goes once the game is ready ================= */
 try{const b=document.getElementById('boot');if(b){b.style.opacity='0';b.style.pointerEvents='none';setTimeout(()=>b.remove(),500)}}catch(e){}
