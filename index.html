@@ -7770,9 +7770,9 @@ let TFK=1;{const D=Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prot
 /* ================= 修練場 the tutorial: a hand-built castle wing, then a tour of the castle grounds =================
    Six halls, one lesson each, joined by sealed gates that open when the lesson is done:
    1 movement · 2 combat · 3 defence · 4 skills · 5 the team · 6 a run's rewards and the stairs.
-   The player borrows Kage, Kotone and Kaito; nothing can kill them here. Finishing gives a Spirit Key. */
+   The player borrows Kage, Kaito and Hotaru; nothing can kill them here. Finishing gives a Spirit Key. */
 const TUTERR=[];let TUT=null,TOUR=null;
-const TLOAN=['kage','kotone','kaito'];
+const TLOAN=['kage','kaito','hotaru'];
 const tkey=c=>(window.TOUCHNAME&&window.TOUCHNAME(c))||keyLabel((KB[c]||KB_DEF[c])[0]);
 const tAtk=()=>'Click / '+tkey('atk'),tPar=()=>'Right-click / '+tkey('parry');
 
@@ -7833,8 +7833,8 @@ const TSTEPS=[
  {r:'r4',s:4,t:()=>`Skill 2 is E: Shockwave Dash. Press ${tkey('skill2')} toward a yōkai. Skills recharge on the bar at the bottom.`,ok:()=>TUT.e},
  {r:'r4',s:4,t:()=>`Kills charge your ultimate. It's full: press Shift+${tkey('skill1')} (or ${tkey('ult')}) and clear the hall.`,on(){ultC=ultNeed();for(const [x,y] of [[44,21],[55,21],[44,27],[55,27],[50,24]])tMob('kodama',x,y);tMob('oni',50,21)},ok:()=>TUT.u&&!tAlive('r4').length,
    done(){toasts.push({tut:1,t:'Tip · '+tkey('auto')+' toggles auto-target if you would rather not aim',life:6});tGate('g4',true)}},
- {r:'r5',s:5,t:()=>`You fight as a team of three. Press 2 to swap to Kotone.`,ok:()=>CH()==='kotone'},
- {r:'r5',s:5,t:()=>`Each ally keeps their own cooldowns and ultimate (see the column on the right). Press 3 to swap to Kaito.`,ok:()=>CH()==='kaito'},
+ {r:'r5',s:5,t:()=>`You fight as a team of three. Press 2 to swap to Kaito.`,ok:()=>CH()==='kaito'},
+ {r:'r5',s:5,t:()=>`Each ally keeps their own cooldowns and ultimate (see the column on the right). Press 3 to swap to Hotaru.`,ok:()=>CH()==='hotaru'},
  {r:'r5',s:5,t:()=>`Swapping in strikes with an entry attack. Stand next to a dummy and swap (1, 2 or 3) to break it. Only swap-in attacks work on these.`,on(){TUT.swapT=-9;TUT.set=[tDummy(25,22,1,{tutSwap:1}),tDummy(29,25,1,{tutSwap:1}),tDummy(32,22,1,{tutSwap:1})]},prog:()=>[TUT.set.filter(e=>e.hp<=0).length,3],ok:()=>TUT.set.every(e=>e.hp<=0)},
  {r:'r5',s:5,t:()=>'Finish the hall. Benched allies charge their ultimate at half speed from your kills.',on(){for(const [x,y] of [[24,22],[27,25],[30,22],[32,26],[26,27]])tMob('kodama',x,y);tMob('oni',28,23)},ok:()=>!tAlive('r5').length,
    done(){toasts.push({tut:1,t:'Allies have elements · mixing fire, frost and lightning on one yōkai sets off a combo',life:7});tGate('g5',true)}},
@@ -13057,6 +13057,909 @@ function preSuggest(){const H=SAVE.hist||[],cnt={};for(const h of H){const T=(h.
 #ov .tpre .b2{margin:0;min-height:36px;padding:4px 12px;font-size:13px}
 #ov .tpre-msg{font-size:13px;color:#ffcf5a;min-height:1em;margin:6px 0}`;document.head.appendChild(st)}
 ACT.preBack=()=>{TPMSG='';teamScreen()};
+
+/* ================= 物語 story data: Kagejō is the last memory of Lord Kagemori =================
+   The lord shut his castle gate on his own town on the last night of a siege; the town drowned in the moat.
+   He survived, grew old, and is dying somewhere far away. The castle is his memory, rebuilt every night so he never
+   has to reach the gate at the bottom. The heroes are people from his life, remembered wrong.
+
+   Lines are "speaker|text". Speakers: a hero id, v (the voice in the walls), n (narration), lord, sys,
+   miko / sensei / smith / kamen (the castle grounds), @ (whoever is leading the team).
+
+   ADDING A NEW HERO: give them ST_TH[id] (five scenes, see the shape below), ST_BYE[id] (one goodbye line at the gate),
+   and optionally a few ST_DUO entries. Answer three questions first: who were they to the lord, how does he remember them
+   wrong, and where were they on the night of the gate. Scene 1 the legend · 2 a crack · 3 the contradiction ·
+   4 the real memory · 5 the gate. */
+
+/* floors a hero's 1st…5th scene needs (and that many runs with them) */
+const ST_TFL=[2,6,11,16,21];
+
+const ST_PRO=`n|Dark. Rain somewhere far above. The smell of old lacquer and wet stone.
+v|Wake up.
+n|A man in red armour sits up on a cold floor. His face is a mask. He cannot remember putting it on.
+kage|Where is this?
+v|Kagejō. My castle. What I have left of it.
+v|You fell in. Everyone falls in, sooner or later. Don't think about it too hard.
+v|There are two others with you. You will need them. The halls are not kind tonight.
+kaito|Smells like the sea down here.
+hotaru|…It smells like a moat.
+v|Walk. I will teach you how to stay alive inside me.`;
+
+/* whispers as each training hall's gate opens */
+const ST_TUTW={g1:'Good. You walk like someone who has been here before.',g2:'The oni were men once. Most things here were.',
+  g3:'Turn it back on them. I was never any good at that.',g4:'Each of you can do something no one else can. I used to know what.',
+  g5:'Three of you. Never leave one standing alone at a door. Remember that, even if I did not.'};
+const ST_TUTEND=`n|Stairs, going down. Of course they go down.
+v|Below this are the castle grounds. Rest there between nights. Then come back down to me.
+hotaru|How far down does it go?
+v|All the way to the gate.
+kage|What gate?
+v|…Go on. The grounds are warm. I keep them warm.`;
+
+/* ---------- the twenty threads ---------- */
+const ST_TH={
+kage:[
+`n|Kage stops at a lacquered mirror in the corridor. The mask looks back at him.
+kage|It won't come off. I've tried. The straps aren't tied to anything.
+v|Leave it on. It suits you.
+kage|Who's there?
+v|Only the castle. Keep walking.`,
+`n|A door at the end of the hall has no handle. Kage stands in front of it for a long time.
+kage|I know this door. I don't know why.
+v|There is nothing behind it.
+kage|Then why are you whispering?`,
+`n|In a flooded corridor the water lies perfectly still. Kage's reflection is an old man in a sleeping robe.
+n|He raises a hand. The old man raises a hand.
+v|Don't look down there. The water lies.
+kage|The water's the only thing in here that doesn't.`,
+`kage|Every order you give, I hear twice. Once from the walls. Once in my own mouth.
+v|We have the same voice. It happens in old houses.
+kage|Gōtetsu calls me 'my lord' when he forgets himself.
+v|He is a kind man. He forgets many things.
+kage|No. He remembers. That's the trouble.`,
+`n|Burning towers, frozen halls, lanterns that burn for no one. Kage walks through all of it now without looking.
+kage|I'm not a samurai who fell in. I'm the part of you that keeps coming down here.
+v|…Yes.
+kage|You send me to find the room you hid.
+v|I send you so I never have to go myself.
+kage|It's a gate, isn't it. And I'm the one holding the bar.
+v|We are. We always were.`],
+kaito:[
+`kaito|Salt. Smell that? There's sea down here somewhere.
+v|There is no sea under a castle.
+kaito|Then what's all the water?
+v|A moat. Only a moat.`,
+`n|Kaito plants his spear and the floodwater turns slowly around it.
+kaito|Everyone says I'm from the drowned coast. I've never seen a coast.
+kaito|I remember a ferry rope. A pole. A lot of people wanting to cross.
+v|You were a great lancer. Everyone said so.
+kaito|Who's everyone?`,
+`kaito|I wasn't a warrior. I poled the ferry across the moat, back when the town still needed one.
+v|A ferryman is a small thing to remember.
+kaito|So you made me bigger. Gave me a spear.
+v|I wished someone had fought for them.
+kaito|Someone did. Just not with a spear.`,
+`n|In the frozen halls Kaito keeps one hand on the wall, as if he's counting.
+kaito|Eleven crossings. That's how many I made that night before the boat went over.
+kaito|Children first. Then the old ones. Then anyone.
+v|The gate was shut by then.
+kaito|I know. That's why I was ferrying them away from it.`,
+`kaito|I went back for a twelfth. The water was so full of people there wasn't room for the boat.
+kaito|I don't hate you. I want you to know that before we get to the bottom.
+v|Why not?
+kaito|Because you're down here every night with us. Same as me. Still crossing.`],
+hotaru:[
+`n|Hotaru presses a paper ward to a door. Then the next. Then the next.
+hotaru|I don't know why I do it. Every door I pass, I need to know it will open.
+v|Wards are for keeping things out.
+hotaru|Not mine.`,
+`hotaru|I grew up at a mountain shrine. They sent me there when I was six. I don't remember who 'they' were.
+v|Someone who wanted you safe.
+hotaru|Safe from what?
+v|From what came later.`,
+`n|A firefly drifts out of Hotaru's sleeve and settles on a lantern that has never been lit.
+hotaru|I didn't carry a torch that night. Shizuka says she only saw torches.
+hotaru|I had a paper lantern. A small one, full of fireflies, because I was showing off.
+v|Stop.
+hotaru|You remember it too. Don't you.`,
+`hotaru|I came home. I heard the castle was under siege and I walked down the mountain to be with my father.
+hotaru|I reached the gate after dark. It was already shut.
+v|There were enemy soldiers in the town.
+hotaru|There were families in the town. I was standing with them.`,
+`n|Hotaru stops at the head of the stairs with a ward in her hand, and doesn't put it on anything.
+hotaru|You're my father.
+v|…
+hotaru|You heard my voice at the gate. I called you 'Father', and you said, 'Hold it shut.'
+v|I thought it was a trick. I thought the enemy had taught someone your voice.
+hotaru|It was me. It was only ever me.`],
+akane:[
+`akane|The yōkai don't look at me the way they look at the others.
+v|You are one of them. Half.
+akane|Am I? Then why do I bleed red?`,
+`n|Akane rubs at one of her horns with her thumb. Black flakes off onto her fingers.
+akane|…It's paint.
+v|It is not paint.
+akane|It's lacquer. Someone painted horns on me. Badly.`,
+`akane|I remember a banner. Blue, with a crane on it. Not this castle's crest.
+v|The enemy flew a crane.
+akane|I know. I carried it.
+v|Then you understand why you are an oni here.
+akane|Because it's easier for you if I am.`,
+`akane|I was a scout. Seventeen. They sent me up to the walls to count your archers.
+akane|I counted your townspeople instead. Hundreds, pressed against the gate, the moat behind them.
+akane|I put my swords down and pulled people out of the water. My own side shot at me for it.
+v|That is not what I remember.
+akane|I know. You remember a demon. Demons are easier to lose to.`,
+`akane|Here's the part you really don't like.
+akane|My army didn't drive them into the water. They were done with the town. They wanted the keep.
+akane|The town had nowhere to go because your gate was shut and your bridge was on fire.
+v|…
+akane|You didn't lose them to us. You never let them in.`],
+shizuka:[
+`shizuka|Every arrow I loose down here goes exactly where I mean it to.
+v|You never missed. Everyone knew that.
+shizuka|Then why does it feel like a lie?`,
+`n|On a flooded floor Shizuka draws, aims at an oni, and watches the arrow curve away into black water.
+shizuka|Again.
+n|It happens again.
+v|The air is damp down here. It warps the shafts.
+shizuka|My shafts don't warp.`,
+`shizuka|I was captain of the gate guard. Twelve archers on the wall above the gate.
+shizuka|The order came: anyone who tries to climb the gate, shoot.
+v|There were enemy scouts in that crowd.
+shizuka|There was a girl with a paper lantern. Full of fireflies.`,
+`shizuka|I'll tell you what really happened, since you've built a whole castle to avoid it.
+shizuka|I aimed wide. All night. Every arrow I loosed went into the water.
+shizuka|I told my archers to do the same. Some of them did.
+v|You disobeyed me.
+shizuka|Some of them didn't.`,
+`n|Shizuka sets her bow down on the stairs. She has never done that before.
+shizuka|You remember me as the archer who never misses, because then I hit what you told me to hit.
+shizuka|I missed. On purpose. And it didn't matter, because the water did it for you.
+v|Then why are you still carrying the bow?
+shizuka|Because you keep handing it back to me.`],
+raiko:[
+`raiko|Hear that? Under the floor. Boom. Boom.
+v|Only your drums.
+raiko|I'm not playing.`,
+`raiko|Everyone says I stole Raijin's drums. I like that story. It's got lightning in it.
+v|It is a good story.
+raiko|It's not mine though, is it.`,
+`n|Without meaning to, Raiko beats a slow pattern on the wall: two long, three short.
+raiko|I know this rhythm. My arms know it.
+v|Stop that. Please.
+raiko|Why? What does it mean?`,
+`raiko|I was the castle drummer. Not festivals. Signals.
+raiko|Two long, three short: close the gate.
+raiko|I got the order and I played it. Loud, so everyone on the wall would hear.
+v|You did your duty.
+raiko|The town heard it too. They knew what it meant before the bar came down.`,
+`raiko|That's why I never gave the drums back.
+raiko|Not because I stole them from a god. Because I can't put them down. I hear that pattern whenever it goes quiet.
+v|I hear it too.
+raiko|Good. Then let's play something else, you and me. When we get to the bottom.`],
+kotone:[
+`n|Kotone plays on the stairs. The song stops halfway, the way it always does.
+kotone|Huh. Lost my place.
+v|Play it again. It is my favourite.`,
+`kotone|I played at your court. Festival nights. You liked the slow songs.
+v|I remember.
+kotone|You never said my name, though. Just 'the shamisen girl'.
+v|…Kotone.
+kotone|There. Was that so hard?`,
+`kotone|Komachi says the poem she wrote that night has no ending. My song hasn't either.
+kotone|We were both in the keep. We both stopped at the same moment.
+v|Why?
+kotone|You know why. You heard it too.`,
+`kotone|You asked me to play that night. In the great hall, for the court, so no one would be frightened.
+kotone|It worked, for a while. Nobody heard the gate.
+kotone|Then the noise from the moat came up through the windows, and I stopped.
+v|I told you to keep playing.
+kotone|I know. I didn't.`,
+`kotone|I've stopped in the same place every night for sixty years.
+kotone|I think I know the rest now. I just don't want to play it until you're listening.
+v|I am listening.
+kotone|Not yet. At the gate. I'll play it to them, not to the court.`],
+gotetsu:[
+`gotetsu|My hands are cold. They're always cold. Strange, for a monk who stops landslides.
+v|You were the strongest man I ever knew.
+gotetsu|Was I?`,
+`n|Gōtetsu stops at a low arch where black water runs out under the wall.
+gotetsu|A water gate. I know the weight of this one.
+v|It has never been opened.
+gotetsu|It was opened once.`,
+`gotetsu|I never stopped a landslide. That's Kage's kind of story.
+gotetsu|I was your bodyguard. I stood behind you at the window that night.
+v|You stood in front of me. You always stood in front.
+gotetsu|Behind. You didn't want to see my face.`,
+`gotetsu|When the keep began to burn I picked you up like a sack of rice.
+gotetsu|Out through the water gate, under the wall, into the river. The water was full of… things.
+gotetsu|I kept my eyes on the far bank. I didn't look down once.
+v|You saved me.
+gotetsu|I saved you.`,
+`gotetsu|Hayate says there's a word for what I did. 'Loyal.'
+gotetsu|There were hands in that water. I could have taken one. I had an arm to spare.
+v|You had your orders.
+gotetsu|That's what I told myself on the far bank, every night after, until the cold got into my chest.
+gotetsu|I'm going to carry them this time. If you'll open the door.`],
+tsumugi:[
+`n|Tsumugi ties off a thread on a yōkai and frowns at it.
+tsumugi|Everyone here has strings. The yōkai. The walls. Us.
+v|You see things that are not there.
+tsumugi|I make dolls. I know a string when I see one.`,
+`tsumugi|I made dolls for your court. One of every courtier, for the doll festival. You had one too.
+v|I remember it. It was very handsome.
+tsumugi|It was. I was paid to make it handsome.`,
+`tsumugi|Look at us properly. Kurogane holds his guns like he's never fired one. Danjūrō knows his lines too well.
+tsumugi|We're your dolls. You're working the strings from somewhere up there.
+v|I am a castle. I have no hands.
+tsumugi|Then who's shaking?`,
+`tsumugi|That night I was in my workshop finishing one doll. A little girl in shrine white, holding a lantern.
+tsumugi|Your daughter was coming home. I wanted it done for when she arrived.
+v|She did not arrive.
+tsumugi|She arrived. She was just on the wrong side.`,
+`tsumugi|I'll tell you something about strings, my lord.
+tsumugi|You can't cut them in a hurry. You have to find each knot and undo it.
+tsumugi|That's what the climb is. Every floor, one knot.
+v|And when they are all undone?
+tsumugi|Then we're people again. And you're just a man holding a gate.`],
+hayate:[
+`hayate|Floor delivered. On time. As always.
+v|You were never late. Not once.
+hayate|I'm proud of that. I think.`,
+`n|Hayate tears down a corridor, stops dead, and checks his satchel.
+hayate|There's a letter in here. I don't remember picking it up.
+v|Don't open it.
+hayate|I never open them. That's the job.`,
+`hayate|I ran messages for you during the siege. Wall to keep, keep to wall, keep to the enemy camp under a white flag.
+hayate|The envoy gave me terms in the snow. Open the gate, let the town out, and they'd leave the keep alone.
+v|I remember the terms.
+hayate|I ran them to you in under a minute. Fastest I've ever been.`,
+`n|Hayate opens the satchel at last. The letter is in the lord's own hand. One word.
+hayate|'No.'
+hayate|I carried this back to the envoy. On time. The bridge burned an hour later.
+v|You did your job.
+hayate|I did my job perfectly.`,
+`hayate|Know what I think about, down here? That if I'd been slow. Just once.
+hayate|If I'd slipped in the snow. Stopped for breath. Given you an hour to change your mind.
+v|I would not have changed it.
+hayate|I know. I'd still have liked to give you the chance.
+hayate|For once I'm going to take my time. All the way to the gate.`],
+ofuyu:[
+`ofuyu|Fire, frost, lightning. They never agree. I like that in an argument.
+v|You were the cleverest woman at court.
+ofuyu|Was I at court? I thought I was in a storeroom.`,
+`ofuyu|I count things. Flasks, herbs, grain. I can't stop counting.
+v|A good habit.
+ofuyu|Three hundred bales of rice. Why do I keep coming back to three hundred?`,
+`n|In the frozen halls Ofuyu breathes on a wall of ice and writes numbers in the fog.
+ofuyu|I ran the storehouses the winter of the siege. I kept the ledger.
+ofuyu|Three hundred bales in the keep. The town was eating bark.
+v|The soldiers needed it.
+ofuyu|The soldiers needed a hundred.`,
+`ofuyu|I brought you the ledger. I said there was enough for everyone until spring.
+ofuyu|You said if the town was fed, the enemy would wait us out forever. Better the town went hungry and went home.
+v|It was strategy.
+ofuyu|The town had no other home. That's why they were at your gate.`,
+`ofuyu|Here's the thing I can't get past. There was enough.
+ofuyu|Not a lot. Not comfortable. But enough.
+ofuyu|That great skeleton down below is every person who didn't get some.
+v|I know what it is made of.
+ofuyu|Then stop calling it a monster.`],
+kurogane:[
+`kurogane|Black iron. Two barrels. And no idea where I learned to shoot.
+v|You were a famous drifter.
+kurogane|Famous where?`,
+`n|Kurogane breaks open a pistol to clean it. It's empty. It has always been empty.
+kurogane|There's no powder in it.
+v|Then how does it fire?
+kurogane|That's what I'm asking you.`,
+`kurogane|I wasn't a gunslinger. I was a trader. Foreign ships, port to port. I sold powder.
+kurogane|Never fired a shot in my life. You remember me with guns because you remember what I sold you.
+v|You sold good powder.
+kurogane|The best.`,
+`kurogane|You bought forty barrels the autumn before the siege.
+kurogane|On the last night you used six of them. On the bridge over the moat.
+v|To stop the enemy crossing.
+kurogane|The enemy wasn't on the bridge. Your town was.`,
+`kurogane|Funny thing about a trader. He never asks what you'll do with it.
+kurogane|I asked afterwards. Too late, like always.
+v|You could not have known.
+kurogane|I could have asked. That's all I'm saying. Somebody could have asked something, that night.`],
+mibu:[
+`mibu|Every yōkai shows you what it is, if you watch long enough.
+v|You read them all.
+mibu|All but one.`,
+`n|Mibu watches the empty air at the end of a corridor for a very long time.
+mibu|Something's watching us back.
+v|Only the castle.
+mibu|The castle blinks.`,
+`mibu|I was your eyes during the siege. I questioned people. Merchants, monks, anyone near the walls.
+mibu|I'd sit across from them and wait until they showed me something.
+v|You were very good at it.
+mibu|I was very sure. It isn't the same thing.`,
+`mibu|On the last night you asked me if there were enemy spies in the crowd at the gate.
+mibu|I'd questioned three people that week. One of them lied about where she'd been. I said yes.
+v|You told me there were spies.
+mibu|I told you there was one. You heard 'they'.`,
+`mibu|The woman who lied was a midwife. She'd been in the enemy camp, delivering a baby.
+mibu|I read everyone in that castle except the man giving the orders.
+mibu|I'm reading you now.
+v|And what do you see?
+mibu|An old man who was frightened and wanted it to be someone else's fault. You can stop now. I've seen it.`],
+komachi:[
+`n|It rains on the stairs. Komachi opens her umbrella over whoever is nearest.
+komachi|I don't let it touch my friends. I don't know why it matters so much.
+v|Because it rained that night.`,
+`komachi|There are poems on the walls down here. Mine. I know the brushwork.
+komachi|Spring, cranes, the lord's gardens. They're terrible.
+v|They are beautiful.
+komachi|They're flattering. That was the job.`,
+`komachi|I wrote one honest poem in my life. The last night, in the keep, while Kotone played.
+komachi|About the town. The lanes, the bathhouse, the fishmonger's daughter.
+v|I never read it.
+komachi|You read the first line and handed it back.`,
+`komachi|The rain is the poem. Did you know? Every drop that falls in here is a line of it.
+komachi|That's why I hold the umbrella. If it touches them they'll remember too fast.
+v|Then let it fall.
+komachi|Not yet. Not until you've read it.`,
+`komachi|I'll tell you how it ends, since you never got past the start.
+komachi|It ends with the town at your gate, in the rain. And one line about the lord.
+v|What line?
+komachi|You'll hear it at the bottom. I'll close the umbrella when you're ready.`],
+danjuro:[
+`danjuro|Ah! An audience!
+n|There is no audience. Danjūrō bows anyway.
+v|You were always my favourite.
+danjuro|Everyone's favourite. It's in the contract.`,
+`danjuro|I know my lines too well. Have you noticed? I never fluff a single one.
+danjuro|A real actor fluffs. A real actor forgets. I'm word-perfect, like a recording.
+v|Like a memory.
+danjuro|Exactly like a memory.`,
+`danjuro|My greatest role. 'The Lord of Kagejō Holds the Gate.' Sold out every night for a season.
+danjuro|I played you, my lord. Brave. Tall. A roll of thunder on the drums when you gave the order.
+v|I watched it twelve times.
+danjuro|Thirteen. I counted.`,
+`danjuro|The play was written afterwards. By your chronicler. Shuen, wasn't it?
+danjuro|In the play the town is lost to the enemy and you weep on the wall. Very moving.
+v|That is how I remember it.
+danjuro|No. That's how you remember the play.`,
+`danjuro|My troupe was in the town that night. Stage, costumes, all of us.
+danjuro|I was outside your gate wearing your face. The armour from the play. People thought I was you.
+danjuro|They begged me to open it. I couldn't. I was only pretending to be the lord.
+v|I am sorry.
+danjuro|Don't be sorry to me. I've had enough of your lines. Say them to the town.`],
+yuzuriha:[
+`yuzuriha|It's so cold in here. Come and stand by me. Everyone, closer.
+v|You keep people warm.
+yuzuriha|I keep people together. Warm is just what happens.`,
+`yuzuriha|I wasn't a shrine keeper. I was a midwife in the town. Half the children in it, I caught.
+v|It was a large town.
+yuzuriha|I knew it by first name.`,
+`yuzuriha|The week before, I went into the enemy camp to deliver a baby. A soldier's wife.
+yuzuriha|When I came back, your man in the mask asked me where I'd been, and I lied.
+v|Mibu.
+yuzuriha|I didn't think it mattered. A baby's a baby.`,
+`n|In the frozen halls Yuzuriha kneels and lifts a child-sized shape out of the ice. It is only a statue.
+yuzuriha|When the enemy came into the town, I brought everyone I could find up to the castle.
+yuzuriha|You'd promised. The castle would keep them. Everyone had heard you say it.
+v|I said it in spring.
+yuzuriha|Promises don't melt.`,
+`yuzuriha|I was at the front. I knocked first.
+yuzuriha|Gently, at first. Then not gently.
+yuzuriha|I had a baby in one arm. Someone else's. I'd caught her that morning.
+v|Stop.
+yuzuriha|I'm not angry. I want you to know that. I'm cold. I've been cold for sixty years. Answer the door.`],
+ishikiri:[
+`ishikiri|Good stone, this. Somebody knew their work.
+v|You did.
+ishikiri|Did I? Huh. I'd have done the corners different.`,
+`ishikiri|Thirty years with the same hammer. I split the mountain these walls came out of.
+v|The finest walls in the province.
+ishikiri|Walls are easy. Gates are hard.`,
+`n|Ishikiri runs a hand along an iron band and stops at a hinge.
+ishikiri|I built your gate. Oak core, iron skin, a bar it took four men to lift.
+ishikiri|Proudest work of my life.
+v|It held.
+ishikiri|It did. That's what worries me.`,
+`ishikiri|I was on the inside that night. Standing by the bar with my hammer, in case it jammed.
+ishikiri|I could have broken it. Three good blows to the hinge pin. I know where it's weak; I put it there.
+v|You had your orders.
+ishikiri|I had my hammer, too.`,
+`ishikiri|I stood there all night with it on my shoulder. Listening.
+ishikiri|Best gate I ever built. It didn't so much as shake.
+ishikiri|When we get down there, I'll show you the pin. You can do it yourself. It's easy, once you know where to hit.`],
+hibiki:[
+`hibiki|Lightning likes to jump between things. So does sound. So do people.
+v|You were a bell-ringer.
+hibiki|I still am, I think. Listen.`,
+`n|Far off, a temple bell rings once. There is no one near it.
+hibiki|That's my bell. The town temple, down by the market.
+v|There is no town.
+hibiki|There was.`,
+`hibiki|When the enemy came into the town, the priest told me to ring the bell. The signal for shelter.
+hibiki|Everyone knew it. When the bell rings, go up to the castle. The lord will keep you.
+v|I made that rule.
+hibiki|You did. It was a good rule.`,
+`hibiki|I rang until my hands bled. I watched them all go up the hill to your gate.
+hibiki|And then I heard the drum. Two long, three short.
+v|Raiko.
+hibiki|I'd called them all to you. And you shut the door on the bell.`,
+`hibiki|I don't blame Raiko. Drums, bells. We do what we're told. We're only loud.
+hibiki|But a bell is a promise. Every ring says 'come here, you're safe'.
+hibiki|Let me ring it once more, at the gate. Properly. And this time you keep the promise.`],
+kuon:[
+`n|Kuon's two stone dogs pad beside her. One has its mouth open. One has its mouth shut.
+kuon|A and un. The first sound and the last. Every gate has a pair.
+v|Every gate.`,
+`kuon|I wasn't a mountain warden. I kept the little shrine by your gate. And the keys.
+v|Many people held keys.
+kuon|Not to that gate.`,
+`kuon|My dogs were the statues either side of your gate. I polished them every morning.
+kuon|Open-mouthed for welcome. Closed for protection. You need both, or a gate is just a wall.
+v|I always preferred the closed one.
+kuon|I noticed.`,
+`kuon|The drum sounded. Ishikiri's men dropped the bar. And I turned the keys.
+kuon|Both locks. One, two. The open-mouthed dog was looking straight at the crowd.
+v|It was only stone.
+kuon|I know. I still couldn't look at it.`,
+`n|Kuon kneels and puts her hand in the open-mouthed dog's jaws, the way children used to for luck.
+kuon|They follow me everywhere down here. Waiting.
+kuon|When we reach the gate, I'm going to give you the keys.
+v|Why me?
+kuon|Because I turned them. Only you can turn them back.`],
+shuen:[
+`shuen|Whatever I write, the world remembers. That's my gift.
+v|A dangerous gift.
+shuen|You said that to me once. Then you gave me something to write.`,
+`n|Shuen takes a book down from a shelf. Every page is in his own hand.
+shuen|The official history of Kagejō. Forty volumes. I wrote every one.
+v|A great work.
+shuen|A long one.`,
+`shuen|Volume thirty-nine. The siege.
+shuen|'On the final night the enemy fell upon the castle town, and its people were lost.'
+v|That is what happened.
+shuen|That's what I wrote. You stood behind me while I wrote it.`,
+`shuen|Everything in this castle is built from what you remember. And you remember what I wrote.
+shuen|I made the play possible. The fox, the oni girl, the heroic lord on the wall.
+v|You were only a scribe.
+shuen|A scribe is the most dangerous man in any castle. I'm sorry. I was paid well.`,
+`shuen|I've been trying to work out how to unwrite it.
+shuen|You can't, it turns out. Ink doesn't come out.
+shuen|But you can write the next line. Whatever it says, the world will remember that too.
+v|And what should it say?
+shuen|Something true. Short. You'll know it at the gate.`]};
+
+/* ---------- conversations between two heroes on the same team ---------- */
+const ST_DUO=[
+{a:'shizuka',b:'hotaru',f:8,s:`hotaru|You were at the gate that night. Did you see me outside?
+shizuka|I saw torches. I saw the enemy.
+hotaru|I didn't carry a torch.
+shizuka|…Then I didn't see you.
+hotaru|I had a lantern. Full of fireflies.
+shizuka|I aimed wide of it. I aimed wide of everything.`},
+{a:'kage',b:'gotetsu',f:6,s:`gotetsu|Careful on the stairs, my lord.
+kage|Why do you call me that?
+gotetsu|…Habit. You stand like someone I carried once.
+kage|Was he heavy?
+gotetsu|Lighter than he should have been.`},
+{a:'kotone',b:'raiko',f:6,s:`kotone|Your drums come in on the wrong beat in my song.
+raiko|Your song stops in the wrong place.
+kotone|It stops where your drums started.
+raiko|…Two long, three short.
+kotone|Yes. That's where.`},
+{a:'kuon',b:'ishikiri',f:11,s:`ishikiri|You polished those dogs every morning. I watched you from the scaffold.
+kuon|You hammered every morning. I watched you from the shrine.
+ishikiri|I built the bar.
+kuon|I turned the keys.
+ishikiri|…We were a good team, weren't we.
+kuon|That's the trouble.`},
+{a:'hayate',b:'mibu',f:11,s:`hayate|You told him there were spies.
+mibu|I told him there was one woman who lied.
+hayate|I ran that message to the wall. I wrote 'spies'.
+mibu|Then neither of us said it, and it still got said.
+hayate|That's how it always works up there.`},
+{a:'kaito',b:'yuzuriha',f:6,s:`yuzuriha|You took the children first. I saw.
+kaito|You handed them to me.
+yuzuriha|Did I? I can't see faces from that night.
+kaito|I can. Eleven boatloads. Every one.
+yuzuriha|Then remember them for me, too.`},
+{a:'akane',b:'shizuka',f:11,s:`akane|Your arrows went into the water. I was in the water. I watched them.
+shizuka|Did any of them hit you?
+akane|Not one. I wondered why the best archer on the wall kept missing.
+shizuka|Now you know.
+akane|Thank you.
+shizuka|Don't. It didn't save anyone.`},
+{a:'kurogane',b:'ofuyu',f:11,s:`ofuyu|Forty barrels of powder. I logged every one.
+kurogane|I sold them to you. Good price.
+ofuyu|You could have fed the town till spring on what he paid you.
+kurogane|…I didn't know that.
+ofuyu|Nobody asked me.`},
+{a:'danjuro',b:'kage',f:6,s:`danjuro|You stand like him. The lord. I studied him for a whole season.
+kage|How does he stand?
+danjuro|Weight on the back foot. As if he's about to step away from something.
+kage|…
+danjuro|Exactly like that.`},
+{a:'komachi',b:'shuen',f:16,s:`komachi|You wrote the history. I wrote the poem. Which one's true?
+shuen|Yours. Mine's the one people read.
+komachi|Is that a confession?
+shuen|It's a footnote.`},
+{a:'hibiki',b:'raiko',f:11,s:`hibiki|My bell said come. Your drum said shut.
+raiko|I didn't write the pattern. I just played it.
+hibiki|I know. I just rang mine.
+raiko|…Did they hear both?
+hibiki|They heard both.`},
+{a:'tsumugi',b:'hotaru',f:11,s:`tsumugi|I made a doll of you once. Little, in shrine white.
+hotaru|Did it have a lantern?
+tsumugi|With fireflies. You wrote to your father about them.
+hotaru|He read my letters?
+tsumugi|Every one. Out loud, to the whole court.`},
+{a:'hotaru',b:'kage',f:26,s:`hotaru|Can I see your face? Under the mask.
+kage|There's nothing under it.
+hotaru|There's always something under it.
+kage|…If I take it off, you'll see an old man.
+hotaru|I know. I've been waiting for him.`},
+{a:'kaito',b:'akane',f:16,s:`akane|You were the one with the boat.
+kaito|You were the one in the water pulling people out. In crane armour.
+akane|You didn't hit me with your pole.
+kaito|You were helping.
+akane|My own side shot at me for that.
+kaito|His side shot at me for less.`},
+{a:'yuzuriha',b:'hibiki',f:11,s:`hibiki|You brought them up the hill when I rang.
+yuzuriha|Everyone came. Every lane emptied.
+hibiki|Do you blame me?
+yuzuriha|I blame the door.`},
+{a:'gotetsu',b:'ishikiri',f:16,s:`ishikiri|You got him out through the water gate. I built that too.
+gotetsu|It was very heavy.
+ishikiri|It was meant to be.
+gotetsu|I could have left it open behind us.
+ishikiri|…Why didn't you?
+gotetsu|I had my hands full.`},
+{a:'mibu',b:'akane',f:16,s:`mibu|You're the spy I was looking for.
+akane|I was a scout. On the other side of a wall, in a different coloured coat.
+mibu|I searched the crowd for you.
+akane|I was in the moat. Pulling your crowd out of it.`},
+{a:'kotone',b:'komachi',f:11,s:`komachi|When you stopped playing, I stopped writing.
+kotone|Same line?
+komachi|Same breath.
+kotone|Then we'll finish together. At the bottom.`},
+{a:'shuen',b:'kage',f:21,s:`shuen|You told me what to write. Word for word.
+kage|I don't remember that.
+shuen|You never remember the parts you said quietly.
+kage|…What did I say?
+shuen|'Lost to the enemy.' And then: 'Make it beautiful.'`},
+{a:'kuon',b:'kaito',f:16,s:`kaito|Your dogs. I tied the ferry up between them every morning.
+kuon|The open-mouthed one used to bark at you.
+kaito|Stone doesn't bark.
+kuon|It did that night.`}];
+
+/* ---------- the eight guardians are the lord's regrets ---------- */
+const ST_BOSS={
+general:{i1:'My general. He never once asked me why.',iN:'He is still waiting for orders. I keep giving him the same ones.',
+  d1:'He fell the way he lived: on command. I should have given different commands.',dN:'Again. He would do it a thousand times if I asked. That was the trouble.'},
+umibozu:{i1:'A monk came to the gate that night and asked me, politely, to open it. This is the shape the water made of him.',iN:'He is still asking. Still politely.',
+  d1:'He sinks without a word. He was always polite.',dN:'The water takes him back. It is patient with him. I was not.'},
+jorogumo:{i1:'My wife wore white silk at our wedding. I remember the silk better than her face.',iN:'She is still weaving. I never asked her what.',
+  d1:'The web comes down. Under it, a woman who left me years before the siege. She was right to.',dN:'She tangles. I untangle. We were always like this.'},
+kyubi:{i1:'Lord Okitsu, my ally. Here he is a fox, because then the betrayal was his.',iN:'Nine tails. Nine promises. I broke them, not him.',
+  d1:'The fox burns. It was my letter that burned him. I wrote it in my best hand.',dN:'I keep making him the liar. He keeps letting me.'},
+yukihime:{i1:'The envoy came through the snow with terms: let the town go, and the keep may stand. I left her to freeze on the bridge.',iN:'The terms are still on the table. Snow has settled on them.',
+  d1:'She shatters. The terms were fair. I knew it at the time.',dN:'Every winter I refuse her again.'},
+gasha:{i1:'Bones of everyone who went hungry while my storehouses were full. They came together, the way people do in the cold.',iN:'Every ration order I signed is in there somewhere.',
+  d1:'It falls apart into people. I know some of them. I wish I did not.',dN:'They pile up again. They always will.'},
+shinzo:{i1:'This is me. Somewhere far away a physician is listening to it and frowning.',iN:'Still beating. Still stubborn.',
+  d1:'It stops, and starts again. It will not let me go until I go to the gate.',dN:'I keep it beating so I never have to reach the end.'},
+senju:{i1:'A thousand hands. In the moat they reached up. Here I made them reach down, like heaven. It was the only way I could look at them.',iN:'I painted them gold so they would stop looking like hands.',
+  d1:'The hands open. There is nothing left between you and the gate.',dN:'The gate again. It is always the gate.'}};
+
+/* ---------- each realm is a layer of the memory (said once, the first time you reach it) ---------- */
+const ST_REALM={halls:'These are my halls in their best years. I walked them every night. I am walking them still.',
+  flood:'The water got in down here. I did not let it in. It came in anyway.',
+  overgrown:'During the war I stopped tending things. The keep grew over while I wrote letters.',
+  burn:'The library burned in the second month of the siege. I watched from the window and counted what I would lose.',
+  ice:'That winter there was not enough. There was enough for some.',
+  inv:'This is the last night. I turned it upside down so it would look like something else.',
+  heart:'You are very deep now. You are inside the part of me that is still alive.',
+  heaven:'I built a heaven at the bottom of the castle, so I would never have to see the gate.'};
+const ST_SHIZ='Not her. I did not make her. She is real. She was in the water when I crossed it.';
+
+/* ---------- pages in the diary written in another hand, one per night, deeper pages need deeper floors ---------- */
+const ST_DIARY=[
+{b:0,t:'Someone walked my halls tonight. I had not heard footsteps in so long I thought they were my own.'},
+{b:0,t:'I keep the lanterns lit. I could not tell you who for.'},
+{b:0,t:'There is a room I do not go into. It is at the bottom. Everything is at the bottom, if you go far enough.'},
+{b:6,t:'The water came up through the floor of the lower halls tonight. I did not put it there. I would remember putting it there.'},
+{b:8,t:'My hands shake when I write this. Castles do not have hands.'},
+{b:11,t:'I gave a feast once. Everyone came. I can see their faces if I do not look straight at them.'},
+{b:15,t:'There was a war. I won it, mostly. I have the letters to prove it. I have not read them in years.'},
+{b:20,t:'I am not a castle. I think I knew that. A castle does not lie awake.'},
+{b:21,t:'A messenger came to me out of the snow with terms. I sent him back with one word. I remember being very sure.'},
+{b:25,t:'The town was full. Every lane. They came to the gate because I told them the castle would keep them. I did tell them that.'},
+{b:30,t:'I have been old for a long time. Somewhere there is a small room with a futon and a window, and a servant who does not know my name. That is where I am. This is where I go.'},
+{b:35,t:'My heart will not stop. The physician says it is stubborn. He says it like a compliment.'},
+{b:40,t:'There is a gate. I am holding it. I have been holding it the whole time.'}];
+const ST_DIARYEND={open:'The rooms are quiet tonight. Somebody opened a window. I did not ask who.',
+  shut:'I barred it again. They are still knocking. I will not write about it.'};
+
+/* ---------- the castle grounds notice what keeps happening (R runs, B best floor, T threads finished) ---------- */
+const ST_NPC={
+miko:{c:[S=>S.runs>=1,S=>S.runs>=3,S=>SAVE.best>=10,S=>SAVE.best>=20,S=>stThreads()>=2],l:[
+  `miko|Every wish at this shrine pulls someone up out of the dark. I used to think it was magic. Now I think it's remembering.`,
+  `miko|The ones you summon don't arrive new. They arrive with mud on their sandals, as if they'd walked a long way.`,
+  `miko|There's a name I can't write on a wish slip. My brush just stops. Hotaru says hers does the same.`,
+  `miko|Some nights I hear knocking under the shrine. Very patient. Not angry. Just knocking.`,
+  `miko|I think I was at the town temple, once. Before. I think I rang the bell for Hibiki when her hands gave out.`],
+  e:{open:`miko|The knocking has stopped. I miss it a little. Isn't that strange?`,shut:`miko|It's knocking again. It never stops for long.`}},
+sensei:{c:[S=>S.runs>=1,S=>S.runs>=3,S=>SAVE.best>=10,S=>SAVE.best>=20,S=>stThreads()>=2],l:[
+  `sensei|Your stance is old-fashioned. Weight on the back foot. I taught a boy to stand like that, a long time ago.`,
+  `sensei|The boy grew up to be a lord. He never came back to the dojo. Lords don't.`,
+  `sensei|He asked me once what courage was. I told him: doing the frightening thing. He decided it meant doing frightening things to other people.`,
+  `sensei|I see that boy in the masked one, you know. Kage. Same feet. Same eyes behind the mask.`,
+  `sensei|I should have taught him to open his hands. I only ever taught him to close them.`],
+  e:{open:`sensei|He came to the dojo last night, in a dream. Old. Weight on the front foot, for once.`,shut:`sensei|He's still standing on the back foot. I can feel it from here.`}},
+smith:{c:[S=>S.runs>=1,S=>S.runs>=3,S=>SAVE.best>=10,S=>SAVE.best>=20,S=>stThreads()>=2],l:[
+  `smith|Tamahagane remembers every fold. So does iron. Strike it wrong once and the flaw is in there forever.`,
+  `smith|I forged the bands on the great gate. Ishikiri built it; I skinned it in iron.`,
+  `smith|Odd thing. Every blade I make down here comes out cold, however long it sits in the fire.`,
+  `smith|There's a hinge pin on that gate I was never happy with. Told Ishikiri. He said it would hold. It held.`,
+  `smith|If you ever get down to the gate, don't strike the bar. Strike the pin. Trust a smith.`],
+  e:{open:`smith|The fire's warm again. First time in years.`,shut:`smith|Fire won't catch. The iron's cold right through.`}},
+kamen:{c:[S=>S.runs>=1,S=>S.runs>=3,S=>SAVE.best>=15,S=>SAVE.best>=25,S=>stThreads()>=4],l:[
+  `kamen|I keep the tales. All of them, even the ones nobody tells. Ask me for them whenever you like.`,
+  `kamen|You want to know whose face is under this mask. So does he.`,
+  `kamen|They remember a little more each time they fall. Falling is how this place remembers.`,
+  `kamen|When enough of them remember, the gate will listen. Not before. A gate is only a door if someone wants to open it.`,
+  `kamen|Four of them remember now. It's enough. Go to the bottom.`],
+  e:{open:`kamen|I don't need the mask any more. I'll keep it, though. Someone should remember the face.`,shut:`kamen|Put the mask back on me. Tighter.`}}};
+
+/* ---------- the gate ---------- */
+const ST_GATE_LOCKED=`n|Below the last of the gold there is a gate. Plain wood. Iron bands. Rain falling on the inside of it.
+n|An old man stands with both hands on the bar.
+lord|Not yet.
+lord|They don't remember yet. If I open it before they remember, it will only be a door.
+@|Who are you?
+lord|Come back when more of them know.`;
+const ST_GATE_AGAIN_OPEN=`n|The gate stands open. Lanterns in the rain. Nobody is holding anything.`;
+const ST_GATE=`n|Below the last of the gold there is a gate. Plain wood. Iron bands. Rain falling on the inside of it.
+n|An old man holds the bar shut with both hands. His knuckles are white. He is the oldest thing in the castle.
+lord|You came all the way down.
+@|Lord Kagemori.
+lord|Is that my name? It sounds like a castle.
+n|On the other side of the wood, something knocks. Patient. Not angry.
+lord|They have been knocking for sixty years. If I open it, I have to look at them.
+lord|If I keep it shut, you can all stay. The festival, the poems, the music. All of it, forever.
+lord|You decide. My hands are too old for it.`;
+const ST_OPEN_A=`n|The bar is heavier than it looks. It has been holding a long time.
+n|The gate swings in. Rain, and lanterns, and people. Hundreds of them. Soaked through, and not angry. Only tired.
+lord|I'm sorry. I'm so sorry. I was afraid, and I called it being a lord.
+n|They come in out of the rain. They walk past him into the castle, and the castle lets them.`;
+const ST_OPEN_B=`lord|I remember all of it now.
+lord|It's lighter than I thought.
+n|Somewhere far away, in a small room with a window, an old man stops breathing. Outside, it is getting light.`;
+const ST_SHUT=`n|The old man leans his whole weight on the bar. The knocking goes on, then softens, then stops. It will start again.
+lord|Thank you. Stay. Please, stay.
+n|Upstairs the festival lanterns light themselves. The music starts again from the beginning. It never reaches the end.
+lord|I will forget your names soon. Don't mind it. I forget everyone in the end. That is what the gate is for.`;
+const ST_BYE={
+kage:"I'll take the mask off now. I know whose face is under it. Goodbye, old man. Goodbye, me.",
+kaito:"The water's warm now. I can stop crossing.",
+hotaru:"You can let go of the bar, Father. I'm right here. I was always right here.",
+akane:"I was never a demon. Neither were you. That's the hard part, isn't it.",
+shizuka:"I missed. Every arrow, all night. I want you to know I missed.",
+raiko:"I'll play something else now. Something slow that nobody has to run to.",
+kotone:"This is how the song ends. Listen. It's short.",
+gotetsu:"I carried you out. I should have carried them. I'm going to carry them now.",
+tsumugi:"Cut the strings gently. They were people before they were dolls.",
+hayate:"For once I'm going to take my time.",
+ofuyu:"There was enough. There was always enough. I wrote it down, if anyone wants to check.",
+kurogane:"I sold you fire. I'm sorry about what you bought with it.",
+mibu:"I read everyone that night except the man giving the orders. I'm reading him now. He's just old.",
+komachi:"The last line goes: 'and the town, too, was mine to keep.' That's all. That's the poem.",
+danjuro:"Curtain. Let the real one take the bow. I've had enough applause for him.",
+yuzuriha:"I knocked. Thank you for answering. It's cold out here; let them in first.",
+ishikiri:"Best gate I ever built. I hope nobody ever builds a better one.",
+hibiki:"I called them to you. Let me ring for them once more, properly this time.",
+kuon:"Look. Both of them have their mouths open now.",
+shuen:"I'll write it true this time. One line is enough: 'He shut the gate. Then, after a long time, he opened it.'"};
+
+/* ================= 物語 the story engine =================
+   Scenes play in a dialogue box over the game (tap, click, Space or Enter to advance; Esc or Skip to skip).
+   What triggers what:
+   · arriving on a floor  → one hero's next thread scene, or a conversation between two heroes on the team (max 4 a run)
+   · the first time in each realm, guardian intros and defeats, the Drowned Hands → a whisper from the walls
+   · every finished night → maybe a page in the diary in another hand
+   · the castle grounds → miko, sensei, smith and Kamen have something new to say as you progress
+   · floor 40 → the gate. It stays shut until 4 heroes have finished their stories; then you choose.
+   · first launch → the prologue, straight into the tutorial (which can be skipped). */
+const STG=()=>{const S=SAVE.story=SAVE.story||{};for(const k of ['seen','thr','cr','bk','bi','rl','np','duo','npE'])S[k]=S[k]||{};S.runs=S.runs|0;S.dp=S.dp|0;return S};
+function stThreads(){const S=STG();return Object.keys(S.thr).filter(k=>S.thr[k]>=5&&CHARS[k]&&ST_TH[k]).length}
+function stParse(src){return String(src).trim().split('\n').map(l=>{const i=l.indexOf('|');return [l.slice(0,i).trim(),l.slice(i+1).trim()]}).filter(x=>x[1])}
+const STNPCN={miko:'Miko',sensei:'Sensei',smith:'The smith',kamen:'Kamen'},STNPCJ={miko:'巫',sensei:'師',smith:'鍛',kamen:'面'};
+let STP=null,STEL=null,STW=null,STLAST=null,STAUTO=0,TALEFROM='title';
+const STPC={};
+function stPort(id){if(STPC[id]!==undefined)return STPC[id];let u=null;
+  try{if(CHARS[id])u=portrait(id,4);else{let c=null;
+    if(id==='miko'&&typeof MIKO2!=='undefined'&&MIKO2.ok)c=MIKO2.body;
+    else if(id==='smith'&&typeof SMI2!=='undefined'&&SMI2.ok)c=SMI2.F[0];
+    else if(id==='sensei'&&typeof SEN2!=='undefined'&&SEN2.ok){c=document.createElement('canvas');c.width=c.height=24;const g=c.getContext('2d');g.drawImage(SEN2.upper,0,0);g.drawImage(SEN2.lower,0,0);g.drawImage(SEN2.stick,0,0)}
+    else if(id==='kamen'&&typeof SP_MASK!=='undefined')c=SP_MASK.r;
+    if(c){const k=Math.max(1,Math.floor(96/Math.max(c.width,c.height))),o=document.createElement('canvas');o.width=c.width*k;o.height=c.height*k;const g=o.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(c,0,0,o.width,o.height);u=o.toDataURL()}}}catch(e){u=null}
+  return STPC[id]=u}
+
+/* ---------- the dialogue box ---------- */
+function stEl(){if(STEL)return STEL;const d=document.createElement('div');d.id='story';
+  d.innerHTML=`<div class="stop"><button class="sttut" hidden></button><button class="stskip">Skip ›</button></div><div class="sbx"><span class="stag"></span><img class="spt" alt=""><div class="sgl"></div><b class="snm"></b><p class="stx"></p><i class="snx">▼</i><div class="sch"></div></div>`;
+  document.body.appendChild(d);STEL=d;
+  d.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;e.preventDefault();stAdv()});
+  d.querySelector('.stskip').addEventListener('click',e=>{e.stopPropagation();stSkip()});
+  d.querySelector('.sttut').addEventListener('click',e=>{e.stopPropagation();const P_=STP;if(P_&&P_.opt.top)P_.opt.top.f()});
+  return d}
+addEventListener('keydown',e=>{if(!STP)return;if(e.target&&e.target.tagName==='INPUT')return;e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;
+  if(STP.ch){const n=+e.key;if(n>=1&&n<=STP.opt.choice.length)stChoose(n-1);return}
+  if(e.key==='Escape')stSkip();else if([' ','Enter','e','E','f','F','z','Z','j','J'].includes(e.key))stAdv()},true);
+function stWho(sp){if(sp==='@')return (typeof CH==='function'&&CH())||'kage';return sp}
+function stPlay(lines,opt={}){if(STP||!lines||!lines.length)return false;const el=stEl();
+  STP={L:lines,i:0,opt,prev:state,n:0,tm:0,ch:false};if(state==='play'||state==='intro')state='story';
+  el.classList.toggle('dark',!!opt.dark);el.style.display='block';const tb=el.querySelector('.sttut');tb.hidden=!opt.top;if(opt.top)tb.textContent=opt.top.l;
+  el.querySelector('.stag').textContent=opt.tag||'';el.querySelector('.stag').style.display=opt.tag?'':'none';
+  try{sfx('diary')}catch(e){}stShow();return true}
+function stShow(){const P_=STP,el=STEL;const [sp0,tx]=P_.L[P_.i],sp=stWho(sp0);const box=el.querySelector('.sbx'),img=el.querySelector('.spt'),gl=el.querySelector('.sgl'),nm=el.querySelector('.snm');
+  box.className='sbx';img.style.display='none';gl.style.display='none';nm.style.color='';
+  let side=P_.opt.right&&sp===P_.opt.right?'r':'';
+  if(CHARS[sp]){nm.textContent=CHARS[sp].name;nm.style.color=CHARS[sp].sc;const u=stPort(sp);if(u){img.src=u;img.style.display='block'}}
+  else if(STNPCN[sp]){nm.textContent=STNPCN[sp];nm.style.color='#e8d0a0';const u=stPort(sp);if(u){img.src=u;img.style.display='block'}else{gl.textContent=STNPCJ[sp];gl.style.display='flex'}}
+  else if(sp==='lord'){nm.textContent='Lord Kagemori';nm.style.color='#e8c890';gl.textContent='守';gl.style.display='flex';side='r'}
+  else if(sp==='v'){nm.textContent='The voice in the walls';nm.style.color='#d0705e';box.classList.add('v','np')}
+  else if(sp==='sys'){nm.textContent='';box.classList.add('sy','np')}
+  else{nm.textContent='';box.classList.add('n','np')}
+  if(side)box.classList.add('r');
+  P_.tx=tx;P_.n=0;el.querySelector('.stx').textContent='';el.querySelector('.snx').style.visibility='hidden';el.querySelector('.sch').innerHTML='';
+  clearInterval(P_.tm);P_.tm=setInterval(stType,22)}
+function stType(){const P_=STP;if(!P_){return}P_.n+=2;const t=P_.tx.slice(0,P_.n);STEL.querySelector('.stx').textContent=t;if(P_.n>=P_.tx.length)stTyped()}
+function stTyped(){const P_=STP;clearInterval(P_.tm);P_.n=P_.tx.length;STEL.querySelector('.stx').textContent=P_.tx;
+  if(P_.i>=P_.L.length-1&&P_.opt.choice){P_.ch=true;const c=STEL.querySelector('.sch');c.innerHTML=P_.opt.choice.map((o,i)=>`<button data-i="${i}">${esc(o.l)}</button>`).join('');
+    c.querySelectorAll('button').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();stChoose(+b.dataset.i)}));STEL.querySelector('.stskip').style.visibility='hidden'}
+  else STEL.querySelector('.snx').style.visibility='visible'}
+function stAdv(){const P_=STP;if(!P_||P_.ch)return;if(P_.n<P_.tx.length){stTyped();return}if(P_.i<P_.L.length-1){P_.i++;stShow()}else stEnd()}
+function stSkip(){const P_=STP;if(!P_||P_.ch)return;if(P_.opt.choice){P_.i=P_.L.length-1;stShow();stTyped();return}stEnd()}
+function stChoose(i){const P_=STP;if(!P_)return;const o=P_.opt.choice[i];stStop();if(o)o.f()}
+function stStop(){const P_=STP;if(!P_)return;clearInterval(P_.tm);STP=null;STEL.style.display='none';STEL.querySelector('.stskip').style.visibility='';if(state==='story')state=P_.prev==='intro'?'play':P_.prev;return P_}
+function stEnd(){const P_=stStop();if(P_&&P_.opt.onDone)try{P_.opt.onDone()}catch(e){console.warn(e)}}
+
+/* ---------- whispers: one line from the walls, drawn over the game ---------- */
+function stWhisper(t,life=6.5){STW={t,life,L:life,t0:performance.now()}}
+function stDraw(){const z=DPR,S=STG();
+  if(SPECIAL==='lobby'&&S.end==='open'){const g=cx.createLinearGradient(0,0,0,cv.height);g.addColorStop(0,'rgba(255,186,120,.26)');g.addColorStop(.55,'rgba(255,170,120,.08)');g.addColorStop(1,'rgba(255,170,120,0)');cx.fillStyle=g;cx.fillRect(0,0,cv.width,cv.height)}
+  if(SPECIAL==='lobby'&&SPX&&SPX.acts&&state==='play')for(const a of SPX.acts){if(!ST_NPC[a.id]||!stNpcHas(a.id))continue;
+    const x=(a.x*T*A-CX)*PS,y=(a.y*T*A-CY)*PS-((a.sp&&a.sp.h||24)*A+14)*PS+Math.sin(floorT*3+a.x)*2*z,w=28*z,h=16*z;
+    cx.fillStyle='rgba(20,10,6,.88)';cx.fillRect(x-w/2,y-h,w,h);cx.strokeStyle='#ffd27a';cx.lineWidth=z;cx.strokeRect(x-w/2+.5,y-h+.5,w-1,h-1);cx.fillStyle='#ffd27a';
+    for(let i=-1;i<=1;i++)cx.fillRect(Math.round(x+i*6*z-z),Math.round(y-h/2-z),3*z,3*z);cx.fillRect(Math.round(x-2*z),Math.round(y),4*z,2*z)}
+  if(!STW)return;const age=(performance.now()-STW.t0)/1000,left=STW.L-age;if(left<=0){STW=null;return}if(state==='title'||state==='menu'&&!STP)return;
+  const a=Math.min(1,age/.7,left/.9);cx.save();cx.globalAlpha=a;cx.font=`${15*z}px DotGothic16,monospace`;cx.textAlign='center';cx.textBaseline='alphabetic';
+  const W=Math.min(cv.width*.84,640*z),L=tWrap(STW.t,W),lh=21*z,H=L.length*lh+14*z,y0=Math.round(state==='intro'?cv.height*.70:cv.height*.17);
+  const g=cx.createLinearGradient(cv.width/2-W/2-30*z,0,cv.width/2+W/2+30*z,0);g.addColorStop(0,'rgba(12,4,4,0)');g.addColorStop(.15,'rgba(12,4,4,.62)');g.addColorStop(.85,'rgba(12,4,4,.62)');g.addColorStop(1,'rgba(12,4,4,0)');
+  cx.fillStyle=g;cx.fillRect(cv.width/2-W/2-30*z,y0-lh,W+60*z,H);
+  L.forEach((l,i)=>{const y=y0+i*lh;cx.fillStyle='#000';cx.fillText(l,cv.width/2+z,y+z);cx.fillStyle='#f4a48c';cx.fillText(l,cv.width/2,y)});cx.restore()}
+{const b0=blit;blit=function(){const r=b0.apply(this,arguments);try{stDraw()}catch(e){}return r}}
+
+/* ---------- floors: count runs, realm whispers, then maybe a scene ---------- */
+{const l0=land;land=function(){const r=l0.apply(this,arguments);try{if(!SPECIAL&&!TUT&&!window.SIMCLK)stOnFloor()}catch(e){console.warn(e)}return r}}
+function stOnFloor(){const S=STG();
+  if(floor===1||!S.rs){S.rs={h:{},n:0};if(floor===1){S.runs++;for(const id of TEAM.filter(Boolean))S.cr[id]=(S.cr[id]|0)+1}persist()}
+  const b=biomeOf(floor);if(floor%5===1&&b&&ST_REALM[b.id]&&!S.rl[b.id]){S.rl[b.id]=1;persist();setTimeout(()=>{if(state==='play'||state==='story')stWhisper(ST_REALM[b.id],7)},1300)}
+  if(floor%5!==0){const f=floor;setTimeout(()=>stFloorTry(0,f),2400)}}
+function stBusyNear(){return enemies.some(e=>e.hp>0&&!e.hide&&!e.dummy&&e.aw&&Math.hypot(e.x-P.x,e.y-P.y)<260)}
+function stFloorTry(n,f){if(floor!==f||SPECIAL||TUT||!P)return;
+  if(state!=='play'||STP||STW||stBusyNear()){if(n<20)setTimeout(()=>stFloorTry(n+1,f),700);return}
+  const go=stPick();if(go)go()}
+function stPick(){const S=STG();if(!S.rs||S.rs.n>=4)return null;const team=TEAM.filter(Boolean),act=CH(),order=[act].concat(team.filter(x=>x!==act));
+  const th=order.filter(id=>{if(!ST_TH[id])return false;const k=S.thr[id]|0;return k<5&&!S.rs.h[id]&&floor>=ST_TFL[k]&&(S.cr[id]|0)>=k+1});
+  const du=ST_DUO.filter(d=>!S.duo[d.a+'|'+d.b]&&team.includes(d.a)&&team.includes(d.b)&&floor>=d.f);
+  if(du.length&&(S.rs.last==='t'||!th.length))return ()=>stDuo(du[0]);if(th.length)return ()=>stThread(th[0]);return null}
+function stThread(id){const S=STG(),k=S.thr[id]|0;S.thr[id]=k+1;S.rs.h[id]=1;S.rs.n++;S.rs.last='t';persist();
+  stPlay(stParse(ST_TH[id][k]),{tag:`物語 · ${CHARS[id].name} · ${k+1}/5`,onDone:()=>{
+    toasts.push({t:`物語 ${CHARS[id].name}'s story · ${k+1} of 5${k+1===5?' · they remember everything':''}`,life:4.5});
+    if(k+1===5&&stThreads()>=4&&!S.seen.t4){S.seen.t4=1;persist();setTimeout(()=>stWhisper('Four of them remember now. The gate will listen.',7),800)}}})}
+function stDuo(d){const S=STG();S.duo[d.a+'|'+d.b]=1;S.rs.n++;S.rs.last='d';persist();
+  stPlay(stParse(d.s),{right:d.b,tag:`物語 · ${CHARS[d.a].name} & ${CHARS[d.b].name}`})}
+
+/* ---------- guardians, the Drowned Hands ---------- */
+{const bi=bossIntro;bossIntro=function(b,kind){const r=bi.apply(this,arguments);try{if(kind==='boss'&&b&&!SPECIAL&&!TUT&&ST_BOSS[b.kind]&&BINTRO){const S=STG(),n=S.bi[b.kind]|0;S.bi[b.kind]=n+1;persist();BINTRO.dur+=1.4;stWhisper(n?ST_BOSS[b.kind].iN:ST_BOSS[b.kind].i1,BINTRO.dur+2.6)}}catch(e){}return r}}
+{const k0=killE;killE=function(e){const bz=e&&e.type==='boss'&&!e.mini&&!e._stk;const r=k0.apply(this,arguments);try{if(bz&&!SPECIAL&&!TUT&&ST_BOSS[e.kind]){e._stk=1;const S=STG(),n=S.bk[e.kind]|0;S.bk[e.kind]=n+1;persist();setTimeout(()=>stWhisper(n?ST_BOSS[e.kind].dN:ST_BOSS[e.kind].d1,7),1300)}}catch(er){}return r}}
+{const h0=horStart;horStart=function(){const r=h0.apply(this,arguments);try{const S=STG();if(!SPECIAL&&!TUT&&!S.seen.shiz){S.seen.shiz=1;persist();setTimeout(()=>stWhisper(ST_SHIZ,7.5),2600)}}catch(e){}return r}}
+
+/* ---------- the diary gets pages in another hand ---------- */
+{const dc=diaryCompose;diaryCompose=function(res){const e=dc.apply(this,arguments);try{const S=STG();if(S.end&&S.dpe!==S.end){e.st=ST_DIARYEND[S.end];S.dpe=S.end}else{const p=ST_DIARY[S.dp];if(p&&(SAVE.best||0)>=p.b){e.st=p.t;S.dp++}}}catch(er){}return e}}
+{const ds=diaryScreen;diaryScreen=function(){const r=ds.apply(this,arguments);try{const L=SAVE.diary||[];ovBox.querySelectorAll('.dbook .dpg').forEach((el,j)=>{const e=L[DPAGE+j];if(e&&e.st){const p=document.createElement('p');p.className='dst';p.textContent=e.st;const f=el.querySelector('p');if(f)f.after(p)}})}catch(er){}return r}}
+
+/* ---------- the castle grounds ---------- */
+function stNpcLine(id,take){const S=STG(),N=ST_NPC[id];if(!N)return null;const i=S.np[id]|0;
+  if(i<N.l.length){if(!N.c[i](S))return null;if(take){S.np[id]=i+1;persist()}return N.l[i]}
+  if(S.end&&S.npE[id]!==S.end){if(take){S.npE[id]=S.end;persist()}return N.e[S.end]}return null}
+const stNpcHas=id=>!!stNpcLine(id,false);
+{const b0=build;build=function(){const r=b0.apply(this,arguments);try{if(SPECIAL)STW=null;if(SPECIAL==='lobby'&&SPX&&SPX.acts)for(const a of SPX.acts){if(!ST_NPC[a.id]||a._st)continue;a._st=1;const f=a.fn;
+  a.fn=()=>{const l=TOUR?null:stNpcLine(a.id,true);if(l){stPlay(stParse(l),{onDone:()=>{state='menu';f()}})}else f()}}}catch(e){console.warn(e)}return r}}
+
+/* ---------- Kamen keeps the tales ---------- */
+{const km=kamenMenu;kamenMenu=function(){const r=km.apply(this,arguments);try{const m=ovBox.querySelector('.menu');if(m&&!m.querySelector('[data-a=tales]')){const d=document.createElement('div');d.innerHTML=btn('tales','物語 Tales','','b2');m.insertBefore(d.firstChild,m.firstChild)}}catch(e){}return r}}
+function talesScreen(){const S=STG(),T=stThreads(),nd=ST_DUO.filter(d=>S.duo[d.a+'|'+d.b]).length;
+  const cell=id=>{const k=Math.min(5,S.thr[id]|0),own=SAVE.chars.includes(id),c=CHARS[id];return `<button class="tlc${own?'':' off'}" data-a="taleH" data-v="${id}"${k?'':' disabled'}><img src="${portrait(id,2)}" alt=""><b style="color:${c.sc}">${esc(c.name)}</b><i>${'●'.repeat(k)}${'○'.repeat(5-k)}</i></button>`};
+  overlay(`<h3>物語 · Tales</h3><p class="dimp" style="margin:0 0 4px">${S.end==='open'?'The gate is open.':T>=4?'Enough of them remember. The gate will listen.':`Heroes who remember everything: ${T}. The gate listens at 4.`}</p>
+  <div class="tlg">${Object.keys(CHARS).filter(id=>ST_TH[id]).map(cell).join('')}</div>
+  <div class="tlm">${btn('taleP','序 Prologue','','b2')}${btn('taleD',`Conversations · ${nd}/${ST_DUO.length}`,'','b2',!nd)}${btn('taleG','門 The gate','','b2',!S.seen.gate)}${btn('taleBack','Back','','b2')}</div>`)}
+function taleDuos(){const S=STG(),seen=ST_DUO.map((d,i)=>[d,i]).filter(([d])=>S.duo[d.a+'|'+d.b]);
+  overlay(`<h3>物語 · Conversations</h3><div class="tlg tld">${seen.map(([d,i])=>`<button class="tlc" data-a="taleDP" data-v="${i}"><span><img src="${portrait(d.a,2)}" alt=""><img src="${portrait(d.b,2)}" alt=""></span><b>${esc(CHARS[d.a].name)} & ${esc(CHARS[d.b].name)}</b></button>`).join('')}</div><div class="tlm">${btn('tales','Back','','b2')}</div>`)}
+setTimeout(()=>{
+  ACT.tales=()=>{TALEFROM=SPECIAL==='lobby'&&state!=='title'?'kamen':'title';talesScreen()};
+  ACT.taleBack=()=>{if(TALEFROM==='kamen')kamenMenu();else ACT.title()};
+  ACT.taleH=id=>{const S=STG(),k=Math.min(5,S.thr[id]|0);let L=[];for(let i=0;i<k;i++){if(i)L.push(['sys','· · ·']);L=L.concat(stParse(ST_TH[id][i]))}closeOv();stPlay(L,{tag:'物語 · '+CHARS[id].name,onDone:talesScreen})};
+  ACT.taleP=()=>{closeOv();stPlay(stParse(ST_PRO),{tag:'序 Prologue',dark:1,onDone:talesScreen})};
+  ACT.taleD=()=>taleDuos();
+  ACT.taleDP=i=>{const d=ST_DUO[+i];if(!d)return;closeOv();stPlay(stParse(d.s),{right:d.b,tag:`物語 · ${CHARS[d.a].name} & ${CHARS[d.b].name}`,onDone:taleDuos})};
+  ACT.taleG=()=>{const S=STG(),g=S.seen.gate;closeOv();const L=g==='open'?stParse(ST_GATE).concat(stOpenLines()):g==='shut'?stParse(ST_GATE).concat(stParse(ST_SHUT)):stParse(ST_GATE_LOCKED);stPlay(L,{tag:'門 The gate',onDone:talesScreen})};
+},0);
+
+/* ---------- the gate, after Senju ---------- */
+function stOpenLines(){const own=SAVE.chars.filter(id=>ST_BYE[id]),team=TEAM.filter(id=>own.includes(id)),order=team.concat(own.filter(id=>!team.includes(id)));
+  return stParse(ST_OPEN_A).concat(order.map(id=>[id,ST_BYE[id]]),stParse(ST_OPEN_B))}
+function stGate(done){const S=STG(),T=stThreads();
+  if(S.end==='open'){STLAST='again';stPlay(stParse(ST_GATE_AGAIN_OPEN),{tag:'門 The gate',onDone:done});return}
+  if(T<4){if(!S.seen.gate)S.seen.gate='locked';persist();STLAST='locked';
+    stPlay(stParse(ST_GATE_LOCKED).concat([['sys',`Heroes who remember everything: ${T} of 4. Finish more of their stories, then come back.`]]),{tag:'門 The gate',onDone:done});return}
+  stPlay(stParse(ST_GATE),{tag:'門 The gate',choice:[{l:'Open the gate',f:()=>stEnding('open',done)},{l:'Keep it shut',f:()=>stEnding('shut',done)}]})}
+function stEnding(k,done){const S=STG();S.end=k;S.seen.gate=k;persist();STLAST=k;
+  stPlay(k==='open'?stOpenLines():stParse(ST_SHUT),{tag:k==='open'?'夜明け Dawn':'閉 The gate holds',onDone:done})}
+{const v0=victoryScreen;victoryScreen=function(){const a=arguments,self=this;if(SPECIAL||TUT||window.SIMCLK)return v0.apply(self,a);STLAST=null;
+  if(!stGate(()=>{v0.apply(self,a);stVicTweak()})&&!STP){v0.apply(self,a);stVicTweak()}}}
+function stVicTweak(){try{const h=ovBox.querySelector('h2'),p=ovBox.querySelector('h2+p');if(!h)return;
+  if(STLAST==='open'||STLAST==='again'){h.textContent='夜明け Dawn at the gate';if(p)p.innerHTML='The gate stands open. The castle is quiet, and for the first time in sixty years it is getting light.'}
+  else if(STLAST==='shut'){h.textContent='閉 The gate holds';if(p)p.innerHTML='The knocking softens, then stops. Upstairs the music starts again from the beginning.'}}catch(e){}}
+/* keeping it shut makes the castle harder */
+{const se=spawnE;spawnE=function(){const e=se.apply(this,arguments);try{if(e&&e.type!=='boss'&&!SPECIAL&&!TUT&&SAVE.story&&SAVE.story.end==='shut'){e.hp=Math.ceil(e.hp*1.1);e.maxhp=Math.max(e.maxhp||0,e.hp)}}catch(er){}return e}}
+
+/* ---------- the tutorial is the prologue ---------- */
+{const tg=tGate;tGate=function(k,open){const r=tg.apply(this,arguments);try{if(open&&TUT&&ST_TUTW[k])stWhisper(ST_TUTW[k],5.5)}catch(e){}return r}}
+{const te=tutEnter;tutEnter=function(i){const r=te.apply(this,arguments);try{if(TUT&&i===TSTEPS.length-1&&!TUT.stEnd){TUT.stEnd=1;setTimeout(()=>{if(TUT&&state==='play')stPlay(stParse(ST_TUTEND),{tag:'序 Prologue'})},500)}}catch(e){}return r}}
+function stPrologue(first){closeOv();
+  stPlay(stParse(ST_PRO),{tag:'序 Prologue',dark:1,
+    top:first?{l:'Skip the tutorial',f:()=>{STG().seen.pro=1;SAVE.tut=SAVE.tut||1;persist();stStop();titleScreen()}}:null,
+    onDone:()=>{STG().seen.pro=1;persist();if(first)tutStart();else titleScreen()}})}
+/* first launch: straight into the prologue and the tutorial. Players who already trained see the prologue once. */
+{const ts=titleScreen;titleScreen=function(...a){const r=ts.apply(this,a);try{if(state==='title'&&!document.getElementById('acName')){const S=STG();
+  if(!S.seen.pro&&!STAUTO&&!STP&&(SAVE.acct||ACSKIP)&&!window.SIMCLK&&!/[?&#]nostory/.test(location.href)){STAUTO=1;const first=!SAVE.tut&&!(SAVE.run&&SAVE.run.floor);setTimeout(()=>{if(state==='title'&&!STP)stPrologue(first)},120)}
+  if(S.end&&ovBox){const p=document.createElement('p');p.className='dimp';p.innerHTML=S.end==='open'?'<span style="color:#ffc890">夜明け The gate is open.</span>':'<span style="color:#9ab8d8">閉 The gate holds.</span>';const m=ovBox.querySelector('.menu');if(m)ovBox.insertBefore(p,m)}}}catch(e){}return r}}
+
+{const st=document.createElement('style');st.textContent=`
+#story{position:fixed;inset:0;z-index:9000;display:none;font-family:DotGothic16,monospace;-webkit-user-select:none;user-select:none;touch-action:manipulation;cursor:pointer;background:linear-gradient(180deg,rgba(0,0,0,.1),rgba(0,0,0,.7) 75%)}
+#story.dark{background:#070403}
+#story .sbx{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));width:min(780px,calc(100vw - 28px));min-height:132px;box-sizing:border-box;padding:22px 22px 18px 140px;background:rgba(16,9,6,.95);border:2px solid #6a4a2a;box-shadow:0 8px 40px rgba(0,0,0,.7),inset 0 0 30px rgba(80,40,20,.25);color:#f2e6d0;text-align:left}
+#story .sbx.r{padding:22px 140px 18px 22px}#story .sbx.np{padding:22px 26px 18px}
+#story .spt{position:absolute;left:14px;bottom:14px;width:110px;height:110px;image-rendering:pixelated;object-fit:contain;background:radial-gradient(circle at 50% 62%,rgba(255,220,170,.12),rgba(0,0,0,0) 68%)}
+#story .sbx.r .spt{left:auto;right:14px;transform:scaleX(-1)}
+#story .sgl{position:absolute;left:14px;bottom:14px;width:110px;height:110px;align-items:center;justify-content:center;font-size:58px;color:#c8402e;border:1px solid rgba(200,64,46,.35);background:rgba(40,10,6,.5)}
+#story .sbx.r .sgl{left:auto;right:14px}
+#story .snm{display:block;font-weight:normal;font-size:14px;letter-spacing:.06em;margin:0 0 6px;min-height:1em}
+#story .stx{margin:0;font-size:17px;line-height:1.55;min-height:3.1em;color:#f2e6d0}
+#story .sbx.v .stx{color:#f0b2a0}#story .sbx.n .stx{color:#c8bca8;font-style:italic}#story .sbx.sy .stx{color:#ffd27a;font-size:14px;text-align:center;min-height:0}
+#story .stag{position:absolute;top:-12px;left:14px;font-size:11px;background:#2a160c;border:1px solid #6a4a2a;padding:2px 9px;color:#d8b888;letter-spacing:.08em}
+#story .snx{position:absolute;right:12px;bottom:8px;font-style:normal;color:#ffd27a;font-size:12px;animation:stb 1s steps(2) infinite}
+@keyframes stb{50%{opacity:0}}
+#story .sch{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+#story .sch button{font-family:inherit;font-size:16px;padding:9px 18px;background:#2a1208;color:#ffe8c0;border:2px solid #c99a2e;cursor:pointer}
+#story .sch button:hover{background:#3a1a0c}
+#story .stop{position:absolute;top:calc(10px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));display:flex;gap:8px}
+#story .stop button{font-family:inherit;font-size:13px;padding:7px 13px;background:rgba(20,10,6,.85);color:#e8d8c0;border:1px solid #6a4a2a;cursor:pointer}
+#story .stop .sttut{border-color:#c99a2e;color:#ffe0a0}
+@media (max-height:460px){#story .sbx{min-height:104px;padding:16px 16px 12px 106px;bottom:calc(8px + env(safe-area-inset-bottom))}#story .sbx.r{padding:16px 106px 12px 16px}#story .sbx.np{padding:16px 20px 12px}
+ #story .spt,#story .sgl{width:82px;height:82px;bottom:10px;left:10px;font-size:44px}#story .sbx.r .spt,#story .sbx.r .sgl{right:10px}#story .stx{font-size:15px;line-height:1.45}#story .snm{font-size:13px;margin-bottom:3px}}
+.dpg p.dst{flex:none!important;margin-top:10px;padding-top:8px;border-top:1px dashed rgba(138,24,16,.35);color:#8a1810!important;font-style:italic;font-size:13.5px}
+.tlg{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;max-width:640px;margin:6px auto}
+.tlc{display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 2px;background:rgba(255,240,200,.05);border:1px solid rgba(255,215,130,.25);font-family:inherit;color:#f2e6d0;cursor:pointer;min-width:0}
+.tlc img{width:36px;height:36px;image-rendering:pixelated;object-fit:contain}
+.tlc b{font-weight:normal;font-size:12px;white-space:nowrap}.tlc i{font-style:normal;font-size:10px;color:#ffd27a;letter-spacing:1px}
+.tlc.off{opacity:.5}.tlc:disabled{opacity:.28;cursor:default}
+.tld{grid-template-columns:repeat(4,1fr)}.tld .tlc img{width:30px;height:30px}.tld .tlc b{font-size:11px;white-space:normal;text-align:center}
+.tlm{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px}.tlm button{width:auto;min-width:0;margin:0}`;document.head.appendChild(st)}
 
 /* ================= menus shrink to fit small screens instead of getting cut off =================
    On a phone (or any short window) each menu is measured at full size and zoomed down until all of it fits,
