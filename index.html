@@ -1194,7 +1194,7 @@ function blit(){
   drawLevelUI();subUI();plusUI();
   if((SAVE.set.map||keyReveal)&&seen&&!SPECIAL)drawMinimap();
   let ty=(boss?64:24)*z;for(const t of (state==='menu'?[]:toasts.slice(0,2))){cx.globalAlpha=Math.min(1,t.life*2);cx.font=`${14*z}px DotGothic16,monospace`;cx.textAlign='center';const w=cx.measureText(t.t).width+24*z;scrollBox(cv.width/2-w/2,ty-16*z,w,24*z);cx.fillStyle='#f4dca0';cx.fillText(t.t,cv.width/2,ty);ty+=30*z}cx.globalAlpha=1;
-  if(joy.id!==null){cx.strokeStyle='rgba(255,220,180,.3)';cx.lineWidth=3*z;cx.beginPath();cx.arc(joy.ox*z,joy.oy*z,40*z,0,TAU);cx.stroke();cx.fillStyle='rgba(255,220,180,.35)';cx.beginPath();cx.arc((joy.ox+joy.x*40)*z,(joy.oy+joy.y*40)*z,16*z,0,TAU);cx.fill()}
+  if(joy.id!==null&&!window.TCHON){cx.strokeStyle='rgba(255,220,180,.3)';cx.lineWidth=3*z;cx.beginPath();cx.arc(joy.ox*z,joy.oy*z,40*z,0,TAU);cx.stroke();cx.fillStyle='rgba(255,220,180,.35)';cx.beginPath();cx.arc((joy.ox+joy.x*40)*z,(joy.oy+joy.y*40)*z,16*z,0,TAU);cx.fill()}
   if(banner&&state!=='menu'){cx.globalAlpha=Math.min(1,banner.t);cx.font=`${(banner.text.length>22?24:34)*z}px DotGothic16,monospace`;cx.textAlign='center';cx.fillStyle='#000';cx.fillText(banner.text,cv.width/2+2*z,cv.height*.3+2*z);cx.fillStyle=banner.text==='BERSERK'?'#ff4040':'#ffb347';cx.fillText(banner.text,cv.width/2,cv.height*.3);cx.globalAlpha=1}
 }
 let mmA=1,barA=1;
@@ -2236,7 +2236,7 @@ const CHARS={
     u:{n:'Encore',d:"Refresh every teammate's skill cooldowns, heal 1 heart and play a 14s Battle Song."},pas:'Swapping out leaves a 7s echo: +15% damage.'},
 };
 SAVE.chars=SAVE.chars||['kage'];SAVE.char=SAVE.char||'kage';SAVE.gkeys=SAVE.gkeys||0;SAVE.pity=SAVE.pity||0;
-const validTeam=()=>{let t=(SAVE.team||[SAVE.char||'kage']).filter((id,i,a)=>CHARS[id]&&SAVE.chars.includes(id)&&a.indexOf(id)===i).slice(0,3);if(!t.length)t=['kage'];return t};
+const validTeam=()=>{let t=(SAVE.team||[SAVE.char||'kage']).filter((id,i,a)=>CHARS[id]&&SAVE.chars.includes(id)&&a.indexOf(id)===i).slice(0,3);if(!t.length&&!window.TSEL)t=['kage'];return t};
 SAVE.team=validTeam();
 let TEAM=SAVE.team.slice(),SLOT=0,swapCD=0,runT=0,MEM={};
 const CH=()=>{const c=TEAM[SLOT];return c&&CHARS[c]&&SAVE.chars.includes(c)?c:'kage'};
@@ -12709,7 +12709,7 @@ const TSAFE=document.createElement('div');TSAFE.style.cssText='position:fixed;le
 let TSV={l:0,r:0,b:0,t:0},TSVt=-9;function tSafe(){const n=performance.now();if(n-TSVt>500){TSVt=n;try{const c=getComputedStyle(TSAFE);TSV={l:parseFloat(c.paddingLeft)||0,r:parseFloat(c.paddingRight)||0,b:parseFloat(c.paddingBottom)||0,t:parseFloat(c.paddingTop)||0}}catch(e){}}return TSV}
 function tLay(){const W_=cv.clientWidth,H_=cv.clientHeight,SV=tSafe(),sl=Math.max(0,SV.l-40),sr=Math.max(0,SV.r-40),sb=Math.max(0,SV.b-14),k=Math.max(.8,Math.min(1.25,Math.min(W_/844,H_/390)))*([.85,1,1.15][SAVE.set.tsize??1]||1);
   const ax=W_-154*k-sr,ay=H_-90*k-sb,b=(dx,dy,r)=>({x:ax+dx*k,y:ay+dy*k,r:r*k});
-  return {W:W_,H:H_,R:W_-sr,sl,sr,sb,k,atk:b(0,0,44),dash:b(-108,0,27),q:b(-92,-57,27),e:b(-47,-97,27),par:b(11,-107,27),ult:b(-120,-134,32),cancel:b(-58,-206,32),use:{x:ax-113*k,y:ay-184*k},pause:{x:W_-66-sr,y:34,r:22}}}
+  return {W:W_,H:H_,R:W_-sr,sl,sr,sb,k,joy:{x:152*k+sl,y:H_-104*k-sb,r:60*k,t:46*k},atk:b(0,0,44),dash:b(-108,0,27),q:b(-92,-57,27),e:b(-47,-97,27),par:b(11,-107,27),ult:b(-120,-134,32),cancel:b(-58,-206,32),use:{x:ax-113*k,y:ay-184*k},pause:{x:W_-66-sr,y:34,r:22}}}
 const tIn=(p,b,pad=6)=>b&&Math.hypot(p.x-b.x,p.y-b.y)<=b.r+pad;
 const tScr=(wx,wy)=>({x:(wx*A-CX)*PS/DPR,y:(wy*A-CY)*PS/DPR});
 function tExecMark(e){const x=(e.x*A-CX)*PS,y=(e.y*A-CY)*PS-(e.r*A*2+(e.type==='boss'?30:14))*PS;return {x:x/DPR,y:y/DPR-6,r:22}}
@@ -12744,10 +12744,11 @@ function tDown(e){if(!TOUCHON||e.pointerType==='mouse')return;tFull();if(e.targe
   if(p.x>=L.W*.45){/* tap a yōkai to lock aim on it; tap empty floor to let go */
     let best=null,bd=30;for(const o of enemies){if(o.hide||o.hp<=0)continue;const s_=tScr(o.x,o.y-8),d=Math.hypot(s_.x-p.x,s_.y-p.y)-o.r*A*PS/DPR;if(d<bd){bd=d;best=o}}
     TLOCK=best&&best!==TLOCK?best:null;if(TLOCK)ring(TLOCK.x,TLOCK.y-8,22,'255,207,90',.4);TP[id]={k:'none'};return}
-  if(joy.id===null){joy.id=id;joy.ox=p.x;joy.oy=p.y;joy.x=joy.y=0;TP[id]={k:'joy'};return}
+  if(joy.id===null){joy.id=id;joy.ox=L.joy.x;joy.oy=L.joy.y;tJoyAim(p,L);TP[id]={k:'joy'};return}
   TP[id]={k:'none'}}
+function tJoyAim(p,L){let dx=(p.x-L.joy.x)/L.joy.t,dy=(p.y-L.joy.y)/L.joy.t;const n=Math.hypot(dx,dy);if(n<.12){dx=dy=0}else if(n>1){dx/=n;dy/=n}joy.ox=L.joy.x;joy.oy=L.joy.y;joy.x=dx;joy.y=dy}
 function tMove(e){const t=TP[e.pointerId];if(!t||!TOUCHON)return;e.preventDefault();e.stopImmediatePropagation();const p=tPt(e);
-  if(t.k==='joy'&&joy.id===e.pointerId){let dx=(p.x-joy.ox)/45,dy=(p.y-joy.oy)/45;const n=Math.hypot(dx,dy);if(n>1.5){joy.ox=p.x-dx/n*1.5*45;joy.oy=p.y-dy/n*1.5*45}if(n>1){dx/=n;dy/=n}joy.x=dx;joy.y=dy}
+  if(t.k==='joy'&&joy.id===e.pointerId){tJoyAim(p,tLay())}
   else if(t.k==='aim'&&TAIM&&TAIM.id===e.pointerId){TAIM.x=p.x;TAIM.y=p.y}}
 function tUp(e){const t=TP[e.pointerId];if(!t)return;delete TP[e.pointerId];e.stopImmediatePropagation();
   if(t.k==='joy'&&joy.id===e.pointerId){joy.id=null;joy.x=joy.y=0}
@@ -12800,14 +12801,14 @@ function touchHUD(L,S){const z=DPR,k=L.k,c=CH();
   if(!SPECIAL&&typeof belt==='function'){const B=belt(),sz=44,gap=6,w=BELTN*sz+(BELTN-1)*gap,x0=L.W/2-w/2,y0=L.H-Math.max(12,L.sb+14)-sz;
     for(let i=0;i<BELTN;i++){const x=x0+i*(sz+gap),id=B[i];if(id){cx.fillStyle='rgba(16,8,4,.7)';cx.fillRect(S(x),S(y0),S(sz),S(sz));tIcon(consIcon(id),S(x+sz/2),S(y0+sz/2),S(32));cx.strokeStyle='rgba(255,236,210,.4)';cx.lineWidth=S(1);cx.strokeRect(S(x)+.5,S(y0)+.5,S(sz)-1,S(sz)-1)}
       else tRR(S(x)+.5,S(y0)+.5,S(sz)-1,S(sz)-1,0,'rgba(16,8,4,.45)','rgba(255,236,210,.3)',S(1),[S(3),S(3)]);
-      barRects.push({x,y:y0,s:sz,fn:()=>useBelt(i)})}}}
+      barRects.push({x,y:y0,s:sz,belt:i,fn:()=>useBelt(i)})}}}
 let TCOMBO=0;
 function touchDraw(){const z=DPR,L=tLay(),S=v=>v*z,c=CH(),ex=nearExec(),k=L.k;cx.save();cx.imageSmoothingEnabled=false;cx.setTransform(1,0,0,1,0,0);
   if(ex&&!TEXW){try{navigator.vibrate&&navigator.vibrate(18)}catch(e){}}TEXW=!!ex;
   touchHUD(L,S);
   const dim=TAIM?.35:1;
   /* joystick: where the thumb is, or a faint hint where it usually lands */
-  {const on=joy.id!==null,bx=on?joy.ox:152*k+L.sl,by=on?joy.oy:L.H-104*k,kx=on?bx+joy.x*45:bx+16*k,ky=on?by+joy.y*45:by-14*k;
+  {const on=joy.id!==null,bx=L.joy.x,by=L.joy.y,kx=on?bx+joy.x*L.joy.t:bx,ky=on?by+joy.y*L.joy.t:by;
     tCirc(S(bx),S(by),S(60*k),'rgba(16,8,4,.25)','rgba(255,236,210,.28)',S(2));tCirc(S(kx),S(ky),S(24*k),'rgba(244,234,216,.4)','rgba(255,236,210,.6)',S(2))}
   /* locked target: a gold ring */
   if(TLOCK){const p=tScr(TLOCK.x,TLOCK.y-8),r=Math.max(16,TLOCK.r*A*PS/DPR+6);tCirc(S(p.x),S(p.y),S(r),null,'#ffcf5a',S(2))}
@@ -12997,6 +12998,66 @@ ACT.dStart=async()=>{if(!SAVE.acct)return accountScreen();DGHOST=null;if(DSTATE.
   if(SAVE.acct&&Date.now()-TFL>60000){TFL=Date.now();loadFriends().then(()=>{if(state==='title'&&frIncoming().length&&ovBox.querySelector('[data-a=daily]'))titleScreen()}).catch(()=>{})}
   if(SAVE.mpQ&&SAVE.mpQ.length)mpFlush().catch(()=>{})}catch(e){DERR.push(e)}return r}}
 
+/* ================= team selection: an empty team is allowed, and saved team presets =================
+   Every slot can be emptied (Descend waits until at least one character is picked). Presets save a team under a name;
+   tap one to drop that team straight into the slots. Teams you've run a few times recently are offered as presets. */
+const rawTeam=()=>(SAVE.team||[]).filter((id,i,a)=>CHARS[id]&&SAVE.chars.includes(id)&&a.indexOf(id)===i).slice(0,3);
+let TPMSG='';
+function setTeam(T,from){SAVE.team=T.slice(0,3);if(T.length){TEAM=T.slice(0,3);SLOT=0;try{setCharSprites();legend()}catch(e){}}persist();
+  if(from==='team')teamScreen();else if(from==='pull')titleScreen();else{pullTok++;charsScreen()}}
+ACT.tog=function(v){const [id,from]=String(v).split('|');if(!SAVE.chars.includes(id))return;let T=rawTeam();if(T.includes(id))T=T.filter(x=>x!==id);else if(T.length<3)T.push(id);TPMSG='';setTeam(T,from)};
+ACT.teamClear=()=>{TPMSG='';setTeam([],'team')};
+const presets=()=>(SAVE.presets=SAVE.presets||[]);
+const preName=T=>T.map(id=>CHARS[id].name).join(' · ');
+const preFace=T_=>T_.map(id=>CHARS[id]?`<img src="${portrait(id,1)}" alt="${esc(CHARS[id].name)}" style="width:24px;height:24px;image-rendering:pixelated;vertical-align:middle">`:'').join('');
+ACT.preUse=v=>{const p=presets()[+v];if(!p)return;const T=p.team.filter(id=>CHARS[id]&&SAVE.chars.includes(id));TPMSG=T.length<p.team.length?'Some of that preset\'s characters aren\'t unlocked yet.':'';setTeam(T,'team')};
+ACT.preDel=v=>{presets().splice(+v,1);persist();TPMSG='Preset removed.';presetScreen()};
+ACT.preSave=()=>{const T=rawTeam();if(!T.length){TPMSG='Pick at least one character first.';return presetScreen()}const P_=presets();const key=T.join(',');
+  if(P_.some(p=>p.team.join(',')===key)){TPMSG='That team is already saved.';return presetScreen()}if(P_.length>=6){TPMSG='Six presets is the most. Remove one first.';return presetScreen()}
+  const el=document.getElementById('preName');const nm=(el&&el.value.trim().slice(0,20))||preName(T);P_.push({name:nm,team:T.slice()});persist();TPMSG=`Saved "${nm}".`;presetScreen()};
+ACT.preSug=v=>{const T=String(v).split(',').filter(id=>CHARS[id]);if(!T.length)return;const P_=presets();if(P_.length>=6){TPMSG='Six presets is the most. Remove one first.';return presetScreen()}
+  P_.push({name:preName(T),team:T});persist();TPMSG='Saved.';presetScreen()};
+function presetScreen(){const T=rawTeam(),P_=presets(),sug=preSuggest();
+  const row=(face,name,btns,on)=>`<div class="row tpre-row2${on?' on':''}"><div style="display:flex;align-items:center;gap:10px">${face}<b>${name}</b></div><div style="display:flex;gap:6px">${btns}</div></div>`;
+  overlay(`<h3>Team presets</h3><p class="dimp">Tap Use to put a saved team straight into your slots.</p>
+  <div class="tpre-list">${P_.length?P_.map((p,i)=>row(preFace(p.team),esc(p.name),btn('preUse','Use',String(i),'b2')+btn('preDel','Remove',String(i),'b2 keep'),p.team.join(',')===T.join(','))).join(''):'<p class="dimp">No presets saved yet.</p>'}</div>
+  ${sug.length?`<h4 style="margin:10px 0 4px">You play these a lot</h4><div class="tpre-list">${sug.map(([k,n])=>row(preFace(k.split(',')),`${esc(preName(k.split(',')))} <small style="opacity:.65">· ${n} recent runs</small>`,btn('preSug','Save',k,'b2'))).join('')}</div>`:''}
+  <h4 style="margin:12px 0 4px">Save your current team</h4>
+  <div class="tpre-save">${T.length?preFace(T):'<span style="opacity:.6">No team picked</span>'}<input id="preName" maxlength="20" placeholder="${esc(T.length?preName(T):'Preset name')}" autocomplete="off" spellcheck="false">${btn('preSave','Save',' ','b2',!T.length)}</div>
+  <p class="tpre-msg">${esc(TPMSG)}</p><div class="menu">${btn('preBack','Back','','b2')}</div>`);TPMSG='';
+  const inp=document.getElementById('preName');if(inp)inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')ACT.preSave()})}
+ACT.presets=()=>{TPMSG='';presetScreen()};
+/* teams you've played at least twice in your recent runs, not yet saved */
+function preSuggest(){const H=SAVE.hist||[],cnt={};for(const h of H){const T=(h.team||[]).filter(id=>CHARS[id]);if(!T.length)continue;const k=T.join(',');cnt[k]=(cnt[k]||0)+1}
+  const saved=new Set(presets().map(p=>p.team.join(',')));return Object.entries(cnt).filter(([k,n])=>n>=2&&!saved.has(k)).sort((a,b)=>b[1]-a[1]).slice(0,2)}
+{const ts=teamScreen;teamScreen=function(){window.TSEL=true;let r;try{r=ts.apply(this,arguments)}finally{window.TSEL=false}
+  try{const B=ovBox,slots=B.querySelector('.tslots');if(!slots)return r;const T=rawTeam(),n=presets().length,sg=preSuggest().length;
+    const d=document.createElement('div');d.className='tpre-bar';d.innerHTML=`${btn('presets',`Team presets${n?' · '+n:''}${sg?' · <span class="bank">'+sg+' suggested</span>':''}`,'','b2')}${btn('teamClear','Clear team','','b2 keep',!T.length)}${TPMSG?`<div class="tpre-msg">${esc(TPMSG)}</div>`:''}`;
+    (B.querySelector(':scope>.ovbody')||B).appendChild(d);TPMSG='';
+    /* empty team: Descend waits */
+    if(!T.length){for(const g of B.querySelectorAll('[data-a=go]')){g.disabled=true;g.title='Pick at least one character'}}}catch(er){console.error(er)}return r}}
+/* starting a run with nobody picked sends you back to pick */
+{const g0=ACT.go;ACT.go=function(){if(!(SPECIAL==='lobby'&&LOBM)&&!rawTeam().length&&SAVE.chars.length){TPMSG='Pick at least one character to descend.';return teamScreen()}return g0.apply(this,arguments)}}
+/* the title screen says so when the team is empty */
+{const ts=titleScreen;titleScreen=function(...a){const r=ts.apply(this,a);try{if(state==='title'&&!rawTeam().length){const p=[...ovBox.querySelectorAll('p')].find(x=>/Team:/.test(x.innerHTML));if(p)p.innerHTML=p.innerHTML.replace(/Team:[\s\S]*?<br>/,'Team: <i style="opacity:.75">nobody yet, pick in Team</i><br>')}}catch(e){}return r}}
+{const st=document.createElement('style');st.textContent=`
+#ov .tpre-bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin:10px 0 2px}#ov .tpre-bar .b2{margin:0}#ov .tpre-bar .tpre-msg{flex-basis:100%;text-align:center}
+#ov .tpre-list{display:flex;flex-direction:column;gap:4px;max-width:560px;margin:0 auto}#ov .tpre-row2{align-items:center}#ov .tpre-row2.on b{color:#ffcf5a}#ov .tpre-row2 .b2{margin:0;min-height:34px;padding:4px 12px}
+#ov .tpre-save{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}#ov .tpre-save .b2{margin:0}
+#ov .tpre-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center}
+#ov .tpre-l{font-size:12px;letter-spacing:.08em;color:#c8b8a0;text-transform:uppercase;margin-right:2px}
+#ov .tpre-none{font-size:13px;opacity:.6}
+#ov .tpre-c{display:inline-flex;align-items:stretch}
+#ov .tpre-b{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;min-height:36px;margin:0;font-size:13px}
+#ov .tpre-b b{font-weight:normal;white-space:nowrap}
+#ov .tpre-b.on{border-color:#ffcf5a;color:#ffcf5a}
+#ov .tpre-b.sug{border-style:dashed;opacity:.85}
+#ov .tpre-x{min-width:0;min-height:36px;padding:0 9px;margin:0 0 0 -1px;font-size:12px}
+#ov #preName{width:170px;font:inherit;font-size:13px;padding:6px 10px;width:150px;background:#1e120c;color:#f4ead8;border:1px solid #5a3a20}
+#ov .tpre .b2{margin:0;min-height:36px;padding:4px 12px;font-size:13px}
+#ov .tpre-msg{font-size:13px;color:#ffcf5a;min-height:1em;margin:6px 0}`;document.head.appendChild(st)}
+ACT.preBack=()=>{TPMSG='';teamScreen()};
+
 /* ================= menus shrink to fit small screens instead of getting cut off =================
    On a phone (or any short window) each menu is measured at full size and zoomed down until all of it fits,
    so nothing hangs off the edge and nothing needs scrolling. Big screens are untouched. */
@@ -13015,6 +13076,46 @@ try{new MutationObserver(()=>{if(!FITLOCK)ovFitSoon()}).observe(ovBox,{childList
 addEventListener('resize',ovFitSoon);try{screen.orientation&&screen.orientation.addEventListener('change',ovFitSoon)}catch(e){}
 /* on short screens the menu's backdrop is darker, so floor banners behind it don't show through the title */
 {const st=document.createElement('style');st.textContent='@media (max-height:720px){.ov{background:rgba(8,3,2,.93)!important}}';document.head.appendChild(st)}
+
+/* ================= tooltips on touch: long-press to read =================
+   Phones can't hover, so on a touchscreen: press and hold anything that has a tooltip (relics, blessings, characters,
+   shop items, belt slots in battle) and its full description pops up above your finger. Letting go after a hold
+   doesn't press the button, so reading a shop item never buys it. A normal tap still works as before. */
+let LP=null,LPDONE=0,LPSUP=false,LPBELT=false,LPTIPEL=null,LPLAST=0,LPHINT=false;
+const lpTouch=()=>TOUCHON||performance.now()-LPLAST<900;
+function lpShow(el,x,y){TIPCUR=el;TIPAUTO=true;tipShow(el,x,y);try{navigator.vibrate&&navigator.vibrate(10)}catch(e){}}
+function lpHide(){if(TIPEL)TIPEL.hidden=true;TIPCUR=null;LPBELT=false}
+/* the game hides tooltips whenever no menu is open; a belt tooltip in battle stays until you let go */
+{const u0=update;update=function(){const r=u0.apply(this,arguments);if(LPBELT&&TIPEL)TIPEL.hidden=false;return r}}
+/* the tooltip text says "Hold ⇧ Shift for more" on PC; on touch the full text shows straight away */
+{const ts=tipShow;tipShow=function(el){if(lpTouch()&&el===TIPCUR)TIPAUTO=true;return ts.apply(this,arguments)}}
+addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;LPLAST=performance.now();LPSUP=false;const t=e.target.closest&&e.target.closest('[data-tip]');
+  if(LP){clearTimeout(LP.tm);LP=null}lpHide();if(!t||!t.closest('#ov'))return;
+  LP={el:t,x:e.clientX,y:e.clientY,id:e.pointerId,tm:setTimeout(()=>{if(!LP)return;LPDONE=performance.now();lpShow(LP.el,LP.x,LP.y);LP.shown=1},420)}},true);
+addEventListener('pointermove',e=>{if(LP&&e.pointerId===LP.id&&!LP.shown&&Math.hypot(e.clientX-LP.x,e.clientY-LP.y)>10){clearTimeout(LP.tm);LP=null}},true);
+addEventListener('pointerup',e=>{if(LP&&e.pointerId===LP.id){if(LP.shown)LPSUP=true;clearTimeout(LP.tm);LP=null}},true);
+addEventListener('pointercancel',()=>{if(LP){clearTimeout(LP.tm);LP=null}},true);
+/* a hold that showed a tooltip doesn't count as a tap */
+addEventListener('click',e=>{if(LPSUP){e.preventDefault();e.stopPropagation();LPSUP=false}},true);
+/* no hover-tooltips from taps (phones fake a hover on every tap), no copy/share bubble on long-press */
+addEventListener('mouseover',e=>{if(lpTouch()&&e.target.closest&&e.target.closest('[data-tip]'))e.stopPropagation()},true);
+addEventListener('contextmenu',e=>{if(lpTouch()&&e.target.closest&&e.target.closest('[data-tip],#c'))e.preventDefault()},true);
+{const st=document.createElement('style');st.textContent='.tmode #ov [data-tip],.tmode #ov [data-tip] *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.tmode #ktip .tmore{display:none}';document.head.appendChild(st)}
+/* one-time hint the first time a menu with tooltips opens on a touchscreen */
+{const o0=overlay;overlay=function(){const r=o0.apply(this,arguments);try{lpHide();if(TOUCHON&&!SAVE.lpHint&&ovBox.querySelector('[data-tip]')){SAVE.lpHint=1;persist();setTimeout(()=>{if(!ov.hidden){const d=document.createElement('div');d.id='lphint';d.textContent='Tip: press and hold anything to see what it does';
+  d.style.cssText='position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:60;background:#ffcf5a;color:#1e120c;padding:8px 14px;font:14px DotGothic16,monospace;pointer-events:none;transition:opacity .4s';document.body.appendChild(d);setTimeout(()=>{d.style.opacity='0';setTimeout(()=>d.remove(),450)},3800)}},300)}}catch(e){}return r}}
+
+/* ---------- belt slots in battle: hold to read, tap to use ---------- */
+{const oldDown=tDown;removeEventListener('pointerdown',tDown,true);
+  tDown=function(e){if(TOUCHON&&e.pointerType!=='mouse'&&e.target===cv&&state==='play'&&P&&!SPECIAL){const p=tPt(e),L=tLay();
+    const r=barRects.find(b=>b.belt!=null&&p.x>=b.x&&p.x<=b.x+b.s&&p.y>=b.y&&p.y<=b.y+b.s);
+    if(r){e.preventDefault();e.stopImmediatePropagation();const id=belt()[r.belt];if(!id)return;const C=CONS[id];const fake={dataset:{tip:`${C.n} ${C.jp||''}\n${C.d}`}};
+      TP[e.pointerId]={k:'belt',i:r.belt,tm:setTimeout(()=>{const t=TP[e.pointerId];if(t&&t.k==='belt'){t.shown=1;lpShow(fake,e.clientX,e.clientY-20);LPBELT=true}},420)};return}}
+    return oldDown.apply(this,arguments)};
+  addEventListener('pointerdown',tDown,true)}
+{const oldUp=tUp;removeEventListener('pointerup',tUp,true);removeEventListener('pointercancel',tUp,true);
+  tUp=function(e){const t=TP[e.pointerId];if(t&&t.k==='belt'){delete TP[e.pointerId];clearTimeout(t.tm);e.stopImmediatePropagation();if(t.shown)setTimeout(lpHide,1200);else if(e.type!=='pointercancel')useBelt(t.i);return}return oldUp.apply(this,arguments)};
+  addEventListener('pointerup',tUp,true);addEventListener('pointercancel',tUp,true)}
 
 /* ================= after every sprite override: rebuild cached faces so every menu and the team column use the new art ================= */
 for(const k in FACES)delete FACES[k];
