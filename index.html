@@ -13079,7 +13079,7 @@ let DSTATE={sel:null,msg:''};
 function dailyScreen(){if(!SAVE.acct)return accountScreen();state='menu';const day=dayKey(),st=(SAVE.mpDays||{})[day],B=DBOARD&&DBOARD.day===day?DBOARD:null,me=mpId(),best=SAVE.mpBest;
   const nice=new Date(day+'T12:00:00').toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});
   const face=t=>(t||[]).map(id=>CHARS[id]?`<img src="${portrait(id,1)}" alt="${esc(CHARS[id].name)}" style="width:20px;height:20px;image-rendering:pixelated;vertical-align:middle">`:'').join('');
-  const row=(x,i)=>{const mine=x.player_id===me,sel=DSTATE.sel===x.id;return `<tr style="${mine?'color:#ffcf5a':''}"><td style="padding:3px 6px;text-align:right">${i}</td><td style="padding:3px 6px;text-align:left">${esc(x.name)}</td><td style="padding:3px 6px">${x.floor}</td><td style="padding:3px 6px">${mpTime(x.time_s)}</td><td style="padding:3px 6px">${face(x.team)}</td><td style="padding:3px 6px">${mine?'':`<button data-a="dGhost" data-v="${x.id}" style="padding:3px 10px;font-size:12px;min-height:0;${sel?'border-color:#cfe8ff;color:#cfe8ff':''}">${sel?'✓ Ghost':'Ghost'}</button>`}</td></tr>`};
+  const row=(x,i)=>{const mine=x.player_id===me,sel=DSTATE.sel===x.id;return `<tr style="${mine?'color:#ffcf5a':''}"><td style="padding:3px 6px;text-align:right">${i}</td><td style="padding:3px 6px;text-align:left">${typeof flairName==='function'?flairName(x.name,x.player_id):esc(x.name)}</td><td style="padding:3px 6px">${x.floor}</td><td style="padding:3px 6px">${mpTime(x.time_s)}</td><td style="padding:3px 6px">${face(x.team)}</td><td style="padding:3px 6px">${mine?'':`<button data-a="dGhost" data-v="${x.id}" style="padding:3px 10px;font-size:12px;min-height:0;${sel?'border-color:#cfe8ff;color:#cfe8ff':''}">${sel?'✓ Ghost':'Ghost'}</button>`}</td></tr>`};
   const head=t=>`<tr><td colspan="6" style="padding:8px 6px 2px;text-align:left;color:#c8b8a0;font-size:12px;letter-spacing:.08em">${t}</td></tr>`;
   let tbl='';const NR=innerHeight<520?4:innerHeight<760?8:12;if(B){const rank=x=>{const i=B.rows.findIndex(r=>r.id===x.id);return i>=0?i+1:'·'};const nf=frAccepted().length;
     tbl=`<table style="margin:6px auto;border-collapse:collapse;font-size:14px"><thead><tr style="color:#c8b8a0"><th>#</th><th style="text-align:left">Name</th><th>Floor</th><th>Time</th><th>Team</th><th></th></tr></thead><tbody>
@@ -14472,7 +14472,12 @@ function mzPlank(X,Y,W,H,ov){const bl=[X-ov,Y+H],br=[X+W+ov,Y+H],tr=[X+W-7,Y],tl
 function mzRoof(S,X,Y,W,H,ov){if(S.roof==='thatch')mzThatch(X,Y,W,H,ov);else if(S.roof==='plank')mzPlank(X,Y,W,H,ov);else roofK(X,Y,W,H,ov,ROOFC[S.roof])}
 function mzUpper(S,X,Y,W,t){const uX=X+9,uW=W-18,uY=Y-30,bm=S.beam||'#24160c';
   pr(uX-1,uY-1,uW+2,30,'#140a06');plaster(uX,uY,uW,29,'#d8ccb0',S.x);pr(uX,uY,2,29,bm);pr(uX+uW-2,uY,2,29,bm);pr(uX,uY+18,uW,2,bm);pr(uX,uY,uW,2,bm);
-  const wx=Math.round(uX+uW/2-10),wy=uY+5;pr(wx-1,wy-1,22,11,bm);pr(wx,wy,20,9,'#e8c890');for(let k=1;k<7;k++)pr(wx+k*3-1,wy,1,9,'#5a3a20');pr(wx,wy+4,20,1,'#5a3a20');
+  const TRO=S.id==='mz_slayer'&&typeof rushTrophies==='function'?rushTrophies():[];
+  if(TRO.some(Boolean)){/* the Boss Slayer's trophy case fills the upper window once you own a trophy: 4 × 2 slots, guardians in order */
+    const c0=X+15,cy0=uY;pr(c0-2,cy0-1,40,20,'#140a06');pr(c0-1,cy0,38,18,bm);
+    for(let k=0;k<8;k++){const sx=c0+(k%4)*9,sy=cy0+(k>>2)*9;pr(sx,sy,9,9,'#140a06');pr(sx+1,sy+1,7,7,'#2a1a10');if(TRO[k])trophyDraw(TRO[k],sx+1,sy+1,1,pr);else pr(sx+4,sy+3,1,2,'#5a3a20')}
+    pr(c0-1,cy0+18,38,1,'#e8c890')}
+  else{const wx=Math.round(uX+uW/2-10),wy=uY+5;pr(wx-1,wy-1,22,11,bm);pr(wx,wy,20,9,'#e8c890');for(let k=1;k<7;k++)pr(wx+k*3-1,wy,1,9,'#5a3a20');pr(wx,wy+4,20,1,'#5a3a20')}
   roofK(uX-3,uY-12,uW+6,12,6,ROOFC[S.roof==='thatch'||S.roof==='plank'?'slate':S.roof]);
   if(S.beam){const cx=uX+uW/2;pr(cx-3,uY-18,6,5,'#2a2a2e');pr(cx-2,uY-17,4,3,'#5a5a62');pr(cx-3,uY-20,1,2,'#5a5a62');pr(cx+2,uY-20,1,2,'#5a5a62');pr(cx-1,uY-16,1,1,'#c83020');pr(cx+1,uY-16,1,1,'#c83020')}}
 function mzGoods(S,X,Y,W,t){const x0=X+7,x1=X+W-7,y0=Y+24,bx=X+W/2;
@@ -14632,7 +14637,7 @@ function mzEmissive(t){const lit=(a,fn)=>{s.globalCompositeOperation='lighter';s
   MZST.forEach((S,k)=>{if(S.k!=='stall')return;const [X,Y]=TR(S.x,S.y),W=S.w*16,cy=Y+34;
     if(!S.dim){lit(.22*flick(k+3,.18),()=>pr(X+5,Y+24,W-10,10,'#ff9a50'));lit(.16,()=>pr(X+3,cy-1,W-6,2,'#ffc080'))}
     else{lit(.12,()=>pr(X+W-16,Y+24,10,8,'#ff9a50'));mzFlame(X+W-11,Y+28,t,k)}
-    if(S.up){const uX=X+9,uW=W-18,wx=Math.round(uX+uW/2-10),wy=Y-25,f=flick(k+7,.15);s.globalAlpha=Math.min(1,.85*f);pr(wx,wy,20,9,'#ffd890');for(let q=1;q<7;q++)pr(wx+q*3-1,wy,1,9,'#6a4020');pr(wx,wy+4,20,1,'#6a4020');s.globalAlpha=1}
+    if(S.up&&!(S.id==='mz_slayer'&&typeof rushTrophies==='function'&&rushTrophies().some(Boolean))){const uX=X+9,uW=W-18,wx=Math.round(uX+uW/2-10),wy=Y-25,f=flick(k+7,.15);s.globalAlpha=Math.min(1,.85*f);pr(wx,wy,20,9,'#ffd890');for(let q=1;q<7;q++)pr(wx+q*3-1,wy,1,9,'#6a4020');pr(wx,wy+4,20,1,'#6a4020');s.globalAlpha=1}
     const [lx,ly]=mzLampAt(S),[LX,LY]=TR(lx,ly);mzLantern(LX,LY,S.dim?'#4a3a30':'#ffe2a8',t,S.x+k,false)});
   {const [gx]=TR(30,0),[,Y]=TR(0,9.55);mzLantern(gx+32,Y-5,'#ffe2a8',t,3,true)}
   {const [X,Y]=TR(22,21),base=Y+32;for(let k=0;k<11;k++){const f=Math.sin(t*9+k*2.3)*.5+.5;pr(X+8+k,base-24-(k%2),1,1,f>.55?'#ffcf40':f>.2?'#ff6a1a':'#8a2a10')}lit(.14*flick(31,.3),()=>pcirc(X+13,base-25,5,'#ff7a30'));mzLantern(X+28,Y-2,'#e8402a',t,11,false);
@@ -14726,80 +14731,208 @@ setTimeout(()=>{ACT.mzBack=()=>{closeOv();state='play'};ACT.mzLeave=()=>{closeOv
 /* ================= 討 Boss Rush =================
    Run by the Boss Slayer in the Gate Market. The eight guardians in their usual order, back to back: no stairs, no shops, no chests.
    A blessing to start; after each guardian, pick one: a relic (more and better for a higher grade), a blessing, or mend your wounds.
-   Each guardian is tougher than the last. The best result (most guardians, then fastest) goes on the online board. */
-let RUSH=null,RUSHPICK=null,RUSHLAST=null,RUSHFROM=null,RUSHB=null;
+   Each guardian is tougher than the last. Rewards: a Spirit Key the first time past each guardian, a little mon every time, 討 seals for S grades
+   (spent at the Slayer's stall on trophies, titles and name colours), split medals, the Slayer's Fang relic, and harder tiers once you clear it. */
+let RUSH=null,RUSHPICK=null,RUSHLAST=null,RUSHFROM=null,RUSHB={},RUSHBT=0,RUSHSHOP='trophy';
 const RUSHN=8,RUSHK=[1,1.2,1.45,1.7,2,2.3,2.6,3],RUSHNAT=[956,1605,2463,3456,4623,7597,11983,15872];
-const RUSHURL='https://xxybcuzclvjxkxnruuev.supabase.co/rest/v1/rush_runs',RUSHGC={S:'#ffd23f',A:'#ff8a5a',B:'#6ab8ff',C:'#b8a890'};
+const RUSHURL='https://xxybcuzclvjxkxnruuev.supabase.co/rest/v1/rush_runs',FLAIRURL='https://xxybcuzclvjxkxnruuev.supabase.co/rest/v1/player_flair';
+const RUSHGC={S:'#ffd23f',A:'#ff8a5a',B:'#6ab8ff',C:'#b8a890'};
 const rushTime=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const rushKindAt=i=>BOSS_BY_BIOME[biomeOf(5*(i+1)).id]||'general';
 const rushShort=k=>String(BOSSN[k]||k).split(',')[0];
+const RUSHKINDS=()=>[...Array(RUSHN)].map((_,i)=>rushKindAt(i));
+
+/* ---------- tiers: each one keeps every modifier below it ---------- */
+const RTIERS=[{k:'討',n:'Standard',m:'',d:'The eight guardians as they are.'},
+  {k:'壱',n:'Tier 1',m:'Iron Guardians',d:'Guardians have 25% more health.'},
+  {k:'弐',n:'Tier 2',m:'Restless',d:'Guardians move and attack 15% faster.'},
+  {k:'参',n:'Tier 3',m:'No Mending',d:'No Mend card between fights, and grades no longer heal.'},
+  {k:'肆',n:'Tier 4',m:'Thin Pickings',d:'One fewer card to choose from after each guardian.'},
+  {k:'伍',n:'Tier 5',m:'Heavy Hands',d:"Guardians' blows cost at least 2 hearts."}];
+const RTMAX=RTIERS.length-1,rushTOn=n=>!!(RUSH&&RUSH.tier>=n);
+
+/* ---------- what you keep between rushes ---------- */
+function rushR(){const R=SAVE.rushR=SAVE.rushR||{};for(const [k,v] of Object.entries({seals:0,beat:{},split:{},medal:{},best:{},tier:0,sel:0,own:[],chars:[],flair:{title:null,colour:null},fang:0,clears:0,flawless:0,tclr:{}}))if(R[k]==null)R[k]=v;
+  if(SAVE.rushBest&&!R.best[0]){R.best[0]=SAVE.rushBest;delete SAVE.rushBest}return R}
+/* split medals: target times (seconds) for each guardian in order: gold, silver, bronze */
+const MEDT=[[40,65,100],[50,75,115],[55,85,135],[65,95,155],[75,110,180],[85,125,205],[95,140,225],[105,160,260]];
+const MEDC=['','#c8844a','#d0d8e4','#ffd23f'],MEDN=['','Bronze','Silver','Gold'];
+const medalOf=(i,d)=>{const M=MEDT[i];return d<=M[0]?3:d<=M[1]?2:d<=M[2]?1:0};
+const medDot=m=>m?`<b style="color:${MEDC[m]}" title="${MEDN[m]} split">●</b>`:'';
+/* titles and name colours for the boards */
+const RTITLES={oni_slayer:'Oni-slayer',flawless:'Flawless',relentless:'Relentless',unbroken:'Unbroken',night_hunter:'Night Hunter',lantern:'Lantern-bearer',ronin:'Rōnin',demon_queller:'Demon-queller',bladestorm:'Bladestorm'};
+const RTEARN={oni_slayer:['Clear the Boss Rush',R=>R.clears>0],flawless:['Clear it with an S on every guardian',R=>R.flawless>0],relentless:['Clear Tier 3',R=>!!R.tclr[3]],unbroken:['Clear Tier 5',R=>!!R.tclr[5]]};
+const RCOLS={vermilion:['Vermilion','#ff6a4a'],jade:['Jade','#5ad69a'],violet:['Violet','#b48aff'],sakura:['Sakura','#ffa8c8'],gold:['Gold','#ffd23f']};
+const RSHOP={title:[['night_hunter',4],['lantern',4],['ronin',5],['demon_queller',6],['bladestorm',8]],colour:[['vermilion',3],['jade',3],['violet',4],['sakura',4],['gold',6]]};
+const TROCOST=[2,2,3,3,4,4,5,6];
+const TROPHN={general:"Oni General's horn",umibozu:"Umibōzu's black pearl",jorogumo:"Jorōgumo's silk spool",kyubi:"Kyūbi's tail",yukihime:"Yuki-hime's frost comb",gasha:"Gashadokuro's skull",shinzo:"Shinzō-gami's heart",senju:"Senju's golden hand"};
+/* the trophies, drawn by hand as 7×7 pixel grids */
+const TROPHG={
+  general:[['.....w.','....ww.','...wwl.','..wwl..','.wwl...','rrrr...','RRRR...'],{w:'#ece4cc',l:'#b8ae94',r:'#c8302a',R:'#7a1a14'}],
+  umibozu:[['..kkk..','.kkhkk.','.kkkkk.','.kkkkk.','..kkk..','.bbbbb.','bbbbbbb'],{k:'#2a2e3e',h:'#9aa8d8',b:'#3a6a8a'}],
+  jorogumo:[['.ttttt.','..sss..','..sSs..','..sss..','..sSs..','..sss..','.ttttt.'],{t:'#6a4a2c',s:'#f2eee4',S:'#b8b0cc'}],
+  kyubi:[['....www','...owww','..ooow.','.oooo..','.ooO...','oOO....','O......'],{o:'#e88a3a',O:'#b0582a',w:'#fff4e0'}],
+  yukihime:[['..iii..','.iiIii.','iiIjIii','i.i.i.i','i.i.i.i','i.i.i.i','.......'],{i:'#bfe8ff',I:'#ffffff',j:'#4a9ae8'}],
+  gasha:[['.bbbbb.','bbbbbbb','bkkbkkb','bkkbkkb','bbbkbbb','.bbbbb.','.b.b.b.'],{b:'#e8e0cc',k:'#140a06'}],
+  shinzo:[['.hh.hh.','hgHhHHh','hHHHHHh','hHHHHHh','.hHHHh.','..hHh..','...h...'],{h:'#5a0e14',H:'#c8203a',g:'#ff8a9a'}],
+  senju:[['..y.y..','.yy.yy.','.yyyyy.','yyyyyy.','.yyyyy.','..yyY..','..YYY..'],{y:'#ffd23f',Y:'#b08820'}]};
+function trophyDraw(k,x,y,px,draw){const G=TROPHG[k];if(!G)return;G[0].forEach((row,j)=>{for(let i=0;i<7;i++){const c=G[1][row[i]];if(c)draw(x+i*px,y+j*px,px,px,c)}})}
+const TROURL={};
+function trophyURL(k){if(TROURL[k])return TROURL[k];const c=document.createElement('canvas');c.width=c.height=7;const g=c.getContext('2d');trophyDraw(k,0,0,1,(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h)});return TROURL[k]=c.toDataURL()}
+/* the market's trophy board asks for these */
+const rushTrophies=()=>RUSHKINDS().map(k=>rushR().own.includes('t_'+k)?k:null);
+const titlesOwned=()=>{const R=rushR();return Object.keys(RTITLES).filter(id=>RTEARN[id]?RTEARN[id][1](R):R.own.includes('ti_'+id))};
 (()=>{const st=document.createElement('style');st.textContent=`.rgrid{display:grid;grid-template-columns:1fr 1fr;gap:3px 22px;max-width:600px;margin:8px auto;text-align:left;font-size:14px}
-.rrow{display:flex;justify-content:space-between;gap:10px;white-space:nowrap}.rrow.dim{opacity:.42}.rrow.me{color:#ffd27a}.rrow small{opacity:.75}`;document.head.appendChild(st)})();
+.rrow{display:flex;justify-content:space-between;gap:10px;white-space:nowrap}.rrow.dim{opacity:.42}.rrow.me{color:#ffd27a}.rrow small{opacity:.75}
+.rft{font-size:.78em;opacity:.7;margin-left:5px}.rtabs{display:flex;gap:4px;justify-content:center;flex-wrap:wrap;margin:6px 0}.rtabs button{min-height:0;padding:3px 9px;font-size:13px}.rtabs button.on{border-color:#ffd27a;color:#ffd27a;background:rgba(255,210,122,.12)}.rtabs button:disabled{opacity:.35}
+.rshop{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;max-width:780px;margin:6px auto}.rsi{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;min-height:0;font-size:13px;line-height:1.2}
+.rsi img{width:28px;height:28px;image-rendering:pixelated}.rsi small{font-size:11px;opacity:.75}.rsi.own{border-color:#7ad08a!important}.rsi.wear{border-color:#ffd27a!important;color:#ffd27a;background:rgba(255,210,122,.12)}.rsi:disabled{opacity:.55}.rsi .sw{display:inline-block;width:22px;height:10px;border:1px solid #0006}
+.rrew{margin:4px 0;font-size:14px}.rrew b{color:#ffd27a}`;document.head.appendChild(st)})();
+
+/* ---------- board flair: names in colour with a title beside them ---------- */
+const FLAIR={};
+async function flairFetch(ids){ids=[...new Set(ids.filter(Boolean))].filter(id=>!FLAIR[id]||Date.now()-FLAIR[id].at>120000);if(!ids.length)return;
+  const r=await (await fetch(`${FLAIRURL}?select=player_id,title,colour&player_id=in.(${ids.join(',')})`,{headers:mpH()})).json();if(!Array.isArray(r))return;
+  for(const id of ids)FLAIR[id]={title:null,colour:null,at:Date.now()};for(const f of r)FLAIR[f.player_id]={title:f.title,colour:f.colour,at:Date.now()}}
+function flairName(name,pid){const me=SAVE.acct&&pid===SAVE.acct.id,F=me?rushR().flair:FLAIR[pid]||{},c=F.colour&&RCOLS[F.colour],t=F.title&&RTITLES[F.title];
+  return `<span${c?` style="color:${c[1]}"`:''}>${esc(name||'?')}</span>${t?`<span class="rft">${esc(t)}</span>`:''}`}
+function flairPush(){const R=rushR();if(!SAVE.acct){return}rpc('set_flair',{...mpAuth(),p_title:R.flair.title||null,p_colour:R.flair.colour||null}).then(()=>{R.flairQ=0;persist()}).catch(e=>{if(!e.srv){R.flairQ=1;persist()}})}
+/* the daily board shows flair too */
+{const m0=mpBoard;mpBoard=async function(...a){const B=await m0.apply(this,a);try{await flairFetch([...(B.rows||[]),...(B.pinned||[])].map(x=>x.player_id))}catch(e){}return B}}
 
 /* ---------- starting, each guardian's floor, the next one ---------- */
-function rushStart(){closeOv();LOBM=false;
-  dojoGo(()=>{RUSH={i:0,t:0,splits:[],team:TEAM.slice(),dt0:typeof DTIER!=='undefined'?DTIER:0};if(typeof DTIER!=='undefined')DTIER=0;newGame();SPECIAL=null;rushFloor()});
+function rushStart(){const R=rushR();closeOv();LOBM=false;const tier=Math.max(0,Math.min(R.tier,R.sel|0));
+  dojoGo(()=>{RUSH={i:0,t:0,tier,splits:[],team:TEAM.slice(),dt0:typeof DTIER!=='undefined'?DTIER:0,mon:0,keys:0,seals:0,med:[]};if(typeof DTIER!=='undefined')DTIER=0;newGame();SPECIAL=null;rushFloor()});
   const go=()=>{if(!RUSH||RUSH.i!==0||RUSH.b0)return;if(DJF.t>0||DJF.fn){setTimeout(go,60);return}RUSH.b0=1;state='menu';
-    blessScreen('討 Boss Rush','Eight guardians, one after another. Choose a blessing to carry into the first fight.',()=>{closeOv();state='play'})};setTimeout(go,300)}
+    blessScreen(`${RTIERS[RUSH.tier].k} Boss Rush${RUSH.tier?' · '+RTIERS[RUSH.tier].n:''}`,'Eight guardians, one after another. Choose a blessing to carry into the first fight.',()=>{closeOv();state='play'})};setTimeout(go,300)}
 function rushFloor(){floor=5*(RUSH.i+1);build();if(stairs){stairs.x=stairs.y=-9999}spirit=null;escort=null;pickups.length=0;
   props=props.filter(p=>!['chest','shrine','merchant','spath'].includes(p.k));P.land=.3;toasts.length=0;
-  const k=rushKindAt(RUSH.i);banner={text:`討 ${RUSH.i+1} / ${RUSHN} · ${rushShort(k)}`,t:2.6}}
+  const k=rushKindAt(RUSH.i);banner={text:`${RTIERS[RUSH.tier].k} ${RUSH.i+1} / ${RUSHN} · ${rushShort(k)}`,t:2.6}}
 function rushNext(){closeOv();RUSH.i++;dojoGo(()=>rushFloor())}
 
 /* each guardian is tougher than the last, but on a gentler curve than a normal run, since you only get one pick between fights */
-{const sb=spawnBoss;spawnBoss=function(kind,room){const b=sb.apply(this,arguments);try{if(b&&RUSH&&!b.mini){const k=RUSHNAT[0]*RUSHK[RUSH.i]/RUSHNAT[RUSH.i];b.hp=Math.max(1,Math.round(b.hp*k));b.maxhp=Math.max(1,Math.round(b.maxhp*k))}}catch(e){console.error(e)}return b}}
+{const sb=spawnBoss;spawnBoss=function(kind,room){const b=sb.apply(this,arguments);try{if(b&&RUSH&&!b.mini){const k=RUSHNAT[0]*RUSHK[RUSH.i]/RUSHNAT[RUSH.i]*(rushTOn(1)?1.25:1);
+  b.hp=Math.max(1,Math.round(b.hp*k));b.maxhp=Math.max(1,Math.round(b.maxhp*k));if(rushTOn(2))b.spd=(b.spd||60)*1.15}}catch(e){console.error(e)}return b}}
+/* Restless: guardians' attack timers run 15% faster;  Heavy Hands: their blows cost at least 2 hearts */
+{const hp=hurtP;hurtP=function(dmg,fx,fy,src,kind){try{if(rushTOn(5)&&src&&src.type==='boss'&&!src.mini&&dmg>0)dmg=Math.max(dmg,2)}catch(e){}return hp.call(this,dmg,fx,fy,src,kind)}}
 
-/* a guardian falls: note the split, then the pick (or the finish) once the slow-motion has played out */
+/* a guardian falls: rewards, the split, then the pick (or the finish) once the slow-motion has played out */
 {const k0=killE;killE=function(e){const rb=!!(RUSH&&e&&e.type==='boss'&&!e.mini&&!e._rk);if(rb){e._rk=1;e._stk=1}const r=k0.apply(this,arguments);if(rb)try{rushDown(e)}catch(er){console.error(er)}return r}}
-function rushDown(e){const G=BOSSG;BOSSG=null;const prev=RUSH.splits.length?RUSH.splits[RUSH.splits.length-1].at:0;RUSH.splits.push({k:e.kind,at:Math.round(RUSH.t),d:Math.round(RUSH.t-prev),g:G?G.g:'C'});
-  const i=RUSH.i;setTimeout(()=>{if(!RUSH||RUSH.i!==i||state==='dead')return;if(i>=RUSHN-1)rushEnd(true);else rushBetween(G)},1900)}
-function rushBetween(G){state='menu';const g=G?G.g:'C';if(g==='S')P.hp=P.max;else if(g==='A'&&P.hp<P.max)P.hp++;
-  const nR=g==='S'||g==='A'?2:1,rel=relicRolls(nR,{min:g==='S'?'rare':null,leg:g==='S'?40:g==='A'?16:7});
+function rushDown(e){const R=rushR(),G=BOSSG;BOSSG=null;const i=RUSH.i,k=e.kind,prev=RUSH.splits.length?RUSH.splits[RUSH.splits.length-1].at:0,d=Math.round(RUSH.t-prev),g=G?G.g:'C';
+  const mon=Math.round((6+2*i)*(1+.25*RUSH.tier)),first=!R.beat[k],sl=g==='S'?(RUSH.tier>=3?2:1):0,m=medalOf(i,d),newM=m>(R.medal[k]|0);
+  SAVE.bank+=mon;RUSH.mon+=mon;if(first){R.beat[k]=1;SAVE.gkeys=(SAVE.gkeys||0)+1;RUSH.keys++}R.seals+=sl;RUSH.seals+=sl;
+  if(newM){R.medal[k]=m;RUSH.med.push(k)}if(!R.split[k]||d<R.split[k])R.split[k]=d;persist();
+  RUSH.splits.push({k,at:Math.round(RUSH.t),d,g,m,mon,first,sl,newM});
+  setTimeout(()=>{if(!RUSH||RUSH.i!==i||state==='dead')return;if(i>=RUSHN-1)rushEnd(true);else rushBetween(G)},1900)}
+function rushGot(s){const a=[`+${s.mon} mon`];if(s.first)a.push('鍵 first kill: Spirit Key');if(s.sl)a.push(`+${s.sl} 討 seal${s.sl>1?'s':''}`);if(s.m)a.push(`${medDot(s.m)} ${MEDN[s.m]} split${s.newM?' (new)':''}`);return a.join(' · ')}
+function rushBetween(G){state='menu';const g=G?G.g:'C',heal=!rushTOn(3);if(heal){if(g==='S')P.hp=P.max;else if(g==='A'&&P.hp<P.max)P.hp++}
+  let nR=g==='S'||g==='A'?2:1;if(rushTOn(4))nR--;
   const pool=BL.filter(b=>B(b.id)<b.max&&(!b.req||b.req.every(r=>B(r)))),bl=shuffle(pool)[0];
-  const mend=P.hp<P.max?{id:'mend',k:'癒',name:'Mend',tier:'MEND',desc:`Restore 2 hearts (you have ${P.hp} of ${P.max}).`}:{id:'fort',k:'堅',name:'Fortify',tier:'FORTIFY',desc:'+1 max heart, filled.'};
+  if(nR<1&&!bl)nR=1;const rel=nR>0?relicRolls(nR,{min:g==='S'?'rare':null,leg:g==='S'?40:g==='A'?16:7}):[];
+  const mend=rushTOn(3)?null:P.hp<P.max?{id:'mend',k:'癒',name:'Mend',tier:'MEND',desc:`Restore 2 hearts (you have ${P.hp} of ${P.max}).`}:{id:'fort',k:'堅',name:'Fortify',tier:'FORTIFY',desc:'+1 max heart, filled.'};
   RUSHPICK={rel,bl,mend};
   const card=(v,k,name,tier,col,desc)=>`<button class="rcard" style="--tc:${col}" data-a="rushPick" data-v="${v}"><span class="rk">${k}</span><b>${esc(name)}</b><i>${tier}</i><small>${esc(desc)}</small></button>`;
   const last=RUSH.splits[RUSH.splits.length-1],nx=rushKindAt(RUSH.i+1);hudS='';
-  overlay(`<h3>討 Guardian ${RUSH.i+1} of ${RUSHN} down</h3>
+  overlay(`<h3>${RTIERS[RUSH.tier].k} Guardian ${RUSH.i+1} of ${RUSHN} down</h3>
     <div class="gstats"><span style="color:${RUSHGC[g]}">Grade ${g}</span><span>⏱ ${rushTime(last.d)}</span><span>Total ${rushTime(RUSH.t)}</span><span>♥ ${P.hp} / ${P.max}</span></div>
-    <p>${g==='S'?'Flawless: hearts fully restored. ':g==='A'?'Sharp: +1 heart. ':''}Choose one before you face <b>${esc(rushShort(nx))}</b>.${rlHeld().length>=RLCAP?` <span class="dimp">Your pouch is full (${RLCAP}), so a new relic means letting one go.</span>`:''}</p>
-    <div class="rcards">${rel.map(r=>relicCard(r,'rushPick','r:'+r.id)).join('')}${bl?card('b:'+bl.id,bl.k,bl.name,'BLESSING','#c8a0ff',bl.desc):''}${card('m:'+mend.id,mend.k,mend.name,mend.tier,'#7ad08a',mend.desc)}</div>`)}
+    <p class="rrew">${rushGot(last)}</p>
+    <p>${heal&&g==='S'?'Flawless: hearts fully restored. ':heal&&g==='A'?'Sharp: +1 heart. ':''}Choose one before you face <b>${esc(rushShort(nx))}</b>.${rlHeld().length>=RLCAP&&rel.length?` <span class="dimp">Your pouch is full (${RLCAP}), so a new relic means letting one go.</span>`:''}</p>
+    <div class="rcards">${rel.map(r=>relicCard(r,'rushPick','r:'+r.id)).join('')}${bl?card('b:'+bl.id,bl.k,bl.name,'BLESSING','#c8a0ff',bl.desc):''}${mend?card('m:'+mend.id,mend.k,mend.name,mend.tier,'#7ad08a',mend.desc):''}</div>`)}
 
-/* ---------- the end: results, a local best, the online board ---------- */
-function rushEnd(win,gave){if(!RUSH)return;const R=RUSH;state='menu';const n=R.splits.length,t=Math.round(R.t);
-  const B0=SAVE.rushBest,better=n>0&&(!B0||n>B0.n||(n===B0.n&&t<B0.t));if(better)SAVE.rushBest={n,t,team:R.team.slice(0,3),at:Date.now()};persist();
-  RUSHLAST={n,t,win,gave,splits:R.splits.slice(),better,team:R.team.slice(0,3)};if(typeof DTIER!=='undefined')DTIER=R.dt0;RUSH=null;RUSHPICK=null;
+/* ---------- the end: rewards, results, a local best, the online board ---------- */
+function rushEnd(win,gave){if(!RUSH)return;const X=RUSH,R=rushR();state='menu';const n=X.splits.length,t=Math.round(X.t),tier=X.tier,un=[];
+  const B0=R.best[tier],better=n>0&&(!B0||n>B0.n||(n===B0.n&&t<B0.t));if(better)R.best[tier]={n,t,team:X.team.slice(0,3),at:Date.now()};
+  if(win){R.clears++;let bonus=1+tier;
+    if(!R.tclr[tier]){R.tclr[tier]=1;bonus+=3;SAVE.gkeys=(SAVE.gkeys||0)+1;X.keys++;if(tier<RTMAX&&R.tier<tier+1){R.tier=tier+1;R.sel=tier+1;un.push(`${RTIERS[tier+1].k} ${RTIERS[tier+1].n} unlocked: ${RTIERS[tier+1].m}`)}
+      if(tier===3)un.push('Title earned: Relentless');if(tier===5)un.push('Title earned: Unbroken')}
+    R.seals+=bonus;X.seals+=bonus;
+    if(!R.fang){R.fang=1;fangOn();un.push("牙 The Slayer's Fang now turns up in your runs");un.push('Title earned: Oni-slayer')}
+    if(X.splits.every(s=>s.g==='S')&&!R.flawless){R.flawless=1;un.push('Title earned: Flawless')}
+    const nc=X.team.filter(id=>CHARS[id]&&!R.chars.includes(id));if(nc.length){R.chars.push(...nc);un.push(`討 Clear badge: ${nc.map(id=>CHARS[id].name).join(', ')}`)}}
+  persist();
+  RUSHLAST={n,t,win,gave,tier,splits:X.splits.slice(),better,team:X.team.slice(0,3),mon:X.mon,keys:X.keys,seals:X.seals,un};if(typeof DTIER!=='undefined')DTIER=X.dt0;RUSH=null;RUSHPICK=null;
   if(win)sfx('gong');rushResults();rushPost()}
-function rushResults(){const L=RUSHLAST;if(!L)return;state='menu';
-  const rows=[...Array(RUSHN)].map((_,i)=>{const k=rushKindAt(i),s=L.splits[i];return `<div class="rrow${s?'':' dim'}"><span>${i+1}. ${esc(rushShort(k))}</span><span>${s?`<b style="color:${RUSHGC[s.g]}">${s.g}</b> ${rushTime(s.d)}`:'—'}</span></div>`}).join('');
+function rushResults(){const L=RUSHLAST;if(!L)return;state='menu';const T=RTIERS[L.tier];
+  const rows=[...Array(RUSHN)].map((_,i)=>{const k=rushKindAt(i),s=L.splits[i];return `<div class="rrow${s?'':' dim'}"><span>${i+1}. ${esc(rushShort(k))}</span><span>${s?`<b style="color:${RUSHGC[s.g]}">${s.g}</b> ${rushTime(s.d)} ${medDot(s.m)}`:'—'}</span></div>`}).join('');
   const net=!SAVE.acct?'Create an account to post to the board.':L.n<1?'Beat at least one guardian to get on the board.':(L.net||'Posting to the board…');
-  overlay(`<h3>${L.win?'討 All eight guardians fall':L.gave?'討 You left the rush':'討 The rush ends'}</h3>
-    <p>${L.win?'Cleared':'Guardians beaten'} <b>${L.n} / ${RUSHN}</b> · Time <b>${rushTime(L.t)}</b>${L.better?' · <span style="color:#ffd27a">New personal best</span>':''}</p>
-    <div class="rgrid">${rows}</div><p class="dimp" id="rushNet">${esc(net)}</p>
+  const got=[`<b>${L.mon}</b> mon`];if(L.keys)got.push(`<b>${L.keys}</b> 鍵 Spirit Key${L.keys>1?'s':''}`);if(L.seals)got.push(`<b>${L.seals}</b> 討 seal${L.seals>1?'s':''}`);
+  overlay(`<h3>${L.win?`${T.k} All eight guardians fall`:L.gave?`${T.k} You left the rush`:`${T.k} The rush ends`}</h3>
+    <p>${L.tier?esc(T.n)+' · ':''}${L.win?'Cleared':'Guardians beaten'} <b>${L.n} / ${RUSHN}</b> · Time <b>${rushTime(L.t)}</b>${L.better?' · <span style="color:#ffd27a">New personal best</span>':''}</p>
+    <div class="rgrid">${rows}</div><p class="rrew">Earned ${got.join(' · ')}</p>${L.un.length?`<p class="rrew" style="color:#ffd27a">${L.un.map(esc).join(' · ')}</p>`:''}<p class="dimp" id="rushNet">${esc(net)}</p>
     <div class="menu">${btn('rushGo','Try again')}${btn('rushBoard','Board','res','b2')}${btn('rushHome','Back to the Gate Market','','b2')}</div>`)}
-async function rushFetch(){const top=await (await fetch(`${RUSHURL}?select=name,bosses,time_s,team,player_id&order=bosses.desc,time_s.asc&limit=100`,{headers:mpH()})).json();if(!Array.isArray(top))throw new Error('board');RUSHB={rows:top,at:Date.now()};return top}
+async function rushFetch(tier){const top=await (await fetch(`${RUSHURL}?select=name,bosses,time_s,team,player_id&tier=eq.${tier|0}&order=bosses.desc,time_s.asc&limit=100`,{headers:mpH()})).json();if(!Array.isArray(top))throw new Error('board');
+  RUSHB[tier|0]={rows:top,at:Date.now()};try{await flairFetch(top.slice(0,10).map(r=>r.player_id))}catch(e){}return top}
 const rushMyRank=top=>{const i=SAVE.acct?top.findIndex(r=>r.player_id===SAVE.acct.id):-1;return i>=0?i+1:0};
 function rushNet(msg){if(RUSHLAST)RUSHLAST.net=msg;const el=document.getElementById('rushNet');if(el)el.textContent=msg}
-function rushPost(){const L=RUSHLAST;if(!L||!SAVE.acct||L.n<1)return;const a={...mpAuth(),p_bosses:L.n,p_time:Math.max(L.t,L.n*10),p_team:L.team,p_splits:L.splits.map(s=>({k:s.k,d:s.d,g:s.g}))};
-  rpc('post_rush_run',a).then(v=>rushFetch().then(top=>{const rk=rushMyRank(top),at=rk?` · #${rk} on the board`:'';rushNet(v==='kept'?`Your best on the board still stands${at}`:v==='best'?`New best on the board${at}`:`Posted to the board${at}`)}).catch(()=>rushNet(v==='kept'?'Your best on the board still stands':'Posted to the board')))
+function rushPost(){const L=RUSHLAST;if(!L||!SAVE.acct||L.n<1)return;const a={...mpAuth(),p_bosses:L.n,p_time:Math.max(L.t,L.n*10),p_team:L.team,p_splits:L.splits.map(s=>({k:s.k,d:s.d,g:s.g})),p_tier:L.tier};
+  rpc('post_rush_run',a).then(v=>rushFetch(L.tier).then(top=>{const rk=rushMyRank(top),at=rk?` · #${rk} on the board`:'';rushNet(v==='kept'?`Your best on the board still stands${at}`:v==='best'?`New best on the board${at}`:`Posted to the board${at}`)}).catch(()=>rushNet(v==='kept'?'Your best on the board still stands':'Posted to the board')))
     .catch(e=>{if(e.srv){rushNet('The board turned this run down.');return}SAVE.rushQ=a;persist();rushNet('Offline: the board will be updated next time you are online.')})}
-function rushBoard(from){state='menu';RUSHFROM=from||'monzen';
-  overlay(`<h3>討 Boss Rush board</h3><p class="dimp">Most guardians beaten, then fastest time. Everyone's best run.</p><div id="rushRows"><p>Loading…</p></div><div class="menu">${btn('rushBack','Back','','b2')}</div>`);
-  const flush=SAVE.rushQ&&SAVE.acct?rpc('post_rush_run',SAVE.rushQ).then(()=>{SAVE.rushQ=null;persist()}).catch(e=>{if(e.srv){SAVE.rushQ=null;persist()}}):Promise.resolve();
-  flush.then(()=>rushFetch()).then(top=>{const el=document.getElementById('rushRows');if(!el)return;const me=SAVE.acct?SAVE.acct.id:null,rk=rushMyRank(top);
-    const row=(r,i)=>`<div class="rrow${r.player_id===me?' me':''}"><span>${i+1}. ${esc(r.name||'?')}</span><span>${r.bosses}/${RUSHN} · ${rushTime(r.time_s)}</span></div>`;
-    const list=top.slice(0,10);el.innerHTML=list.length?`<div class="rgrid">${list.map(row).join('')}</div>${rk>10?`<p>You: <b>#${rk}</b> · ${top[rk-1].bosses}/${RUSHN} · ${rushTime(top[rk-1].time_s)}</p>`:''}`:'<p>No one has posted a rush yet. Be the first.</p>';
-    if(!SAVE.acct)el.insertAdjacentHTML('beforeend','<p class="dimp">Create an account to post your own runs.</p>');ovFitSoon&&ovFitSoon()})
-    .catch(()=>{const el=document.getElementById('rushRows');if(el)el.innerHTML=`<p>Couldn't reach the board.${SAVE.rushBest?` Your best on this device: ${SAVE.rushBest.n}/${RUSHN} in ${rushTime(SAVE.rushBest.t)}.`:''}</p>`})}
+function rushBoard(from,tier){state='menu';if(from)RUSHFROM=from;RUSHBT=tier!=null?tier:RUSHFROM==='res'&&RUSHLAST?RUSHLAST.tier:rushR().sel|0;const R=rushR(),bt=RUSHBT;
+  const tabs=RTIERS.map((T,i)=>`<button class="b2${i===bt?' on':''}" data-a="rushBT" data-v="${i}">${T.k} ${i?i:'Std'}</button>`).join('');
+  overlay(`<h3>討 Boss Rush board</h3><div class="rtabs">${tabs}</div><p class="dimp">${esc(RTIERS[bt].n)}${RTIERS[bt].m?' · '+esc(RTIERS[bt].m):''} · most guardians beaten, then fastest time.</p><div id="rushRows"><p>Loading…</p></div><div class="menu">${btn('rushBack','Back','','b2')}</div>`);
+  const flush=(SAVE.rushQ&&SAVE.acct?rpc('post_rush_run',SAVE.rushQ).then(()=>{SAVE.rushQ=null;persist()}).catch(e=>{if(e.srv){SAVE.rushQ=null;persist()}}):Promise.resolve()).then(()=>{if(R.flairQ)flairPush()});
+  flush.then(()=>rushFetch(bt)).then(top=>{const el=document.getElementById('rushRows');if(!el||RUSHBT!==bt)return;const me=SAVE.acct?SAVE.acct.id:null,rk=rushMyRank(top);
+    const row=(r,i)=>`<div class="rrow${r.player_id===me?' me':''}"><span>${i+1}. ${flairName(r.name,r.player_id)}</span><span>${r.bosses}/${RUSHN} · ${rushTime(r.time_s)}</span></div>`;
+    const list=top.slice(0,10);el.innerHTML=list.length?`<div class="rgrid">${list.map(row).join('')}</div>${rk>10?`<p>You: <b>#${rk}</b> · ${top[rk-1].bosses}/${RUSHN} · ${rushTime(top[rk-1].time_s)}</p>`:''}`:'<p>No one has posted a run at this tier yet.</p>';
+    if(!SAVE.acct)el.insertAdjacentHTML('beforeend','<p class="dimp">Create an account to post your own runs.</p>');typeof ovFitSoon==='function'&&ovFitSoon()})
+    .catch(()=>{const el=document.getElementById('rushRows');const b=R.best[bt];if(el)el.innerHTML=`<p>Couldn't reach the board.${b?` Your best on this device: ${b.n}/${RUSHN} in ${rushTime(b.t)}.`:''}</p>`})}
 
-/* ---------- the Boss Slayer ---------- */
-function rushTalk(){state='menu';LOBM=false;const Bst=SAVE.rushBest,names=TEAM.map(id=>CHARS[id]?CHARS[id].name:id).join(', ');
-  overlay(`<h3>討 The Boss Slayer</h3><p>"Eight guardians, one after another. No stairs, no shops. After each one you take a relic, a blessing, or mend your wounds, and every guardian is tougher than the last."</p>
-    <p><b style="color:#ffd27a">${Bst?`Your best: ${Bst.n} / ${RUSHN} guardians in ${rushTime(Bst.t)}`:'You have not run the gauntlet yet.'}</b></p>
-    <p class="dimp">You go in with your current team: ${esc(names)}.</p>
-    <div class="menu">${btn('rushGo','Begin the Boss Rush')}${btn('rushBoard','Board','monzen','b2')}${btn('mzBack','Back','','b2')}</div>`)}
+/* ---------- the Boss Slayer: his words grow with your progress ---------- */
+function rushLine(R){const b=Math.max(0,...Object.values(R.best).map(x=>x.n||0));
+  if(R.tclr[5])return 'No one has walked the fifth tier before you. Your name is carved into the stall now.';
+  if(R.clears>0)return R.tier>1?`Tier after tier. The guardians remember you now, and they fight like it.`:'You walked the whole gauntlet. I have nothing left to teach you, only harder ways to fight the same eight.';
+  if(b>=6)return 'Six down. Only the castle\'s own heart and its thousand hands stand between you and the end.';
+  if(b>=3)return 'Past the spider already. The ones who reach the fox start to believe they can finish it. Don\'t believe it yet.';
+  if(b>=1)return 'You\'ve drawn their blood. Most who stand where you stand never see the spider\'s hall.';
+  return 'Eight guardians, one after another. No stairs, no shops. After each one you take a relic, a blessing, or mend your wounds, and every guardian is tougher than the last.'}
+function rushTalk(){state='menu';LOBM=false;const R=rushR(),sel=Math.min(R.sel|0,R.tier),T=RTIERS[sel],Bst=R.best[sel],names=TEAM.map(id=>CHARS[id]?CHARS[id].name:id).join(', ');R.sel=sel;
+  const tabs=RTIERS.map((t,i)=>`<button class="b2${i===sel?' on':''}" data-a="rushTier" data-v="${i}"${i>R.tier?' disabled title="Clear the tier below to unlock"':''}>${t.k} ${i?i:'Std'}</button>`).join('');
+  const med=[3,2,1].map(m=>`${medDot(m)} ${RUSHKINDS().filter(k=>(R.medal[k]|0)===m).length}`).join(' '),nc=Object.keys(CHARS).length;
+  overlay(`<h3>討 The Boss Slayer</h3><p>"${esc(rushLine(R))}"</p>
+    ${R.tier>0?`<div class="rtabs">${tabs}</div><p class="dimp">${sel?`${T.k} ${esc(T.n)}: ${esc(RTIERS.slice(1,sel+1).map(x=>x.m).join(' + '))}. New here: ${esc(T.d)}`:esc(T.d)}</p>`:''}
+    <p><b style="color:#ffd27a">${Bst?`Your best${R.tier>0?' at this tier':''}: ${Bst.n} / ${RUSHN} guardians in ${rushTime(Bst.t)}`:R.clears||Object.keys(R.best).length?'No run at this tier yet.':'You have not run the gauntlet yet.'}</b></p>
+    <p class="dimp">討 ${R.seals} seal${R.seals===1?'':'s'} · Medals ${med} · Clear badges ${R.chars.filter(id=>CHARS[id]).length} / ${nc} · Team: ${esc(names)}</p>
+    <div class="menu">${btn('rushGo',sel?`Begin ${T.k} ${T.n}`:'Begin the Boss Rush')}${btn('rushShop','Slayer\'s stall','','b2')}${btn('rushBoard','Board','monzen','b2')}${btn('mzBack','Back','','b2')}</div>`)}
 {const t0=mzTalk;mzTalk=function(S){if(S&&S.id==='mz_slayer'){rushTalk();return}return t0.apply(this,arguments)}}
 function rushHome(){closeOv();dojoGo(()=>{RUSH=null;newGame();SPECIAL='monzen';build();P.x=38*T;P.y=15.3*T;P.face={x:0,y:-1};camX=P.x;camY=P.y;specCam();banner=null;toasts.length=0})}
+
+/* ---------- the Slayer's stall: spend 討 seals ---------- */
+function rushShop(tab){state='menu';const R=rushR();if(tab)RUSHSHOP=tab;const tb=RUSHSHOP;
+  const tabs=[['trophy','Trophies'],['title','Titles'],['colour','Name colours']].map(([k,n])=>`<button class="b2${k===tb?' on':''}" data-a="rushShop" data-v="${k}">${n}</button>`).join('');
+  const cell=(v,inner,cls,dis,tip)=>`<button class="b2 rsi${cls?' '+cls:''}" data-a="rushBuy" data-v="${v}"${dis?' disabled':''}${tip?` data-tip="${esc(tip)}"`:''}>${inner}</button>`;
+  let body='',note='';
+  if(tb==='trophy'){note='Trophies go in the case in the Boss Slayer\'s upstairs window.';body=RUSHKINDS().map((k,i)=>{const id='t_'+k,own=R.own.includes(id),c=TROCOST[i],beat=!!R.beat[k];
+      return cell(id,`<img src="${trophyURL(k)}" alt=""${own||beat?'':' style="filter:brightness(0);opacity:.5"'}><span>${esc(beat||own?TROPHN[k]:'???')}</span><small>${own?'In the case':beat?`討 ${c}`:`Beat ${esc(rushShort(k))} in the rush`}</small>`,own?'own':'',!own&&(!beat||R.seals<c))}).join('')}
+  else if(tb==='title'){note='Titles show beside your name on the boards.';const have=titlesOwned(),cur=R.flair.title;
+    body=cell('ti:',`<span>No title</span><small>${!cur?'Wearing':'Wear'}</small>`,!cur?'wear':'')+Object.keys(RTITLES).map(id=>{const own=have.includes(id),earn=RTEARN[id],sh=RSHOP.title.find(x=>x[0]===id),c=sh?sh[1]:0;
+      return cell('ti:'+id,`<span>${esc(RTITLES[id])}</span><small>${cur===id?'Wearing':own?'Wear':earn?esc(earn[0]):`討 ${c}`}</small>`,cur===id?'wear':own?'own':'',!own&&(!!earn||R.seals<c))}).join('')}
+  else{note='Your name\'s colour on the boards.';const cur=R.flair.colour;
+    body=cell('co:',`<span class="sw" style="background:#f4ead8"></span><span>Default</span><small>${!cur?'Wearing':'Wear'}</small>`,!cur?'wear':'')+RSHOP.colour.map(([id,c])=>{const own=R.own.includes('co_'+id);
+      return cell('co:'+id,`<span class="sw" style="background:${RCOLS[id][1]}"></span><span style="color:${RCOLS[id][1]}">${RCOLS[id][0]}</span><small>${cur===id?'Wearing':own?'Wear':`討 ${c}`}</small>`,cur===id?'wear':own?'own':'',!own&&R.seals<c)}).join('')}
+  overlay(`<h3>討 The Slayer's stall</h3><p>You have <b style="color:#ffd27a">${R.seals} 討 seal${R.seals===1?'':'s'}</b>. Earn them with S grades in the rush and by clearing it.</p><div class="rtabs">${tabs}</div><p class="dimp">${note}${tb!=='trophy'&&!SAVE.acct?' Create an account to show it on the boards.':''}</p>
+    <div class="rshop">${body}</div><div class="menu">${btn('rushTalkB','Back','','b2')}</div>`)}
+function rushBuy(v){const R=rushR();v=String(v);
+  if(v.startsWith('t_')){const k=v.slice(2),i=RUSHKINDS().indexOf(k),c=TROCOST[i];if(i<0||R.own.includes(v)||!R.beat[k]||R.seals<c)return;R.seals-=c;R.own.push(v);sfx('buy');toasts.push({t:`${TROPHN[k]} now sits in the Slayer's trophy case.`,life:3});persist();rushShop();return}
+  const [ty,id]=v.split(':');
+  if(ty==='ti'){if(id&&!titlesOwned().includes(id)){const sh=RSHOP.title.find(x=>x[0]===id);if(!sh||R.seals<sh[1])return;R.seals-=sh[1];R.own.push('ti_'+id);sfx('buy')}R.flair.title=id||null}
+  else if(ty==='co'){if(id&&!R.own.includes('co_'+id)){const sh=RSHOP.colour.find(x=>x[0]===id);if(!sh||R.seals<sh[1])return;R.seals-=sh[1];R.own.push('co_'+id);sfx('buy')}R.flair.colour=id||null}
+  persist();flairPush();rushShop()}
+
+/* ---------- the Slayer's Fang: a relic for the main game, unlocked by the first full clear ---------- */
+const FANG={id:'sfang',k:'牙',name:"Slayer's Fang",desc:'Guardians and mini-bosses take 25% more damage from you.'};
+function fangOn(){if(!RELICS.some(r=>r.id==='sfang')){RELICS.push(FANG);RTIER.sfang='rare'}}
+if(SAVE.rushR&&SAVE.rushR.fang)fangOn();
+{const he=hurtE;hurtE=function(e,n,kx,ky,col,src){try{if(e&&e.type==='boss'&&(src==='p'||src==='c')&&n>0&&relics.sfang)arguments[1]=n*(1.15+.1*RLV('sfang'))}catch(x){}return he.apply(this,arguments)}}
+
+/* ---------- medals in the codex ---------- */
+{const ct=codexTip;codexTip=function(k){let s=ct.apply(this,arguments);try{const R=rushR();if(s&&R.split[k])s+=`\n討 Boss Rush best split: ${rushTime(R.split[k])}${R.medal[k]?' · '+MEDN[R.medal[k]]:''}`}catch(e){}return s}}
+{const cs=codexScreen;codexScreen=function(){const r=cs.apply(this,arguments);try{const R=rushR(),cells=[...ovBox.querySelectorAll('.grid2 .cx')],keys=Object.keys(CODEX);
+  cells.forEach((c,i)=>{const k=keys[i];if(k&&R.split[k]&&SAVE.codex[k])c.insertAdjacentHTML('beforeend',`<small>討 Rush best ${rushTime(R.split[k])} ${medDot(R.medal[k]|0)}</small>`)})}catch(e){}return r}}
+
+/* ---------- clear badges on character cards ---------- */
+const rushBadge=id=>rushR().chars.includes(id);
+{const cc=charCard;charCard=function(id,sel){let h=cc(id,sel);try{if(rushBadge(id))h=h.replace(/(<span class="role [^"]*">)/,`<span class="rar" style="color:#ffd27a;border-color:#ffd27a" title="Cleared the Boss Rush">討 Rush</span>$1`)}catch(e){}return h}}
+{const t0=teamScreen;teamScreen=function(...a){const r=t0.apply(this,a);try{for(const b of ovBox.querySelectorAll('.tpick,.tslot')){const id=String(b.dataset.v||'').split('|')[0];if(!rushBadge(id))continue;const sm=b.querySelector('small');if(sm)sm.insertAdjacentHTML('beforeend',' · <span style="color:#ffd27a" title="Cleared the Boss Rush">討</span>')}}catch(e){}return r}}
 
 /* ---------- the rest of the game steps aside during a rush ---------- */
 {const u0=unlockRoom;unlockRoom=function(r){const n=props.length,st=stairs;const res=u0.apply(this,arguments);
@@ -14808,8 +14941,8 @@ function rushHome(){closeOv();dojoGo(()=>{RUSH=null;newGame();SPECIAL='monzen';b
 {const d0=die;die=function(){if(RUSH){rushEnd(false,false);return}return d0.apply(this,arguments)}}
 {const d0=descend;descend=function(){if(RUSH)return;return d0.apply(this,arguments)}}
 {const a0=autosave;autosave=function(){if(RUSH)return;return a0.apply(this,arguments)}}
-{const u0=update;update=function(dt){const r=u0.apply(this,arguments);if(RUSH&&state==='play')RUSH.t+=dt;rushHud();return r}}
-{const p0=pauseScreen;pauseScreen=function(...a){const r=p0.apply(this,a);try{if(RUSH&&ovBox){const p=ovBox.querySelector('h3+p');if(p)p.textContent=`討 Boss Rush · guardian ${RUSH.i+1} of ${RUSHN} · ${rushTime(RUSH.t)}`;
+{const u0=update;update=function(dt){const r=u0.apply(this,arguments);if(RUSH&&state==='play'){RUSH.t+=dt;if(rushTOn(2)&&boss&&!boss.mini&&boss.cd>0)boss.cd-=dt*.15}rushHud();return r}}
+{const p0=pauseScreen;pauseScreen=function(...a){const r=p0.apply(this,a);try{if(RUSH&&ovBox){const p=ovBox.querySelector('h3+p');if(p)p.textContent=`${RTIERS[RUSH.tier].k} Boss Rush${RUSH.tier?' · '+RTIERS[RUSH.tier].n:''} · guardian ${RUSH.i+1} of ${RUSHN} · ${rushTime(RUSH.t)}`;
   const sq=ovBox.querySelector('[data-a="saveQuit"]');if(sq)sq.remove();const q=ovBox.querySelector('[data-a="quit"]');if(q)q.textContent='Give up the rush'}}catch(e){}return r}}
 /* the HUD: on desktop "Floor" becomes the guardian count and "Mon" the rush clock (the phone HUD line is handled in z_touch) */
 let RUSHHUD='';
@@ -14817,7 +14950,12 @@ function rushHud(){try{const fl=flEl.parentNode.firstChild,gd=gdEl.parentNode.fi
   if(RUSH){const t=`${RUSH.i+1}/${RUSHN}|${rushTime(RUSH.t)}`;if(t===RUSHHUD)return;RUSHHUD=t;fl.textContent='Guardian ';flEl.textContent=`${RUSH.i+1} / ${RUSHN}`;gd.textContent='Time ';gdEl.textContent=rushTime(RUSH.t)}
   else if(RUSHHUD){RUSHHUD='';fl.textContent='Floor ';gd.textContent='Mon ';hudS=''}}catch(e){}}
 {const h0=hud;hud=function(){const k0=hudS,r=h0.apply(this,arguments);if(hudS!==k0)RUSHHUD='';rushHud();return r}}
-setTimeout(()=>{ACT.rushGo=()=>rushStart();ACT.rushBoard=v=>rushBoard(v);ACT.rushBack=()=>{if(RUSHFROM==='res')rushResults();else rushTalk()};ACT.rushHome=()=>rushHome();
+/* playtest: seals and tiers without grinding */
+{const pt0=playtestScreen;playtestScreen=function(from){const r=pt0.apply(this,arguments);try{const h=[...ovBox.querySelectorAll('h4.pth')].find(x=>x.textContent.includes('門前市'));const row=h&&h.nextElementSibling;const R=rushR();
+  if(row)row.insertAdjacentHTML('afterend',`<h4 class="pth">討 Boss Rush · ${R.seals} seals · tier ${R.tier} unlocked</h4><div class="ptrow">${btn('rushPT','+10 seals',from+'|seals','b2')}${btn('rushPT','Unlock all tiers',from+'|tiers','b2',R.tier>=RTMAX)}${btn('rushPT','Reset rush progress',from+'|reset','b2')}</div>`)}catch(e){}return r}}
+setTimeout(()=>{ACT.rushGo=()=>rushStart();ACT.rushBoard=v=>rushBoard(v);ACT.rushBT=v=>rushBoard(null,+v);ACT.rushBack=()=>{if(RUSHFROM==='res')rushResults();else rushTalk()};ACT.rushHome=()=>rushHome();
+  ACT.rushTier=v=>{const R=rushR();if(+v<=R.tier){R.sel=+v;persist()}rushTalk()};ACT.rushShop=v=>rushShop(v||null);ACT.rushBuy=v=>rushBuy(v);ACT.rushTalkB=()=>rushTalk();
+  ACT.rushPT=v=>{const [from,k]=String(v).split('|'),R=rushR();if(k==='seals')R.seals+=10;if(k==='tiers'){R.tier=RTMAX}if(k==='reset'){delete SAVE.rushR;rushR()}persist();playtestScreen(from)};
   ACT.rushPick=v=>{const C=RUSHPICK;RUSHPICK=null;if(!C||!RUSH)return;const [t,id]=String(v).split(':');
     if(t==='r'){const r=C.rel.find(x=>x.id===id);if(r){grantRelic(r);if(rlHeld().length>RLCAP){RUSH.cap=1;hudS='';capScreen();return}}}else if(t==='b'){blessThen=null;ACT.bless(id)}else if(t==='m'){if(id==='mend')P.hp=Math.min(P.max,P.hp+2);else{P.max++;P.hp++}sfx('bless')}
     hudS='';rushNext()};
