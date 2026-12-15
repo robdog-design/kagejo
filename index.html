@@ -12768,10 +12768,17 @@ diaryCompose=diaryCompose2;
 let TOUCHON=false,TOUCHERR=[],TP={},TLOCK=null,TAIM=null,USEP=null,USEP_CUR=null,TEXW=false,TFS=false;
 const tPref=()=>(SAVE.set&&SAVE.set.touch)||'auto';
 const tAuto=()=>{try{return matchMedia('(pointer:coarse)').matches||(navigator.maxTouchPoints>0&&!matchMedia('(pointer:fine)').matches)}catch(e){return false}};
-function touchSync(){const p=tPref(),was=TOUCHON;TOUCHON=p==='on'||(p==='auto'&&(tAuto()||/touch/.test(location.hash)));
+/* touch mode follows the input you're actually using: moving a mouse or pressing a key turns the touch buttons off
+   (so a PC never gets stuck with them, and hover tooltips work), touching the screen turns them back on. Touch controls: Off still means off. */
+let TINPUT=null;
+function touchSync(){const p=tPref(),was=TOUCHON;TOUCHON=p==='off'?false:TINPUT?TINPUT==='touch':(p==='on'||tAuto()||/touch/.test(location.hash));
   document.body.classList.toggle('tmode',TOUCHON);window.TCHON=TOUCHON;if(TOUCHON)auto=true;else if(was)auto=!!SAVE.set.auto}
 {const st=document.createElement('style');st.textContent='.tmode .touch{display:none!important}.tmode .keys{display:none!important}';document.head.appendChild(st)}
 touchSync();try{matchMedia('(pointer:coarse)').addEventListener('change',touchSync)}catch(e){}
+function tInput(kind){if(!kind||TINPUT===kind)return;TINPUT=kind;const was=TOUCHON;touchSync();if(was!==TOUCHON){hudS='';try{if(!TOUCHON&&typeof lpHide==='function')lpHide()}catch(e){}}}
+addEventListener('pointerdown',e=>tInput(e.pointerType==='touch'?'touch':e.pointerType==='mouse'?'mouse':null),true);
+addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&(e.movementX||e.movementY))tInput('mouse')},true);
+addEventListener('keydown',e=>{const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable))return;tInput('mouse')},true);
 
 /* ---------- layout, in CSS pixels, anchored to the bottom-right corner ---------- */
 /* the phone's safe area (notch, rounded corners, home bar), read from CSS */
