@@ -14253,6 +14253,246 @@ addEventListener('contextmenu',e=>{if(lpTouch()&&e.target.closest&&e.target.clos
   tUp=function(e){const t=TP[e.pointerId];if(t&&t.k==='belt'){delete TP[e.pointerId];clearTimeout(t.tm);e.stopImmediatePropagation();if(t.shown)setTimeout(lpHide,1200);else if(e.type!=='pointercancel')useBelt(t.i);return}return oldUp.apply(this,arguments)};
   addEventListener('pointerup',tUp,true);addEventListener('pointercancel',tUp,true)}
 
+/* ================= 門前市 the Gate Market =================
+   Through the torii at the foot of the castle grounds, once the story is finished: a night-time town square around a
+   great cherry tree, with shops on three sides and two open-air stands. Each keeper stands for a mode that is still
+   being built; the keepers are placeholders for now. */
+SPNAME.monzen='Gate Market';MSTY.monzen=MSTY.lobby;AMB.monzen=AMB.lobby;
+let MZDBG=0;
+const mzStory=()=>!!(typeof STG==='function'&&STG().end),mzOpen=()=>!!MZDBG||!!SAVE.mzPT||mzStory();
+/* placeholder keepers, hand-drawn in the lobby NPC style */
+const NPC_MZ_GARRISON=sset(["...kkkk...","..kHHHHk..","kkGGGGGGkk",".kssssssk.",".kskssksk.","..kssssk..",".kkMMMMkk.","kqqkMMkqqk","kqkqqqqkqk","kqqkkkkqqk","kssqqqqssk",".kZZZZZZk.",".kZZkkZZk.",".kkk..kkk."]);
+const NPC_MZ_HUNTER=sset(["..kkkkkk..",".kLLLLLLk.","kllllllllk",".kssssssk.",".kskssksk.","..kssssk..",".kkTTTTkk.","k77kTTk77k","k7TTTTTT7k","k7TkTTkT7k","kss7777ssk",".k666666k.",".k66kk66k.",".kkk..kkk."]);
+const NPC_MZ_SLAYER=sset(["k........k","kk.kkkk.kk",".kkWWWWkk.",".kWWWWWWk.",".kWssssWk.",".kskssksk.","..kssssk..",".kkzzzzkk.","kZZkzzkZZk","kZzzzzzzZk","krrrrrrrrk","kssZzzZssk",".kzzzzzzk.",".kzzkkzzk.",".kkk..kkk."]);
+const NPC_MZ_SPY=sset(["...kkkk...","..kZZZZk..",".kZZZZZZk.",".kZksskZk.",".kZZZZZZk.","..kZZZZk..",".kkZZZZkk.","kzzkZZkzzk","kzzzkkzzzk","kzvzzzzvzk","kzzzzzzzzk",".kzzzzzzk.",".kzzkkzzk.",".kkk..kkk."]);
+const NPC_MZ_BUILDER=sset(["...kkkk...","..kddddk..",".kwwwwwwk.",".kssssssk.",".kskssksk.","..kssssk..",".kkwNNwkk.","kNNkwwkNNk","kNNNwwNNNk","kNbNwwNbNk","kssNNNNssk",".kTTTTTTk.",".kTTkkTTk.",".kkk..kkk."]);
+const NPC_MZ_STALL=sset(["...kkkk...","..krrrrk..",".krRRRRrk.",".kssssssk.",".kskssksk.","..kssssk..",".kkffffkk.","kffkwwkffk","kfffwwfffk","kfowwwwofk","kssfwwfssk",".kffffffk.",".kffkkffk.",".kkk..kkk."]);
+const NPC_MZ_QUARTER=sset(["..kkkkkk..",".kDDDDDDk.","kTTTTTTTTk",".kssssssk.",".kskssksk.","..kssssk..",".kkHHHHkk.","kHHkHHkHHk","kHGHHHHGHk","kHHHDDHHHk","kssGHHGssk",".kGGGGGGk.",".kGGkkGGk.",".kkk..kkk."]);
+const NPC_MZ_COURIER=sset(["...kkkk...","..kkkkkk..",".krrrrrrk.",".kssssssk.",".kskssksk.","..kssssk..",".kkyyyykk.","kyykyykyyk","kyyyOOyyyk","kyOyyyyOyk","kssyyyyssk",".kwwwwwwk.",".ksskkssk.",".kkk..kkk."]);
+const NPC_MZ_DRUM=sset(["...kkkk...","..kkkkkk..",".kwwwwwwk.",".kssssssk.",".kskssksk.","..kssssk..",".kkBBBBkk.","ksskBBkssk","kssBBBBssk","kssBwwBssk","kssBBBBssk",".kwwwwwwk.",".kwwkkwwk.",".kkk..kkk."]);
+const NPC_MZ_CARDS=sset(["....kk....","...kkkk...","..kkkkkk..",".kssssssk.",".kskssksk.","..kssssk..",".kkVVVVkk.","kVVkvvkVVk","kVvvvvvvVk","kyyyyyyyyk","kssvvvvssk",".kvvvvvvk.",".kvvkkvvk.",".kkk..kkk."]);
+/* ---------- the keepers' stations: 8 shops around the square, 2 open-air stands at its foot ---------- */
+const MZST=[
+ {id:'mz_hunter',k:'stall',x:19,y:11,w:4,jp:'狩',who:'The Hunter',mode:'Hunts and the smith',desc:'Take a contract, track one great beast across a realm, carve its parts, and have the smith turn them into gear you keep.',nc:'#2e4a26',roof:'brown',g:'pelts',sp:NPC_MZ_HUNTER},
+ {id:'mz_garrison',k:'stall',x:24,y:11,w:4,jp:'守',who:'The Garrison',mode:'Rōjō · castle defence',desc:'Hold the gate for 15 waves. Between waves, spend mon on barricades, caltrops, archer posts and temple bells.',nc:'#1c2a5a',roof:'slate',g:'spears',sp:NPC_MZ_GARRISON},
+ {id:'mz_slayer',k:'stall',x:36,y:11,w:4,jp:'討',who:'The Boss Slayer',mode:'Boss rush',desc:'Fight all eight bosses back to back with one team and no shop between fights. The best time goes on a board.',nc:'#5a1218',roof:'slate',g:'masks',sp:NPC_MZ_SLAYER},
+ {id:'mz_spy',k:'stall',x:41,y:11,w:4,jp:'忍',who:'The Spymaster',mode:'Shadow Errands',desc:'Stealth missions for Lord Kagemori: get in, take the scroll, get out unseen. Each errand has up to three stars.',nc:'#24202c',roof:'brown',g:'scrolls',sp:NPC_MZ_SPY},
+ {id:'mz_builder',k:'stall',x:18,y:16,w:4,jp:'築',who:'The Master Builder',mode:'Castle Maker',desc:'Build a floor of your own, clear it to prove it can be done, then share its code so friends can race through it.',nc:'#6a4420',roof:'brown',g:'timber',sp:NPC_MZ_BUILDER},
+ {id:'mz_stall',k:'stall',x:18,y:21,w:4,jp:'屋台',who:'The Stall Keeper',mode:'Festival stall',desc:'Run a stall for one festival night: buy stock, set prices and serve the queue before it runs out of patience.',nc:'#b8501a',roof:'slate',g:'sweets',sp:NPC_MZ_STALL},
+ {id:'mz_quarter',k:'stall',x:42,y:16,w:4,jp:'旅',who:'The Quartermaster',mode:'Expeditions',desc:'Send heroes who are not in your team on timed journeys. They come back with spirit keys, mon and diary pages.',nc:'#1c5c66',roof:'slate',g:'packs',sp:NPC_MZ_QUARTER},
+ {id:'mz_courier',k:'stall',x:42,y:21,w:4,jp:'飛脚',who:'The Courier',mode:'Relay climb',desc:'Each week, friends share one climb and each plays one floor in turn. Your floor starts with the HP and relics the last friend left you.',nc:'#a8241c',roof:'brown',g:'letters',sp:NPC_MZ_COURIER},
+ {id:'mz_taiko',k:'taiko',x:25,y:23,w:3,jp:'太鼓',who:'The Drummer',mode:'Taiko nights',desc:'Hit the notes on the beat. Every on-beat hit powers your team\'s attacks on a boss, and a missed beat gives the boss an opening.',sp:NPC_MZ_DRUM,nx:24.1,ny:23.55},
+ {id:'mz_cards',k:'cards',x:36,y:23,w:3,jp:'花札',who:'The Card Player',mode:'Koi-koi duels',desc:'Play the hanafuda card game koi-koi against people from around the castle. Each hero adds one signature card to your deck.',sp:NPC_MZ_CARDS,nx:37.9,ny:22.5}];
+
+/* ---------- the square itself ---------- */
+{const g0=genSpecial;genSpecial=function(kind){if(kind!=='monzen')return g0(kind);floor=0;
+  BIO=BIOMES[0];if(BIO.inv0!==undefined){BIO.inv=BIO.inv0;BIO.embV=BIO.embV0}
+  MUS={tr:0,tm:.85,amb:''};vents=[];ventPrev={};
+  map=new Uint8Array(MW*MH).fill(19);deco=new Uint8Array(MW*MH);sty=new Uint8Array(MW*MH);seen=new Uint8Array(MW*MH).fill(1);rmap=new Int16Array(MW*MH).fill(-1);
+  rooms=[];lanterns=[];props=[];cracks=[];stairs={x:-9999,y:-9999,need:0};corr=new Set();cpath=new Set();oddP=new Set();portals=[];ambushes=[];collapses=[];chasers=[];guides=[];pends=[];trapT=new Map();rotA=null;keyNeed=0;bonusSpawn=null;SUB=null;SUBLIM=MH;
+  SPX={kind,acts:[],lamps:[],fish:[],fw:[],crowd:[],pines:[],t:0};
+  const open=(x0,y0,x1,y1)=>{for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)map[y*MW+x]=0},sol=(x,y)=>{map[y*MW+x]=19},solR=(x0,y0,x1,y1)=>{for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)sol(x,y)};
+  open(18,14,45,25);open(30,10,33,13);
+  rooms.push({x:18,y:10,w:28,h:16,type:'start',st:0,i:0});for(let y=10;y<26;y++)for(let x=18;x<46;x++)rmap[y*MW+x]=0;
+  for(const S of MZST)solR(S.x,S.y,S.x+S.w-1,S.y+(S.k==='stall'?2:0));
+  for(let y=17;y<=21;y++)for(let x=29;x<=34;x++)if(((x+.5-32)/2.3)**2+((y+.5-19.4)/1.5)**2<1)sol(x,y);
+  SPX.lamps=[[28,16],[35,16],[28,22],[35,22]].map(([x,y])=>{sol(x,y);return {x:(x+.5)*T,y:(y+.8)*T}});
+  SPX.view=[16,4.8,48,27.3];SPX.gnd=mzGround();
+  SPX.acts=MZST.map(S=>({id:S.id,x:S.nx??S.x+S.w/2,y:S.ny??S.y+3.55,sp:S.sp,label:S.jp+' '+S.who.replace(/^The /,''),fn:()=>mzTalk(S)}));
+  SPX.acts.push({id:'mz_back',x:32,y:10.7,label:'門 Back to the castle grounds',fn:()=>mzLeave()});
+  for(let i=0;i<MW*MH;i++)deco[i]=Math.random()*100|0;
+  return {x:32*T,y:14.6*T}}}
+
+const MZRB=new Map();function mzRow(row){let a=MZRB.get(row);if(a)return a;a=[];let x=15-hsh(row,41)*1.6,i=0;while(x<49){a.push(x);x+=1.05+hsh(row*37+i,43)*.95;i++}a.push(x);MZRB.set(row,a);return a}
+function mzGround(){const SLAB=[0x9a9486,0x8e897c,0xa29c8e,0x948f83,0x878276,0x9d9788];
+  return mkGround(16,10,48,28,(tx,ty,px,py)=>{
+    const lane=tx>=29.6&&tx<34.4&&ty<14.2,plaza=tx>=18&&tx<46&&ty>=14&&ty<26.4;
+    if(!plaza&&!lane){if(tx<17.4||tx>=46.6||ty>=26.4){const n=vnoise3(tx*1.3,ty*1.3,4);return n>.6?0x1e2e1a:n>.35?0x182616:0x121e12}
+      const n=vnoise3(tx*4,ty*4,61);return n>.62?0x5e5040:n<.3?0x463a2e:0x524536}
+    const ex=tx-32,ey=(ty-19.4)/.64,rr=Math.hypot(ex,ey);
+    {const p=hsh(px*7.31+py*13.7,77);if(rr<7.5&&rr>2.4&&p>.993-(7.5-rr)*.0016)return p>.9975?0xffdce8:0xf0aac4}
+    if(lane){const [m0,id]=flagCell(tx,ty);if(m0<.075)return vnoise3(tx*5,ty*5,23)>.55?0x3e4c32:0x4a473f;let c=FLAGC[Math.abs(id)%FLAGC.length];const sp=hsh(px*31+py*17,5);if(sp>.94)c=lerpC(c,0x6a665c,.6);return c}
+    if(rr<2.4)return vnoise3(tx*6,ty*6,62)>.5?0x2e2218:0x261c14;
+    const edge=Math.min(tx-18,46-tx,ty-14,26.4-ty);
+    if(edge<1.1&&vnoise3(tx*2.2,ty*2.2,51)*.75+(1.1-edge)*.45>.66){const n=vnoise3(tx*3,ty*3,5);return n>.55?0x3a5a2c:n>.3?0x2e4a24:0x4a6a36}
+    if(rr<3.9){const [m0,id]=flagCell(tx*1.3,ty*1.3);if(m0<.09)return vnoise3(tx*5,ty*5,63)>.6?0x3e4c32:0x45423a;let c=lerpC(FLAGC[Math.abs(id)%FLAGC.length],0x7a766c,.25);const sp=hsh(px*29+py*13,8);if(sp>.93)c=lerpC(c,0x5a564c,.5);else if(sp<.05)c=lerpC(c,0xc8c2b2,.4);return c}
+    const v=(ty-14)/.75,row=Math.floor(v),gy=(v-row)*12,B=mzRow(row);let i=0;while(i<B.length-2&&B[i+1]<=tx)i++;const gx=(tx-B[i])*16,wp=(B[i+1]-B[i])*16;
+    if(gx<1||gy<1)return vnoise3(tx*3,ty*3,64)>.7?0x4a5a3a:0x625e54;
+    let c=SLAB[Math.abs(row*131+i*17)%SLAB.length];const m=vnoise3(tx*2.6,ty*2.6,66);c=lerpC(c,m>.5?0xb0aa9c:0x7c776c,Math.abs(m-.5)*.5);
+    if(gy<2)c=lerpC(c,0xc8c2b2,.3);else if(gy>10.6)c=lerpC(c,0x5a564c,.3);
+    if(gx<2)c=lerpC(c,0xbab4a4,.18);else if(wp-gx<1.4)c=lerpC(c,0x5a564c,.28);
+    const sp=hsh(px*31+py*17,5);if(sp>.955)c=lerpC(c,0x6a665c,.5);else if(sp<.035)c=lerpC(c,0xc8c2b2,.4);
+    if(vnoise3(tx*.7,ty*.7,65)>.7)c=lerpC(c,0x6e7a5c,.16);
+    return c})}
+
+/* ---------- drawing: sky and the far town, walls, the tree bed, torii posts ---------- */
+function mzSky(t){const [X,Y]=TR(16,4.4),[,Yw]=TR(0,10);if(Yw<0)return;
+  bands(Math.max(0,Y),Math.max(0,Yw),['#05071a','#080c22','#0b1029','#0e1530','#121a38'],AW);
+  for(let i=0;i<80;i++){const x=hsh(i,13)*AW,y=Y+hsh(i,14)*(Yw-Y-34);if(y>=0)pr(x,y,1,1,i%7?'#9ab0e0':'#ffe8c0')}
+  {const [mx,my]=TR(43.2,5.7);pcirc(mx,my,7,'#cfc8b0');pcirc(mx-1,my-1,6,'#ece4c8');pr(mx+1,my-3,2,2,'#cfc8b0');pr(mx-3,my+1,2,1,'#d8d0b8');pr(mx+2,my+2,1,1,'#d8d0b8')}
+  const sil='#0a1022',sil2='#0d1430',win='#ffcf70';
+  for(let i=0;i<24;i++){const px=X+i*24+hsh(i,3)*10,ph=10+hsh(i,4)*12;for(let k=0;k<ph;k++){const w=Math.floor(k*.5);pr(px-w,Yw-ph+k-2,w*2+1,1,'#0b1424')}}
+  for(let i=0;i<16;i++){const bx=X+8+i*33+Math.round(hsh(i,15)*8),bw=18+Math.round(hsh(i,16)*10),bh=7+Math.round(hsh(i,17)*5),by=Yw-2;if(Math.abs(bx-TR(40.6,0)[0])<46||Math.abs(bx-TR(21,0)[0])<20)continue;
+    pr(bx,by-bh,bw,bh,sil2);fpoly([[bx-4,by-bh],[bx+bw+4,by-bh],[bx+bw-4,by-bh-6],[bx+4,by-bh-6]],sil);if(hsh(i,18)>.45)pr(bx+4+Math.round(hsh(i,19)*(bw-8)),by-bh+3,2,2,win)}
+  {const [cx0,cb]=TR(40.6,9.8);pell(cx0,cb+4,58,12,'#0a1420');fpoly([[cx0-24,cb-2],[cx0+24,cb-2],[cx0+18,cb-12],[cx0-18,cb-12]],sil);
+    let y=cb-12;for(let k=0;k<4;k++){const w=32-k*7;pr(cx0-w/2,y-7,w,7,sil2);for(let i=0;i<4-k;i++)if(hsh(k*7+i,20)>.35)pr(cx0-w/2+4+i*Math.floor((w-6)/Math.max(1,4-k)),y-5,1,2,win);fpoly([[cx0-w/2-6,y-7],[cx0+w/2+6,y-7],[cx0+w/2-1,y-11],[cx0-w/2+1,y-11]],sil);pr(cx0-w/2-7,y-8,2,1,sil);pr(cx0+w/2+5,y-8,2,1,sil);y-=11}
+    pr(cx0-3,y-3,6,3,sil);pr(cx0-4,y-5,2,2,sil);pr(cx0+2,y-5,2,2,sil)}
+  {const [px,pb]=TR(21,9.8);let y=pb-2;pr(px-3,y-4,6,4,sil);for(let k=0;k<5;k++){const w=20-k*3;pr(px-w/2+3,y-6,w-6,6,sil2);fpoly([[px-w/2-2,y-6],[px+w/2+2,y-6],[px+w/2-3,y-9],[px-w/2+3,y-9]],sil);y-=9}pr(px,y-10,1,10,sil);for(let k=0;k<4;k++)pr(px-1,y-3-k*2,3,1,sil)}}
+
+function mzWalls(t){const [Xl,Y]=TR(16,9.55),[Xr]=TR(34,9.55);wallTop(Xl,Y,14*16);wallTop(Xr,Y,14*16);
+  {const [gx]=TR(30,0),gw=64;pr(gx,Y-2,gw,16,'#06060a');pr(gx,Y+11,gw,3,'#0e0c10');for(const px of [gx-3,gx+gw-2]){pr(px,Y-8,5,22,'#140a06');pr(px+1,Y-8,3,21,'#5a3a22');pr(px+1,Y-8,1,21,'#8a6040')}
+    roofK(gx-4,Y-15,gw+8,9,6,ROOFC.slate,6);chochin(gx+gw/2,Y-5,'#f4ece0',t,3,1)}
+  const [, Y0]=TR(0,10),[,Y1]=TR(0,26.4);for(const x of [17.15,46.4]){const [X]=TR(x,0);s.globalAlpha=.4;pr(x<30?X+7:X-3,Y0,3,Y1-Y0,'#000');s.globalAlpha=1;wallCapV(X,Y0-4,Y1-Y0+4)}}
+
+function mzBed(t){const [cx,cy]=TR(32,19.45),rx=34,ry=21;
+  s.globalAlpha=.35;pell(cx+2,cy+5,rx+4,ry+3,'#000');s.globalAlpha=1;
+  pell(cx,cy+4,rx+1,ry+1,'#22201c');pell(cx,cy+3,rx,ry,'#5a564e');pell(cx,cy,rx,ry,'#8a867c');
+  for(let k=0;k<26;k++){const a=k/26*TAU;pline(cx+Math.cos(a)*(rx-5),cy+Math.sin(a)*(ry-4),cx+Math.cos(a)*rx,cy+Math.sin(a)*ry,'#5e5a52')}
+  pellO(cx,cy,rx-1,ry-1,'#aaa496');
+  pell(cx,cy,rx-5,ry-4,'#3a2a1e');pell(cx,cy-1,rx-6,ry-5,'#2a1e16');
+  for(let i=0;i<46;i++){const a=hsh(i,81)*TAU,d=Math.sqrt(hsh(i,82)),x=cx+Math.cos(a)*(rx-8)*d,y=cy-1+Math.sin(a)*(ry-7)*d;pr(x,y,1,1,i%3?(i%5?'#f0aac4':'#ffdce8'):'#3e5a30')}
+  for(let i=0;i<9;i++){const a=hsh(i,83)*TAU,x=cx+Math.cos(a)*(rx-9),y=cy-1+Math.sin(a)*(ry-8);pr(x,y-1,1,2,'#4e7038');pr(x+1,y,1,1,'#3e6a3a')}}
+
+function drawMz(t){s.fillStyle='#121c14';s.fillRect(0,0,AW,AH);
+  blitGround(SPX.gnd);mzSky(t);mzWalls(t);mzBed(t);
+  for(const [x,y,k] of [[23.5,13.6,0],[40.5,13.6,0],[28.5,13.6,1],[35.5,13.6,1]]){const [X,Y_]=TR(x,y);if(k){for(let r=0;r<3;r++)for(let i=0;i<3-r;i++){const bx=X-7+i*5+r*2.5,by=Y_-3-r*4;pr(bx,by,4,4,'#140a06');pr(bx+1,by,2,3,'#a8241c');pr(bx+1,by,2,1,'#e04a30')}}
+    else{s.globalAlpha=.35;pell(X,Y_+1,7,2,'#000');s.globalAlpha=1;for(const [ox,oy] of [[-4,0],[4,0],[0,-7]]){pr(X+ox-4,Y_+oy-8,8,9,'#140a06');pr(X+ox-3,Y_+oy-8,6,8,'#7a5432');pr(X+ox-3,Y_+oy-6,6,1,'#3a2414');pr(X+ox-3,Y_+oy-2,6,1,'#3a2414');pr(X+ox-3,Y_+oy-8,1,8,'#9a7048')}}}
+  {const [ax]=TR(29,13),[bx]=TR(34.75,13),[,yb]=TR(0,14.1);toriiPost(ax+5,yb-38,yb,'#b8281c');toriiPost(bx,yb-38,yb,'#b8281c')}
+  {const [X,Y]=TR(16,25.95);fence(X,Y+8,32*16)}}
+
+/* ---------- the great cherry tree: trunk sorts with you, the canopy sits over everything and fades when you walk under it ---------- */
+let MZCAN=null;
+function mzCanopy(){if(MZCAN)return MZCAN;const W=118,H=62,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),im=g.createImageData(W,H),D=im.data;
+  const CL=[[59,36,19],[38,39,15],[80,39,15],[22,45,11],[96,45,11],[47,22,15],[71,22,15],[59,12,12],[31,28,11],[87,28,11],[12,37,7],[106,37,7],[59,47,12],[42,49,9],[76,49,9],[59,25,14]];
+  const COL=[0x6a2846,0x9a4268,0xc86e90,0xe494b4,0xf4b8ce,0xffdbe8];
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){let best=-9,sec=-9,bc=null;const n=hsh(x*3.1+y*7.7,91)*.13;for(const C of CL){const v=1-(Math.hypot(x-C[0],(y-C[1])*1.15)/C[2]+n);if(v>best){sec=best;best=v;bc=C}else if(v>sec)sec=v}
+    if(best<=0)continue;if(best<.12&&hsh(x*13+y*5,92)<.5)continue;
+    const ly=(y-bc[1])/bc[2],lx=(x-bc[0])/bc[2],sh=-ly*.95-lx*.3+best*.45+(hsh(x*5.3+y*2.1,93)-.5)*.75+(1-y/H)*.3;
+    let i=Math.max(0,Math.min(5,Math.round(1.8+sh*2.1)));if(sec>0&&best-sec<.07&&ly<.2)i=Math.max(0,i-2);if(y>H-11&&i>1)i--;
+    const k=COL[i],p=(y*W+x)*4;D[p]=k>>16;D[p+1]=k>>8&255;D[p+2]=k&255;D[p+3]=255}
+  g.putImageData(im,0,0);return MZCAN={c,ax:59,ay:53}}
+function mzTrunk(){const [x,y]=TR(32,19.3);
+  pcurve([[x-13,y+3],[x-7,y],[x-4,y-4]],'#1e140e',3);pcurve([[x+13,y+4],[x+7,y+1],[x+4,y-4]],'#1e140e',3);
+  for(let k=0;k<24;k++){const yy=y-2-k,w=Math.round(7-k*.14),ox=Math.round(Math.sin(k*.11)*2);pr(x-w+ox,yy,w*2,1,'#3a2820');pr(x-w+ox,yy,2,1,'#140c08');pr(x+w-2+ox,yy,2,1,'#140c08');pr(x-w+2+ox,yy,2,1,'#6a4c3c');if(k%5===2)pr(x-1+ox,yy,3,1,'#2a1a12')}
+  pcurve([[x,y-24],[x-9,y-32],[x-19,y-37]],'#3a2820',4);pcurve([[x+1,y-24],[x+10,y-33],[x+22,y-38]],'#3a2820',4);pcurve([[x,y-25],[x+2,y-36],[x-2,y-46]],'#3a2820',3);
+  const ry=y-14;pr(x-9,ry,18,3,'#3a2e14');pr(x-8,ry,16,1,'#e0d098');pr(x-8,ry+1,16,1,'#c8b070');
+  for(const dx of [-5,0,5]){const sw=Math.round(Math.sin(floorT*1.4+dx)*.6);pr(x+dx+sw,ry+3,2,2,'#ffffff');pr(x+dx+1+sw,ry+5,2,2,'#f0f0f4');pr(x+dx+sw,ry+7,2,2,'#ffffff')}}
+function mzTop(t){{const [ax]=TR(29,13),[bx]=TR(34.75,13),[,yb]=TR(0,14.1);toriiTop(ax+5,bx+4,yb-42,'#b8281c')}
+  const B=mzCanopy(),[x,y]=TR(32,19.3),X=x-B.ax,Y=y-24-B.ay,under=Math.abs(P.x-32*T)<3.9*T&&P.y<18.9*T&&P.y>14.2*T,W=B.c.width,H=B.c.height;
+  s.globalAlpha=.3;pell(x+4,y-18,50,8,'#000');s.globalAlpha=under?.45:1;
+  for(let yy=0;yy<H;yy+=2){const k=Math.max(0,(B.ay-yy)/B.ay),off=Math.round(pineWind(x)*k*k*1.3);s.drawImage(B.c,0,yy,W,2,X+off,Y+yy,W,2)}
+  s.globalAlpha=1;actMarker()}
+
+/* ---------- shops: tiled roofs, a noren across the front, a signboard on the ridge, wares inside ---------- */
+function mzGoods(S,X,Y,W,t){const x0=X+7,x1=X+W-7,y0=Y+24,bx=X+W/2;
+  if(S.g==='spears'){for(const yy of [y0+2,y0+5,y0+8]){pr(x0+2,yy,x1-x0-8,1,'#8a6a40');pr(x1-6,yy-1,4,3,'#c8ccd8');pr(x1-5,yy-1,2,1,'#f0f2f8');pr(x0,yy-1,2,3,'#3a2414')}pr(x0-1,y0,2,10,'#3a2414');pr(x1-1,y0,2,10,'#3a2414')}
+  else if(S.g==='pelts'){for(const px of [x0+3,x1-10]){pr(px-1,y0,9,1,'#3a2414');pr(px,y0+1,7,8,'#5a3a22');pr(px+1,y0+1,5,7,'#8a6038');pr(px+2,y0+3,3,4,'#b08858');pr(px-1,y0+1,1,2,'#5a3a22');pr(px+7,y0+1,1,2,'#5a3a22');pr(px+3,y0+9,1,2,'#5a3a22')}
+    pline(bx,y0+8,bx-4,y0+1,'#e0d0b0');pline(bx,y0+8,bx+4,y0+1,'#e0d0b0');pr(bx-5,y0+3,2,1,'#e0d0b0');pr(bx+4,y0+3,2,1,'#e0d0b0');pr(bx-1,y0+7,3,3,'#5a3a22')}
+  else if(S.g==='masks'){const C=[['#c8302a','#ffd0c0'],['#3a5aa8','#c0d0ff'],['#e8e4d8','#ffffff'],['#3a8a5a','#b0f0c0'],['#6a3a8a','#e0c0ff'],['#d8a030','#fff0b0']];const n=Math.min(6,Math.floor((x1-x0)/7));
+    for(let k=0;k<n;k++){const mx=x0+1+k*7,my=y0+2+(k%2),[c,l]=C[k];pr(mx,my,6,7,'#140a06');pr(mx+1,my+1,4,5,c);pr(mx+1,my+1,4,1,l);pr(mx+1,my+3,1,1,'#140a06');pr(mx+4,my+3,1,1,'#140a06');pr(mx+2,my+5,2,1,'#140a06');if(k%2===0){pr(mx,my-1,1,2,'#e8e0c8');pr(mx+5,my-1,1,2,'#e8e0c8')}}}
+  else if(S.g==='scrolls'){for(let yy=y0;yy<y0+5;yy+=2)pr(x0,yy,x1-x0,1,'#3a2a1a');for(let k=0;k<5;k++){const sx=x0+3+k*5;pr(sx,y0+6,3,4,'#140a06');pr(sx,y0+6,3,3,k%2?'#6a2a2a':'#2a2a3a');pr(sx+1,y0+6,1,1,'#c8a040')}
+    pr(x1-6,y0+5,2,5,'#e8e0c8');pr(x1-6,y0+3,2,2,'#ffcf70');pr(x1-6,y0+2,1,1,'#fff0c0');pglow(x1-5,y0+3,6,'255,190,100',.5)}
+  else if(S.g==='timber'){for(let k=0;k<4;k++){const yy=y0+1+k*2;pr(x0+1,yy,x1-x0-12,2,k%2?'#b08a5a':'#c8a070');pr(x0+1,yy+1,x1-x0-12,1,'#7a5a34')}
+    pr(x1-9,y0+2,7,3,'#2a4a8a');pr(x1-9,y0+2,7,1,'#5a7ac0');pr(x1-10,y0+2,1,3,'#e8e0c8');pr(x1-2,y0+2,1,3,'#e8e0c8');pr(x1-9,y0+6,7,1,'#c8ccd8');for(let k=0;k<7;k+=2)pr(x1-9+k,y0+7,1,1,'#8a8e9a')}
+  else if(S.g==='sweets'){pr(x0,y0+5,x1-x0,1,'#3a2414');for(let k=0;k<5;k++){const jx=x0+3+k*6;pr(jx-1,y0,5,5,'#140a06');pr(jx,y0+1,3,4,['#e86a8a','#f4ece0','#6ab86a','#e8a040','#c8302a'][k]);pr(jx,y0,3,1,'#8a6a40')}
+    for(let k=0;k<4;k++){const dx=x0+4+k*7;pr(dx,y0+7,1,4,'#c8a070');pcirc(dx,y0+6,1,'#f0a0b8');pcirc(dx,y0+8,1,'#f4ece0');pcirc(dx,y0+10,1,'#8ac070')}}
+  else if(S.g==='packs'){for(const hx of [x0+5,x1-6]){pell(hx,y0+3,5,2,'#5a4020');pell(hx,y0+2,4,2,'#c8a860');pr(hx-1,y0,2,2,'#a08040')}pr(bx-6,y0+1,12,9,'#140a06');pr(bx-5,y0+2,10,7,'#d8c8a0');pline(bx-4,y0+7,bx-1,y0+4,'#8a6a40');pline(bx-1,y0+4,bx+3,y0+6,'#8a6a40');pr(bx+2,y0+3,1,1,'#c8302a')}
+  else if(S.g==='letters'){const cw=Math.floor((x1-x0-2)/4);for(let r=0;r<2;r++)for(let c=0;c<4;c++){const lx=x0+1+c*cw,ly=y0+r*5;pr(lx,ly,cw-1,5,'#140a06');pr(lx+1,ly+1,cw-3,3,'#3a2414');if((r*4+c)%3!==1){pr(lx+2,ly+1,cw-5,2,'#efe4c8');pr(lx+2,ly+1,1,1,'#c8302a')}}}}
+function mzCounter(S,X,cy,W,t){const bx=X+W/2;
+  if(S.g==='spears'){pell(bx,cy-2,5,3,'#140a06');pell(bx,cy-2,4,2,'#3a3a46');pr(bx-4,cy-1,8,1,'#5a5a6a');pr(bx-3,cy-6,1,3,'#d8a030');pr(bx+2,cy-6,1,3,'#d8a030');pr(bx-2,cy-4,4,1,'#d8a030')}
+  else if(S.g==='pelts'){pcurve([[bx-12,cy-1],[bx-4,cy-4],[bx+6,cy-4],[bx+12,cy-1]],'#6a4a2c',1);pline(bx-12,cy-1,bx+12,cy-1,'#e8e0c8');for(let k=0;k<3;k++){pr(bx-6+k*5,cy-2,1,2,'#8a6a40');pr(bx-6+k*5,cy-3,1,1,'#c8ccd8')}}
+  else if(S.g==='masks'){pr(bx-12,cy-4,24,1,'#3a2414');pr(bx-11,cy-3,22,1,'#1a1a1e');pr(bx+6,cy-4,4,1,'#c8a040');pr(bx-12,cy-2,2,2,'#3a2414');pr(bx+10,cy-2,2,2,'#3a2414')}
+  else if(S.g==='scrolls'){pr(bx-6,cy-3,12,3,'#140a06');pr(bx-5,cy-3,10,2,'#e8e0c8');pr(bx-5,cy-3,1,2,'#6a2a2a');pr(bx+4,cy-3,1,2,'#6a2a2a')}
+  else if(S.g==='timber'){pr(bx-10,cy-2,14,2,'#c8ccd8');pr(bx-10,cy-2,14,1,'#f0f2f8');pr(bx+4,cy-3,4,3,'#5a3a22');pr(bx+8,cy-6,1,6,'#8a8e9a');pr(bx+8,cy-1,5,1,'#8a8e9a')}
+  else if(S.g==='sweets'){pell(bx,cy-3,6,3,'#140a06');pell(bx,cy-3,5,2,'#3a3a3a');pr(bx-5,cy-5,10,1,'#5a5a5a');for(let k=0;k<3;k++){const a=(t*.6+k*.33)%1;s.globalAlpha=(1-a)*.5;pcirc(bx-2+k*2+Math.sin(t*2+k)*1.5,cy-8-a*10,1+a*2,'#e8e8f0');s.globalAlpha=1}}
+  else if(S.g==='packs'){pr(bx-5,cy-7,10,7,'#140a06');pr(bx-4,cy-6,8,6,'#7a5a34');pr(bx-4,cy-6,8,1,'#a07a4a');pr(bx-1,cy-4,2,2,'#c8a040');pr(bx+7,cy-3,5,3,'#c8a860');pr(bx+8,cy-2,3,1,'#8a6a40')}
+  else if(S.g==='letters'){for(let k=0;k<3;k++){pr(bx-8,cy-2-k*2,9,2,'#140a06');pr(bx-7,cy-2-k*2,7,1,k%2?'#efe4c8':'#e0d4b0')}pr(bx+5,cy-5,4,5,'#140a06');pr(bx+6,cy-5,2,4,'#d8a030');pr(bx+6,cy-6,2,1,'#3a2414')}}
+function mzStall(S,t){const [X,Y]=TR(S.x,S.y),W=S.w*16,fy=Y+48,C=ROOFC[S.roof],bx=X+W/2,cy=fy-14;
+  s.globalAlpha=.4;pr(X,fy-1,W,3,'#000');s.globalAlpha=1;
+  pr(X+3,Y+8,W-6,fy-Y-8,'#120a06');pr(X+4,Y+9,W-8,fy-Y-10,'#2a1a10');for(let x=X+7;x<X+W-6;x+=5)pr(x,Y+14,1,20,'#20130b');
+  mzGoods(S,X,Y,W,t);
+  pr(X+3,cy,W-6,3,'#8a5e36');pr(X+3,cy,W-6,1,'#c08a50');pr(X+3,cy+3,W-6,1,'#2a1a10');pr(X+4,cy+4,W-8,9,'#5a3a22');for(let x=X+8;x<X+W-6;x+=7)pr(x,cy+4,1,9,'#46301c');pr(X+4,cy+8,W-8,1,'#4a301c');pr(X+3,cy+13,W-6,1,'#1a100a');
+  mzCounter(S,X,cy,W,t);
+  for(const px of [X+2,X+W-6]){pr(px,Y+10,4,fy-Y-10,'#140a06');pr(px+1,Y+10,2,fy-Y-11,'#6a4a2c');pr(px+1,Y+10,1,fy-Y-11,'#9a7048')}
+  roofK(X+5,Y-6,W-10,20,6,C);eaveShadow(X+4,Y+15,W-8);
+  const n=3,nw=Math.floor((W-16-(n-1))/n);
+  for(let k=0;k<n;k++){const nx=X+8+k*(nw+1),sw=Math.round(Math.sin(t*1.3+k*1.7+S.x)*.7),h=10;pr(nx,Y+15,nw,h+1+sw,shadeHex(S.nc,-.4));pr(nx,Y+15,nw,h+sw,S.nc);pr(nx,Y+15,nw,2,shadeHex(S.nc,-.25));pr(nx+nw-1,Y+17,1,h-3,shadeHex(S.nc,-.18));pr(nx,Y+15,1,h,shadeHex(S.nc,.15))}
+  pcirc(bx,Y+20,3,'#e8e0cc');pcirc(bx,Y+20,2,S.nc);pr(bx,Y+19,1,2,'#e8e0cc');
+  const side=S.y>11,inR=S.x<32;s.fillStyle='#f4e2a8';s.font='8px monospace';s.textAlign='center';
+  if(!side){const bw=S.jp.length>1?24:16;pr(bx-bw/2-1,Y-21,bw+2,12,'#140a04');pr(bx-bw/2,Y-20,bw,10,'#5a3a20');pr(bx-bw/2,Y-20,bw,1,'#8a6a40');pr(bx-bw/2,Y-11,bw,1,'#2a1a0c');pr(bx-bw/2+3,Y-10,1,4,'#140a04');pr(bx+bw/2-4,Y-10,1,4,'#140a04');s.fillStyle='#f4e2a8';uiText(S.jp,bx,Y-12,bw-2)}
+  else{/* side shops hang their sign from the post that faces the tree, so nothing pokes up into the walk above */const sx=inR?X+W-3:X-7,h=S.jp.length*9+4;pr(sx+2,Y+9,1,4,'#140a04');pr(sx+7,Y+9,1,4,'#140a04');pr(sx-1,Y+12,12,h+2,'#140a04');pr(sx,Y+13,10,h,'#5a3a20');pr(sx,Y+13,10,1,'#8a6a40');pr(sx,Y+12+h,10,1,'#2a1a0c');
+    s.fillStyle='#f4e2a8';for(let i=0;i<S.jp.length;i++)uiText(S.jp[i],sx+5,Y+21+i*9,9)}
+  chochin(side&&!inR?X+W-5:side?X+5:X+W-5,Y+15,'#f4ece0',t,S.x,0)}
+function mzTaiko(S,t){const [x,y]=TR(26,24.05);
+  s.globalAlpha=.35;pell(x,y,17,3,'#000');s.globalAlpha=1;
+  pline(x-12,y,x-6,y-14,'#140a06',3);pline(x+12,y,x+6,y-14,'#140a06',3);pline(x-12,y-1,x-6,y-14,'#7a5434');pline(x+12,y-1,x+6,y-14,'#7a5434');pr(x-11,y-6,22,2,'#3a2414');pr(x-11,y-6,22,1,'#6a4a2c');
+  const dy=y-21;pell(x,dy,13,13,'#140806');pell(x,dy,12,12,'#6a2016');pell(x-1,dy-1,11,11,'#8a3020');pell(x,dy,10,10,'#cfc0a0');pell(x-1,dy-1,8,8,'#e8dcc0');
+  for(let k=0;k<18;k++){const a=k/18*TAU;pr(x+Math.cos(a)*11,dy+Math.sin(a)*11,1,1,'#e0b050')}
+  pellO(x,dy,5,5,'#2a1a12');pellO(x,dy,4,4,'#2a1a12');for(let k=0;k<3;k++){const a=k/3*TAU-Math.PI/2;pr(Math.round(x+Math.cos(a)*2)-1,Math.round(dy+Math.sin(a)*2)-1,2,2,'#2a1a12')}
+  pline(x-17,y+1,x-5,y-4,'#c8a070',2);pline(x-16,y-4,x-4,y+1,'#c8a070',2);
+  const px=x+20;pr(px,y-46,2,46,'#2a1a10');pr(px,y-46,1,46,'#5a3a22');pr(px-9,y-44,9,1,'#140a04');const sw=Math.round(Math.sin(t*1.1)*.6);pr(px-8+sw,y-43,8,28,'#1c3a7a');pr(px-8+sw,y-43,8,1,'#3a5a9a');pr(px-8+sw,y-16,8,1,'#10204a');pr(px-8+sw,y-43,1,27,'#2a4a8a');
+  s.fillStyle='#f4f0e4';s.font='7px monospace';s.textAlign='center';uiText('太',px-4+sw,y-34,8);uiText('鼓',px-4+sw,y-25,8)}
+function mzCards(S,t){const [x,y]=TR(37.5,24.05);
+  pr(x-22,y-14,44,14,'#4a0a0e');pr(x-21,y-13,42,12,'#b81f33');pr(x-21,y-13,42,1,'#e04050');for(let k=0;k<42;k+=2)pr(x-21+k,y-1,1,2,'#8a1420');
+  pr(x-10,y-12,20,7,'#140a06');pr(x-9,y-12,18,5,'#5a3a22');pr(x-9,y-12,18,1,'#8a5e36');pr(x-8,y-7,2,3,'#2a1a10');pr(x+6,y-7,2,3,'#2a1a10');
+  const cc=['#f4ece0','#c8302a','#1a1a1e','#3a8a4a','#f4ece0','#c8a040'];for(let k=0;k<6;k++){const cx_=x-8+k*3,cy_=y-12+(k%2);pr(cx_,cy_,2,3,cc[k]);pr(cx_,cy_+2,2,1,'#3a2a1a')}
+  const px=x-16,top=y-56;pr(px,top,2,56,'#3a2414');pr(px,top,1,56,'#6a4a2c');
+  const ccx=px+10;fpoly([[ccx-27,top+11],[ccx+27,top+11],[ccx+4,top-2],[ccx-4,top-2]],'#4a0a0e');fpoly([[ccx-26,top+10],[ccx+26,top+10],[ccx+3,top-1],[ccx-3,top-1]],'#c8302a');
+  for(let k=-3;k<=3;k++)pline(ccx,top,ccx+k*8,top+9,'#8a1a14');pr(ccx-26,top+10,52,1,'#e85848');pr(ccx-1,top-4,2,3,'#3a2414');
+  const sx=x+18;pr(sx,y-18,2,18,'#3a2414');pr(sx-6,y-27,14,10,'#140a04');pr(sx-5,y-26,12,8,'#d8c8a0');s.fillStyle='#4a1a10';s.font='6px monospace';s.textAlign='center';uiText('花札',sx+1,y-20,12)}
+
+/* ---------- hooks: ground, top layer, entities, light, petals, sound ---------- */
+{const g0=drawSpecialGround;drawSpecialGround=function(){if(SPECIAL==='monzen'&&SPX){drawMz(floorT);return}return g0()}}
+{const t0=drawSpecialTop;drawSpecialTop=function(){if(SPECIAL==='monzen'&&SPX){mzTop(floorT);return}const r=t0();if(SPECIAL==='lobby'&&SPX&&!mzOpen())mzSeal(floorT);return r}}
+{const e0=specEnts;specEnts=function(){const E=e0();if(SPECIAL!=='monzen'||!SPX)return E;const t=floorT,lo={ra:.001,noShadow:1};
+  for(const S of MZST){if(S.k==='stall')E.push({x:(S.x+S.w/2)*T,y:(S.y+3)*T,sw:S.w*16+28,sh:96,sprFn:()=>mzStall(S,floorT),lo});else E.push({x:(S.x+S.w/2)*T,y:(S.y+1.05)*T,sw:72,sh:96,sprFn:()=>S.k==='taiko'?mzTaiko(S,floorT):mzCards(S,floorT),lo})}
+  for(const l of SPX.lamps)E.push({x:l.x,y:l.y,sw:24,sh:36,sprFn:()=>stoneLantern(AX(l.x),AY(l.y)),lo});
+  E.push({x:32*T,y:20.2*T,sw:80,sh:100,sprFn:mzTrunk,lo});return E}}
+{const p0=specPost;specPost=function(){if(SPECIAL!=='monzen'){const r=p0.apply(this,arguments);if(SPECIAL==='lobby'&&mzOpen()&&!SAVE.mzIn)toasts.push({t:'鳥居 The seal on the torii at the foot of the grounds has fallen. A market waits beyond it.',life:7});return r}
+  SPDONE={};banner={text:'門前市 Gate Market',t:2.4};toasts.length=0;if(!SAVE.mzIn){SAVE.mzIn=1;persist()}toasts.push({t:'The keepers of the square are still setting up. Talk to them to hear what is coming.',life:6});camX=P.x;camY=P.y;specCam()}}
+{const a0=sceneAmb;sceneAmb=function(){return SPECIAL==='monzen'?[34,38,58]:a0()}}
+{const b0=sceneBase;sceneBase=function(amb0){const r=b0(amb0);if(r&&SPECIAL==='monzen'){const g=l.createLinearGradient(0,0,0,AH);g.addColorStop(0,'rgba(90,110,170,.55)');g.addColorStop(1,'rgba(90,110,170,0)');l.fillStyle=g;l.fillRect(0,0,AW,AH)}return r}}
+{const a0=specLightAmb;specLightAmb=function(){return SPECIAL==='monzen'?58:a0()}}
+{const l0=specLights;specLights=function(){const L=l0();
+  if(SPECIAL==='lobby'&&SPX&&mzOpen())L.push({x:32*T,y:27.4*T,r:130*flick(7,.04),c:'255,190,130',i:.55});
+  if(SPECIAL==='monzen'&&SPX){L.push({x:P.x-1500,y:P.y-2000,r:4500,c:'170,200,255',i:.4,rimOnly:1});
+    SPX.lamps.forEach((l,k)=>L.push({x:l.x,y:l.y-14,r:86*flick(k,.05),c:'255,200,130',i:.7*flick(k,.16),b:.2}));
+    MZST.forEach((S,k)=>{if(S.k==='stall')L.push({x:(S.x+S.w/2)*T,y:(S.y+3.2)*T,r:112*flick(k+3,.04),c:'255,200,140',i:.62*flick(k+3,.12),b:.15})});
+    L.push({x:32*T,y:18.4*T,r:150,c:'255,180,205',i:.38},{x:32*T,y:10.4*T,r:90,c:'255,190,130',i:.5},{x:25.4*T,y:23.6*T,r:90,c:'255,190,140',i:.45},{x:37.5*T,y:23.4*T,r:90,c:'255,170,140',i:.45})}
+  return L}}
+{const u0=specUpd;specUpd=function(dt){u0(dt);if(SPECIAL!=='monzen'||!SPX||state!=='play')return;
+  if(Math.random()<dt*3.2)parts.push({x:(32+(Math.random()-.5)*7.5)*T,y:(14.2+Math.random()*3.4)*T,vx:12+Math.random()*14,vy:14+Math.random()*12,life:2.6+Math.random(),c:Math.random()<.6?'#ffc0d8':'#ffe0ea',g:0});
+  if(Math.random()<dt*.8)parts.push({x:(19+Math.random()*26)*T,y:(11+Math.random()*3)*T,vx:22,vy:20,life:3,c:Math.random()<.6?'#ffc0d8':'#ffe0ea',g:0})}}
+{const s0=stepSurf;stepSurf=function(){return SPECIAL==='monzen'&&P?'stone':s0()}}
+{const a0=autosave;autosave=function(){if(SPECIAL==='monzen')return;return a0()}}
+{const b0=blit;blit=function(){const r=b0.apply(this,arguments);try{if(SPECIAL==='monzen'&&typeof STG==='function'&&STG().end==='open'){const g=cx.createLinearGradient(0,0,0,cv.height);g.addColorStop(0,'rgba(255,186,120,.26)');g.addColorStop(.55,'rgba(255,170,120,.08)');g.addColorStop(1,'rgba(255,170,120,0)');cx.fillStyle=g;cx.fillRect(0,0,cv.width,cv.height)}}catch(e){}return r}}
+
+/* ---------- the lobby torii: sealed with a paper charm until the story is finished, then the way through ---------- */
+function mzSeal(t){const [ax]=TR(29,25),[bx]=TR(34.75,25),[,yb]=TR(0,26.6);const x0=ax+9,x1=bx+1,y=yb-17,rp=[];for(let k=0;k<=20;k++){const u=k/20;rp.push([x0+(x1-x0)*u,y+Math.sin(u*Math.PI)*4])}
+  pcurve(rp,'#3a2e14',3);pcurve(rp,'#d8c890',2);for(let k=1;k<rp.length;k+=2)pr(rp[k][0],rp[k][1],1,1,'#8a7a40');
+  for(const u of [.22,.78]){const p=rp[Math.round(u*20)],w=Math.round(Math.sin(t*1.5+u*9)*.8);pr(p[0]-1+w,p[1]+2,3,2,'#ffffff');pr(p[0]+w,p[1]+4,3,2,'#f0f0f4');pr(p[0]-1+w,p[1]+6,3,2,'#ffffff');pr(p[0]+w,p[1]+8,2,1,'#c8c8c0')}
+  const m=rp[10],w=Math.round(Math.sin(t*1.2)*.6);pr(m[0]-4+w,m[1]+1,9,15,'#1a1410');pr(m[0]-3+w,m[1]+1,7,14,'#efe4c8');pr(m[0]-3+w,m[1]+1,7,1,'#fff8e8');pr(m[0]-1+w,m[1]+3,3,1,'#b81f33');pr(m[0]+w,m[1]+4,1,7,'#b81f33');pr(m[0]-2+w,m[1]+6,5,1,'#b81f33');pr(m[0]-1+w,m[1]+9,3,1,'#b81f33');pr(m[0]-2+w,m[1]+12,5,1,'#b81f33')}
+{const b0=build;build=function(...a){const r=b0.apply(this,a);try{if(SPECIAL==='lobby'&&SPX&&SPX.acts&&!SPX.acts.find(x=>x.id==='torii')){const o=mzOpen();
+  SPX.acts.push({id:'torii',x:32,y:25.25,label:o?'鳥居 To the Gate Market':'鳥居 Sealed for now',fn:()=>mzTorii()})}}catch(e){console.error(e)}return r}}
+function mzTorii(){if(mzOpen()){mzEnter();return}closeOv();LOBM=false;state='play';sfx('click');banner={text:'鳥居 The torii is sealed',t:1.8};toasts.push({t:'A paper charm binds the torii. It will open once the story is finished.',life:5})}
+
+/* ---------- in and out: the same short fade as the practice hall ---------- */
+function mzEnter(){closeOv();LOBM=false;dojoGo(()=>{SPECIAL='monzen';build();P.x=32*T;P.y=14.6*T;P.face={x:0,y:1};camX=P.x;camY=P.y;specCam()})}
+function mzLeave(){closeOv();dojoGo(()=>{SPECIAL='lobby';build();P.x=32*T;P.y=24.6*T;P.face={x:0,y:-1};camX=P.x;camY=P.y;specCam();banner=null;toasts.length=0})}
+function mzTalk(S){state='menu';LOBM=false;
+  overlay(`<h3>${S.jp} ${esc(S.who)}</h3><p><b style="color:#ffd27a">${esc(S.mode)}</b></p><p>${esc(S.desc)}</p>
+  <p class="dimp">Not open yet: this mode is still being built.</p><div class="menu">${btn('mzBack','Back','','b2')}</div>`)}
+{const p0=pauseScreen;pauseScreen=function(...a){const r=p0.apply(this,a);try{if(SPECIAL==='monzen'&&ovBox){const b=ovBox.querySelector('[data-a="saveQuit"],[data-a="quit"]');if(b){b.dataset.a='mzLeave';b.textContent='Back to the castle grounds'}}}catch(e){}return r}}
+/* Playtest: unlock the torii without finishing the story (saved, so it stays open), seal it again, or jump straight in */
+{const pt0=playtestScreen;playtestScreen=function(from){const r=pt0.apply(this,arguments);try{const row=[...ovBox.querySelectorAll('.ptrow')].find(d=>d.querySelector('[data-a="dbgSp"]'));
+  const st=mzStory()?'open · story finished':SAVE.mzPT?'unlocked for playtest':'sealed';
+  if(row)row.insertAdjacentHTML('afterend',`<h4 class="pth">門前市 Gate market · ${st}</h4><div class="ptrow">${btn('mzPT','Unlock the torii',from+'|1','b2',mzStory()||!!SAVE.mzPT)}${btn('mzPT','Seal it again',from+'|0','b2',mzStory()||!SAVE.mzPT)}${btn('mzDbg','Go to the gate market',from,'b2')}</div>`)}catch(e){}return r}}
+setTimeout(()=>{ACT.mzBack=()=>{closeOv();state='play'};ACT.mzLeave=()=>{closeOv();state='play';mzLeave()};
+  ACT.mzPT=v=>{const [from,on]=String(v).split('|');SAVE.mzPT=on==='1'?1:0;if(!SAVE.mzPT)MZDBG=0;persist();
+    if(SPECIAL==='lobby'&&SPX&&SPX.acts){const a=SPX.acts.find(x=>x.id==='torii');if(a)a.label=mzOpen()?'鳥居 To the Gate Market':'鳥居 Sealed for now'}playtestScreen(from)};
+  ACT.mzDbg=()=>{audioInit();MZDBG=1;SPECIAL='monzen';newGame();P.x=32*T;P.y=14.6*T;camX=P.x;camY=P.y;specCam();closeOv();state='play'};
+  const q=ACT.quit;ACT.quit=function(...a){if(SPECIAL==='monzen'){closeOv();mzLeave();return}return q.apply(this,a)}},0);
+
 /* ================= after every sprite override: rebuild cached faces so every menu and the team column use the new art ================= */
 for(const k in FACES)delete FACES[k];
 try{for(const k in DJFACE)delete DJFACE[k];for(const k in DJPP)delete DJPP[k];for(const k in DJCSP)delete DJCSP[k]}catch(e){}
