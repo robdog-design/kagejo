@@ -14859,7 +14859,7 @@ function rushNext(){closeOv();RUSH.i++;dojoGo(()=>rushFloor())}
 /* a guardian falls: rewards, the split, then the pick (or the finish) once the slow-motion has played out */
 {const k0=killE;killE=function(e){const rb=!!(RUSH&&e&&e.type==='boss'&&!e.mini&&!e._rk);if(rb){e._rk=1;e._stk=1}const r=k0.apply(this,arguments);if(rb)try{rushDown(e)}catch(er){console.error(er)}return r}}
 function rushDown(e){const R=rushR(),G=BOSSG;BOSSG=null;const i=RUSH.i,k=e.kind,prev=RUSH.splits.length?RUSH.splits[RUSH.splits.length-1].at:0,d=Math.round(RUSH.t-prev),g=G?G.g:'C';
-  const mon=Math.round((6+2*i)*(1+.25*RUSH.tier)),first=!R.beat[k],sl=g==='S'?(RUSH.tier>=3?2:1):0,m=medalOf(i,d),newM=m>(R.medal[k]|0);
+  const mon=Math.round((40+15*i)*(1+.25*RUSH.tier)),first=!R.beat[k],sl=g==='S'?(RUSH.tier>=3?2:1):0,m=medalOf(i,d),newM=m>(R.medal[k]|0);
   SAVE.bank+=mon;RUSH.mon+=mon;if(first){R.beat[k]=1;SAVE.gkeys=(SAVE.gkeys||0)+1;RUSH.keys++}R.seals+=sl;RUSH.seals+=sl;
   if(newM){R.medal[k]=m;RUSH.med.push(k)}if(!R.split[k]||d<R.split[k])R.split[k]=d;persist();
   RUSH.splits.push({k,at:Math.round(RUSH.t),d,g,m,mon,first,sl,newM});
@@ -15029,26 +15029,118 @@ const EXD_P={
 const EXD_OF={hayate:'swift',kaito:'swift',kurogane:'swift',danjuro:'double',raiko:'double',tsumugi:'double',kage:'bounty',gotetsu:'bounty',mibu:'bounty',
   ishikiri:'stone',ofuyu:'stone',hibiki:'stone',hotaru:'key',yuzuriha:'key',kuon:'key',shuen:'scribe',komachi:'scribe',kotone:'scribe',shizuka:'extra',akane:'extra'};
 const exdPas=id=>EXD_OF[id]||'bounty';
-/* the travel journal: two lines from wherever they went */
+/* the travel journal: each page is put together from an opening line, something that happened where they went,
+   a line in the traveller's own voice, and sometimes a sign-off. Lines used on recent pages are avoided. */
+const EXD_OPEN=['Set out before dawn. The castle looked smaller from the first hill than I expected.',
+  'Day one on the road to {p}. My feet already have opinions.',
+  'Reached {p} on the third evening, wet through and very pleased with myself.',
+  'The Quartermaster packed me three days of rice and one apology. I am not sure what the apology was for yet.',
+  'Rain the whole first day. I counted forty-one frogs and lost count of the puddles.',
+  'Fell in with a salt merchant for the first stretch. I now know a great deal about salt.',
+  'It is strange to walk all day and not fight anything. My hands keep reaching for a weapon out of habit.',
+  'The road to {p} is longer than the map admits.',
+  'Clear skies. I could see the castle roofs behind me for most of the morning.',
+  'Spent the first night under a bridge. The river was louder than any inn.',
+  'A farmer gave me a ride on his cart in exchange for a song. I am not a good singer. He said that was fine.',
+  'I left without saying goodbye to anyone. I will say hello twice when I get back.'];
+const EXD_CLOSE=['Heading home tomorrow with stones in my pockets and stories in my head.',
+  'I miss the castle. That is a strange thing to write.',
+  'The Quartermaster will want receipts. I have none.',
+  'Bought something small for whoever is waiting at the gate.',
+  'Tomorrow I turn back toward home, and I find I am glad to.',
+  'Writing this by lantern light. The lantern is out of oil now, so this is where it ends.',
+  'Note to self: next time, bring better sandals.',
+  'Packed up at first light. Nothing followed me home, as far as I can tell.',
+  'I think I will come back here one day without a reason.',
+  'A good trip. Quiet, mostly. I had forgotten what quiet felt like.'];
 const EXD_LINES={
   village:['Usugiri sits in fog until noon. The farmers leave rice balls out for travellers and will not take a coin for them.',
     'A child asked whether the castle really has no floor. I told her it has too many.',
     'Helped mend a fence. The old man who owns it talked the whole time and never once said his name.',
     'The village shrine has a bell nobody rings any more. I rang it once. Nobody minded.',
     'Bought dried persimmons from a woman who swore they were the sweetest in the province. She was right.',
-    'Slept in a barn. The cows were better company than most inns.'],
+    'Slept in a barn. The cows were better company than most inns.',
+    'The village dog decided I was its responsibility and followed me everywhere, including the bath.',
+    'Three old women run the tea stall. They asked my age, my rank and whether I was married, in that order.',
+    'The children play a game called "the castle". One of them is the castle and the rest try to fall in.',
+    'Helped bring the harvest in. Rice is heavier than it looks when there is a whole field of it.',
+    'There is a well in the square said to grant wishes. I wished for better weather. It rained.',
+    'The headman\'s wife cooked for ten and seemed offended that there was only one of me.',
+    'Fixed a temple roof. I fell off it only once, onto a haystack, so it hardly counts.',
+    'A travelling puppet show came through. The villain was a castle. Everyone booed it.',
+    'Fog all morning. I walked into the same scarecrow twice and apologised both times.',
+    'The blacksmith here makes nails and nothing else. He says nails hold the world together.',
+    'Paid for a room in mon. The innkeeper bit the coin, then bit another to be sure.',
+    'Watched the fireflies over the paddies until long after dark.',
+    'Someone left a basket of plums at my door. Nobody admits to it.',
+    'A boy asked to hold my weapon. I showed him the proper grip, then took it back very quickly.'],
   pass:['Snow on the pass already. The road markers are half buried, so I followed the crows.',
     'Met a pilgrim going the other way. We shared a fire and neither of us asked where the other was headed.',
     'There is a stone lantern at the summit with fresh oil in it. Someone still keeps this road.',
     'A landslide closed the lower path. I took the goat track instead and only fell once.',
     'The tea house at the top is run by twin sisters. One pours, the other counts the coins twice.',
-    'The wind up here sounds like a flute. I stood still for a long time, listening.'],
+    'The wind up here sounds like a flute. I stood still for a long time, listening.',
+    'Shared a cave with a sleeping bear for an hour. Neither of us mentioned it.',
+    'The path narrows to a ledge for a stretch. I did not look down. I am told the view is lovely.',
+    'Found a shrine at the top no bigger than a birdhouse. Left a rice ball. Something ate it while I watched the sunset.',
+    'Met a monk carrying a temple bell up the pass on his back. He would not let me help.',
+    'Hailstones the size of beans. I sheltered under a rock with a fox and a very wet sparrow.',
+    'The pass has a toll gate with no keeper. I paid the toll anyway. It felt right.',
+    'Saw an old battlefield from the ridge. The grass grows taller where the banners stood.',
+    'A spring so cold it made my teeth ache. The best water I have ever tasted.',
+    'Woke to frost on my blanket and a hawk watching me from a pine.',
+    'Took a wrong turn and found a hidden valley full of wild azaleas. Took the right turn afterwards, reluctantly.',
+    'An old woman sells straw sandals at the halfway hut. I bought two pairs. By the summit I needed both.',
+    'The clouds sat below me all morning like a white sea. I could have walked out onto them.',
+    'Someone carved a tally into the summit stone, one line per crossing. I added mine.',
+    'Heard drums somewhere in the mist. I never found where they came from.'],
   far:['The rivers out here run east to west, and the locals think that is lucky.',
     'Crossed on a ferry with a merchant carrying nothing but empty boxes. He said the boxes were the valuable part.',
     'Saw a castle on the horizon that looked like Kagejō. Up close it was only a hill with a pine on top.',
     'Stayed at a temple where the monks keep a list of everyone who has ever slept there. I added my name.',
     'The festival here is for a god of lost things. People leave single sandals at the gate.',
-    'Writing this by lantern light. Tomorrow I turn back toward home, and I find I am glad to.']};
+    'The dialect is so thick that I bought a fish when I meant to ask for directions.',
+    'Saw the sea for the first time in a long while. It was exactly as big as I remembered.',
+    'A lord\'s procession passed. Everyone knelt. I knelt a little late and got a good look.',
+    'There is a market here that only opens at night. Everything is sold by lantern light and nobody haggles.',
+    'Visited a famous waterfall. It was smaller than the paintings and louder than anything.',
+    'Helped a fishing crew haul in a net. My share was one very surprised octopus.',
+    'A storyteller in the square was telling a tale about Kagejō. He got almost all of it wrong.',
+    'Stayed at an inn where the cat runs the place. The owner just does what it says.',
+    'Crossed a bridge so old that every plank has a name carved into it.',
+    'Rode a ferry through a gorge where the cliffs are covered in ancient handprints.',
+    'Bought a fan with a map of the whole province painted on it. Got lost anyway.',
+    'Watched two farmers wrestle for a sack of rice. The smaller one won.',
+    'The temples here ring their bells at noon instead of dusk. I kept thinking I had slept all day.',
+    'Found a teahouse built inside an old ship. The floors still tilt when it rains.',
+    'The people here have never heard of the castle. I did not tell them. It was nice.']};
+const EXD_SELF={
+  kage:['Without the armour I am just a man walking. People are friendlier to that.','Someone asked if I was the samurai who fell into the castle. I said I had heard of him.','My blade stayed sheathed the whole trip. It sulked.'],
+  kaito:['Saw a stretch of coast like the one before the flood. I did not go down to the water.','A fisherman\'s child asked how deep the sea goes. Deeper than the castle, I told her.','Used my lance as a walking pole most of the way. It did not complain.'],
+  hotaru:['Wrote prayer slips for a whole village. My fingers are black with ink.','Blessed a well, two oxen and a very suspicious goat.','The paper charms I left at the shrine were still fluttering when I passed back by. Good.'],
+  akane:['People stare. I let them. They stop eventually.','A child asked if I was an oni. I said only half. She said that was the better half.','Sharpened both blades every night out of habit. Used them never.'],
+  shizuka:['Tracked a white deer for an afternoon just to look at it. I never drew the bow.','Shot an arrow across a ravine to carry a rope over. First try.','The hunters here use bows twice my height. I showed them mine. They were polite about it.'],
+  raiko:['Played a festival without asking. They paid me anyway, then asked me to stop.','The thunder up here answered my drums. I swear it did.','Someone asked where I got the drums. I changed the subject very quickly.'],
+  kotone:['Traded a song for a bowl of noodles. The best deal of the trip.','The innkeeper\'s daughter wants to learn shamisen. I left her my old pick.','Played by the river until a heron came to listen. It left before the last verse. Critics.'],
+  gotetsu:['Carried a farmer\'s cart up a hill when his ox gave up. The ox seemed relieved.','Meditated under a waterfall. Very cold. Very clarifying.','A rockfall blocked the road. It does not any more.'],
+  tsumugi:['Made a straw doll for a crying child. She stopped crying and started bossing it around.','The puppeteers here are good. Not as good as me, but good.','I keep feeling for strings that are not there. Old habit.'],
+  hayate:['Delivered three letters on the way that were not even mine to deliver. Habit.','Got there in record time and then had nothing to do, so I ran back and forth for fun.','A man bet I could not outrun his horse. I am now owed one horse.'],
+  ofuyu:['Collected seventeen mosses, nine mushrooms and one beetle that would not stop biting.','Froze a well so the village could keep its fish fresh. They called me a witch, then asked me to do it again.','Argued with myself over whether fire or frost brews better tea. Frost won, narrowly.'],
+  kurogane:['Nobody out here has seen a pistol. I kept them holstered and let people wonder.','Played cards with three rōnin and took their money. Gave some back so they would stop glaring.','Slept with my back to the wall, same as always.'],
+  mibu:['Watched a sword school train for an afternoon. I now know every one of their weaknesses. I told no one.','Took the mask off to wash in a stream. Put it back on before anyone saw.','A swordsman challenged me. I studied him for a while, then declined. He looked relieved.'],
+  komachi:['Wrote a poem about the rain. Then it rained, so I wrote another.','Danced at a village festival. They asked my name. I gave them a poem instead.','Not a single drop touched my umbrella all trip. It was a little disappointing.'],
+  danjuro:['Performed in a village square to forty people and a goat. The goat was the best audience.','Someone recognised me. I signed a fan, a rice bowl, and one very confused man\'s forehead.','Rehearsed my lines to the mountains. Echoes make the best co-stars.'],
+  yuzuriha:['Built a snow shelter for a stranded family. They insisted I take their best blanket.','The snow here is wetter than at home. It has a different voice.','Left a small ice charm at the crossroads shrine. It should last until spring.'],
+  ishikiri:['Found a boulder with a perfect seam in it. Split it in one blow. A small crowd applauded.','The stone here is soft and pale. Good for lanterns, poor for walls.','Thirty years of quarries, and a mountain still made me stop and stare.'],
+  hibiki:['Rang every temple bell I passed. Only got shouted at twice.','A storm followed me for two days. I think it liked me.','Told a village boy that thunder and bells speak the same language. He did not believe me until the storm came.'],
+  kuon:['The lion-dogs chased a fox for a mile and came back very pleased with themselves.','Stayed at a temple with stone guardians of its own. Mine growled at them all night.','People give me the road when the lion-dogs walk beside me. Useful.'],
+  shuen:['Wrote the word "rest" on my own sleeve. Slept better than I have in years.','A monk asked what I write. Only what must be obeyed, I said. He did not ask again.','Copied an old inscription from a roadside stone. Nobody had read it in centuries. It was a recipe.']};
+function exdPage(c,d){const X=exdS(),D=EXD_DEST.find(x=>x.id===d),recent=new Set(X.journal.slice(0,12).flatMap(e=>e.l)),fill=t=>t.replace('{p}',D.n);
+  const pick=pool=>{const fresh=pool.map(fill).filter(t=>!recent.has(t));const P_=fresh.length?fresh:pool.map(fill);return P_[Math.floor(Math.random()*P_.length)]};
+  const parts=[];if(Math.random()<.55)parts.push(pick(EXD_OPEN));parts.push(pick(EXD_LINES[d]));
+  if(EXD_SELF[c]&&Math.random()<.6)parts.push(pick(EXD_SELF[c]));else if(Math.random()<.5)parts.push(pick(EXD_LINES[d].filter(t=>t!==parts[parts.length-1])));
+  if(parts.length<3&&Math.random()<.45)parts.push(pick(EXD_CLOSE));
+  while(parts.length>3)parts.shift();if(parts.length<2)parts.push(pick(EXD_CLOSE));return parts}
 function exdS(){const X=SAVE.expd=SAVE.expd||{};if(!Array.isArray(X.slots)||X.slots.length!==3)X.slots=[null,null,null];if(!Array.isArray(X.journal))X.journal=[];X.trips=X.trips|0;return X}
 const exdAway=id=>exdS().slots.some(s=>s&&s.c===id);
 const exdDur=(id,d)=>Math.round(EXD_DEST.find(x=>x.id===d).min*60000*(exdPas(id)==='swift'?.7:1));
@@ -15087,7 +15179,7 @@ function exdSend(i,id){const X=exdS();if(X.slots[i]||!CHARS[id]||exdAway(id)||ra
   X.slots[i]={c:id,d:EXDSEL,s:now,e:now+exdDur(id,EXDSEL)};persist();sfx('click');toasts.push({t:`旅 ${CHARS[id].name} sets off for ${EXD_DEST.find(d=>d.id===EXDSEL).n}.`,life:3});exdScreen()}
 /* ---------- coming home: roll the finds ---------- */
 function exdRoll(s){const D=EXD_DEST.find(d=>d.id===s.d),p=exdPas(s.c),b=p==='bounty'?1.2:1,n=D.finds+(p==='extra'?1:0),R={mon:0,keys:0,stones:[],page:false,dbl:false};
-  for(let k=0;k<n;k++){R.mon+=5+Math.floor(Math.random()*7);
+  for(let k=0;k<n;k++){R.mon+=70+Math.floor(Math.random()*41);
     if(Math.random()<.035*(p==='stone'?2:1)*b){const ks=Object.keys(KAMI);R.stones.push([ks[Math.floor(Math.random()*ks.length)],Math.random()<D.t2?2:1])}
     if(Math.random()<.015*(p==='key'?2:1)*b)R.keys++}
   R.mon=Math.round(R.mon*b);R.page=Math.random()<Math.min(.9,(1-Math.pow(.9,n))*(p==='scribe'?2:1)*b);
@@ -15095,7 +15187,7 @@ function exdRoll(s){const D=EXD_DEST.find(d=>d.id===s.d),p=exdPas(s.c),b=p==='bo
   return R}
 function exdCollect(i){const X=exdS(),s=X.slots[i];if(!s||exdLeft(s)>0)return;const R=exdRoll(s),C=CHARS[s.c],D=EXD_DEST.find(d=>d.id===s.d);
   SAVE.bank+=R.mon;if(R.keys)SAVE.gkeys=(SAVE.gkeys||0)+R.keys;for(const [g,t] of R.stones)kAdd(g,t);
-  let pg=null;if(R.page){const L=EXD_LINES[s.d].slice().sort(()=>Math.random()-.5);pg={c:s.c,d:s.d,t:Date.now(),l:[L[0],L[1]]};X.journal.unshift(pg);X.journal=X.journal.slice(0,60)}
+  let pg=null;if(R.page){pg={c:s.c,d:s.d,t:Date.now(),l:exdPage(s.c,s.d)};X.journal.unshift(pg);X.journal=X.journal.slice(0,60)}
   X.slots[i]=null;X.trips++;persist();sfx(R.keys||R.stones.length?'relic':'buy');EXDLAST={c:s.c,d:s.d,R,pg};exdResult()}
 function exdResult(){const L=EXDLAST;if(!L)return;state='menu';const C=CHARS[L.c],D=EXD_DEST.find(d=>d.id===L.d),R=L.R,P=EXD_P[exdPas(L.c)];
   const li=[`<li><b>+${R.mon}</b> mon</li>`];if(R.keys)li.push(`<li><b>鍵 ${R.keys} Spirit Key${R.keys>1?'s':''}</b></li>`);
