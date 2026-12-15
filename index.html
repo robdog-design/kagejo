@@ -14885,16 +14885,25 @@ function rushLine(R){const b=Math.max(0,...Object.values(R.best).map(x=>x.n||0))
   if(b>=3)return 'Past the spider already. The ones who reach the fox start to believe they can finish it. Don\'t believe it yet.';
   if(b>=1)return 'You\'ve drawn their blood. Most who stand where you stand never see the spider\'s hall.';
   return 'Eight guardians, one after another. No stairs, no shops. After each one you take a relic, a blessing, or mend your wounds, and every guardian is tougher than the last.'}
-function rushTalk(){state='menu';LOBM=false;const R=rushR(),sel=Math.min(R.sel|0,R.tier),T=RTIERS[sel],Bst=R.best[sel],names=TEAM.map(id=>CHARS[id]?CHARS[id].name:id).join(', ');R.sel=sel;
+function rushTalk(){state='menu';LOBM=false;RUSHTEAM=0;const R=rushR(),sel=Math.min(R.sel|0,R.tier),T=RTIERS[sel],Bst=R.best[sel],tm=rawTeam();R.sel=sel;
+  const faces=tm.map(id=>`<img src="${portrait(id,1)}" alt="" style="width:20px;height:20px;image-rendering:pixelated;vertical-align:middle;margin-right:2px"><b style="color:${CHARS[id].sc}">${esc(CHARS[id].name)}</b>`).join(' · ');
   const tabs=RTIERS.map((t,i)=>`<button class="b2${i===sel?' on':''}" data-a="rushTier" data-v="${i}"${i>R.tier?' disabled title="Clear the tier below to unlock"':''}>${t.k} ${i?i:'Std'}</button>`).join('');
   const med=[3,2,1].map(m=>`${medDot(m)} ${RUSHKINDS().filter(k=>(R.medal[k]|0)===m).length}`).join(' '),nc=Object.keys(CHARS).length;
   overlay(`<h3>討 The Boss Slayer</h3><p>"${esc(rushLine(R))}"</p>
     ${R.tier>0?`<div class="rtabs">${tabs}</div><p class="dimp">${sel?`${T.k} ${esc(T.n)}: ${esc(RTIERS.slice(1,sel+1).map(x=>x.m).join(' + '))}. New here: ${esc(T.d)}`:esc(T.d)}</p>`:''}
     <p><b style="color:#ffd27a">${Bst?`Your best${R.tier>0?' at this tier':''}: ${Bst.n} / ${RUSHN} guardians in ${rushTime(Bst.t)}`:R.clears||Object.keys(R.best).length?'No run at this tier yet.':'You have not run the gauntlet yet.'}</b></p>
-    <p class="dimp">討 ${R.seals} seal${R.seals===1?'':'s'} · Medals ${med} · Clear badges ${R.chars.filter(id=>CHARS[id]).length} / ${nc} · Team: ${esc(names)}</p>
-    <div class="menu">${btn('rushGo',sel?`Begin ${T.k} ${T.n}`:'Begin the Boss Rush')}${btn('rushShop','Slayer\'s stall','','b2')}${btn('rushBoard','Board','monzen','b2')}${btn('mzBack','Back','','b2')}</div>`)}
+    <p class="dimp">討 ${R.seals} seal${R.seals===1?'':'s'} · Medals ${med} · Clear badges ${R.chars.filter(id=>CHARS[id]).length} / ${nc}</p>
+    <p>Team: ${faces||'<i style="opacity:.75">nobody yet</i>'} <button class="b2" data-a="rushTeam" style="min-height:0;padding:3px 10px;font-size:12px;margin-left:6px;vertical-align:middle">Change team</button></p>
+    <div class="menu">${btn('rushGo',sel?`Begin ${T.k} ${T.n}`:'Begin the Boss Rush','','',!tm.length)}${btn('rushShop','Slayer\'s stall','','b2')}${btn('rushBoard','Board','monzen','b2')}${btn('mzBack','Back','','b2')}</div>`)}
 {const t0=mzTalk;mzTalk=function(S){if(S&&S.id==='mz_slayer'){rushTalk();return}return t0.apply(this,arguments)}}
 function rushHome(){closeOv();dojoGo(()=>{RUSH=null;newGame();SPECIAL='monzen';build();P.x=38*T;P.y=15.3*T;P.face={x:0,y:-1};camX=P.x;camY=P.y;specCam();banner=null;toasts.length=0})}
+
+/* change the team without walking back to the lobby: the usual team screen, with Done bringing you back to the Slayer */
+let RUSHTEAM=0;
+function rushTeam(){RUSHTEAM=1;teamScreen()}
+{const t0=teamScreen;teamScreen=function(...a){const r=t0.apply(this,a);try{if(RUSHTEAM&&SPECIAL==='monzen'){for(const b of ovBox.querySelectorAll('[data-a=go]')){b.dataset.a='rushTeamDone';b.textContent='Done'}
+  for(const b of ovBox.querySelectorAll('[data-a=title]'))b.dataset.a='rushTeamDone'}}catch(e){}return r}}
+function rushTeamDone(){RUSHTEAM=0;try{if(rawTeam().length){teamStart();setCharSprites();legend();const C_=CHARS[CH()];SK.q.max=C_.q.cd;SK.e.max=C_.e.cd;P.max=P.hp=teamMaxHP()+lvl('hp');hudS=''}}catch(e){console.error(e)}rushTalk()}
 
 /* ---------- the Slayer's stall: spend 討 seals ---------- */
 function rushShop(tab){state='menu';const R=rushR();if(tab)RUSHSHOP=tab;const tb=RUSHSHOP;
@@ -14954,7 +14963,7 @@ function rushHud(){try{const fl=flEl.parentNode.firstChild,gd=gdEl.parentNode.fi
 {const pt0=playtestScreen;playtestScreen=function(from){const r=pt0.apply(this,arguments);try{const h=[...ovBox.querySelectorAll('h4.pth')].find(x=>x.textContent.includes('門前市'));const row=h&&h.nextElementSibling;const R=rushR();
   if(row)row.insertAdjacentHTML('afterend',`<h4 class="pth">討 Boss Rush · ${R.seals} seals · tier ${R.tier} unlocked</h4><div class="ptrow">${btn('rushPT','+10 seals',from+'|seals','b2')}${btn('rushPT','Unlock all tiers',from+'|tiers','b2',R.tier>=RTMAX)}${btn('rushPT','Reset rush progress',from+'|reset','b2')}</div>`)}catch(e){}return r}}
 setTimeout(()=>{ACT.rushGo=()=>rushStart();ACT.rushBoard=v=>rushBoard(v);ACT.rushBT=v=>rushBoard(null,+v);ACT.rushBack=()=>{if(RUSHFROM==='res')rushResults();else rushTalk()};ACT.rushHome=()=>rushHome();
-  ACT.rushTier=v=>{const R=rushR();if(+v<=R.tier){R.sel=+v;persist()}rushTalk()};ACT.rushShop=v=>rushShop(v||null);ACT.rushBuy=v=>rushBuy(v);ACT.rushTalkB=()=>rushTalk();
+  ACT.rushTier=v=>{const R=rushR();if(+v<=R.tier){R.sel=+v;persist()}rushTalk()};ACT.rushShop=v=>rushShop(v||null);ACT.rushBuy=v=>rushBuy(v);ACT.rushTalkB=()=>rushTalk();ACT.rushTeam=()=>rushTeam();ACT.rushTeamDone=()=>rushTeamDone();
   ACT.rushPT=v=>{const [from,k]=String(v).split('|'),R=rushR();if(k==='seals')R.seals+=10;if(k==='tiers'){R.tier=RTMAX}if(k==='reset'){delete SAVE.rushR;rushR()}persist();playtestScreen(from)};
   ACT.rushPick=v=>{const C=RUSHPICK;RUSHPICK=null;if(!C||!RUSH)return;const [t,id]=String(v).split(':');
     if(t==='r'){const r=C.rel.find(x=>x.id===id);if(r){grantRelic(r);if(rlHeld().length>RLCAP){RUSH.cap=1;hudS='';capScreen();return}}}else if(t==='b'){blessThen=null;ACT.bless(id)}else if(t==='m'){if(id==='mend')P.hp=Math.min(P.max,P.hp+2);else{P.max++;P.hp++}sfx('bless')}
