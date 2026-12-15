@@ -12778,12 +12778,12 @@ const TSAFE=document.createElement('div');TSAFE.style.cssText='position:fixed;le
 let TSV={l:0,r:0,b:0,t:0},TSVt=-9;function tSafe(){const n=performance.now();if(n-TSVt>500){TSVt=n;try{const c=getComputedStyle(TSAFE);TSV={l:parseFloat(c.paddingLeft)||0,r:parseFloat(c.paddingRight)||0,b:parseFloat(c.paddingBottom)||0,t:parseFloat(c.paddingTop)||0}}catch(e){}}return TSV}
 function tLay(){const W_=cv.clientWidth,H_=cv.clientHeight,SV=tSafe(),sl=Math.max(0,SV.l-40),sr=Math.max(0,SV.r-40),sb=Math.max(0,SV.b-14),k=Math.max(.8,Math.min(1.25,Math.min(W_/844,H_/390)))*([.85,1,1.15][SAVE.set.tsize??1]||1);
   const ax=W_-154*k-sr,ay=H_-90*k-sb,b=(dx,dy,r)=>({x:ax+dx*k,y:ay+dy*k,r:r*k});
-  return {W:W_,H:H_,R:W_-sr,sl,sr,sb,k,joy:{x:152*k+sl,y:H_-104*k-sb,r:60*k,t:46*k},atk:b(0,0,44),dash:b(-108,0,27),q:b(-92,-57,27),e:b(-47,-97,27),par:b(11,-107,27),ult:b(-120,-134,32),cancel:b(-58,-206,32),use:{x:W_/2,y:H_-(SPECIAL?63:95)},pause:{x:W_-66-sr,y:34,r:22}}}
+  return {W:W_,H:H_,R:W_-sr,sl,sr,sb,k,joy:{x:152*k+sl,y:H_-104*k-sb,r:60*k,t:46*k},atk:b(0,0,44),dash:b(-108,0,27),q:b(-92,-57,27),e:b(-47,-97,27),par:b(11,-107,27),ult:b(-120,-134,32),cancel:b(-58,-206,32),use:{x:W_/2,y:H_-(SPECIAL?102:134)},pause:{x:W_-66-sr,y:34,r:22}}}
 const tIn=(p,b,pad=6)=>b&&Math.hypot(p.x-b.x,p.y-b.y)<=b.r+pad;
 const tScr=(wx,wy)=>({x:(wx*A-CX)*PS/DPR,y:(wy*A-CY)*PS/DPR});
 function tExecMark(e){const x=(e.x*A-CX)*PS,y=(e.y*A-CY)*PS-(e.r*A*2+(e.type==='boss'?30:14))*PS;return {x:x/DPR,y:y/DPR-6,r:22}}
 /* the Use pill sits where the game writes its interaction prompt (bottom centre), well away from R and the other skill buttons */
-function tUseRect(L){if(!USEP||TAIM)return null;cx.font=`${14*DPR}px DotGothic16,monospace`;const t=USEP.length>26?USEP.slice(0,25)+'…':USEP,w=cx.measureText(t).width/DPR+34;return {x:L.use.x-w/2,y:L.use.y-18,w,h:36,t}}
+function tUseRect(L){if(!USEP||TAIM)return null;cx.font=`${14*DPR}px DotGothic16,monospace`;const t='Use',w=cx.measureText(t).width/DPR+44;return {x:L.use.x-w/2,y:L.use.y-18,w,h:36,t}}
 
 /* ---------- execute reach is a little longer on touch ---------- */
 {const ne=nearExec;nearExec=function(){if(!TOUCHON)return ne.apply(this,arguments);let best=null,bd=80;for(const e of enemies){if(!canExec(e))continue;const d=Math.hypot(e.x-P.x,e.y-P.y);if(d<bd){bd=d;best=e}}return best}}
@@ -12804,7 +12804,7 @@ function tDown(e){if(!TOUCHON||e.pointerType==='mouse')return;tFull();if(e.targe
   const p=tPt(e),L=tLay(),id=e.pointerId,ex=nearExec();
   if(tIn(p,L.pause)){pauseScreen();return}
   if(!SPECIAL||true){
-    if(tIn(p,L.atk)){if(ex){execute(ex);TP[id]={k:'none'}}else{mouse.t=-9;atkDown();TP[id]={k:'atk'}}return}
+    if(tIn(p,L.atk)){if(ex){execute(ex);TP[id]={k:'none'}}else if(CH()==='shizuka'&&!(P.ult>0)&&!P.draw){TP[id]=TBOW={k:'bow',id,sx:p.x,sy:p.y,x:p.x,y:p.y,t0:performance.now()/1000,a:null,held:0}}else{mouse.t=-9;atkDown();TP[id]={k:'atk'}}return}
     if(tIn(p,L.dash)){ibuf(dash);TP[id]={k:'none'};return}
     if(tIn(p,L.par)){parryAct();GHOLD=1;TP[id]={k:'par'};return}
     {const U=tUseRect(L);if(U&&p.x>=U.x&&p.x<=U.x+U.w&&p.y>=U.y&&p.y<=U.y+U.h){interact();TP[id]={k:'none'};return}}
@@ -12819,11 +12819,13 @@ function tDown(e){if(!TOUCHON||e.pointerType==='mouse')return;tFull();if(e.targe
 function tJoyAim(p,L){let dx=(p.x-L.joy.x)/L.joy.t,dy=(p.y-L.joy.y)/L.joy.t;const n=Math.hypot(dx,dy);if(n<.12){dx=dy=0}else if(n>1){dx/=n;dy/=n}joy.ox=L.joy.x;joy.oy=L.joy.y;joy.x=dx;joy.y=dy}
 function tMove(e){const t=TP[e.pointerId];if(!t||!TOUCHON)return;e.preventDefault();e.stopImmediatePropagation();const p=tPt(e);
   if(t.k==='joy'&&joy.id===e.pointerId){tJoyAim(p,tLay())}
-  else if(t.k==='aim'&&TAIM&&TAIM.id===e.pointerId){TAIM.x=p.x;TAIM.y=p.y}}
+  else if(t.k==='aim'&&TAIM&&TAIM.id===e.pointerId){TAIM.x=p.x;TAIM.y=p.y}
+  else if(t.k==='bow'){t.x=p.x;t.y=p.y;const dx=p.x-t.sx,dy=p.y-t.sy;if(Math.hypot(dx,dy)>16*tLay().k){t.a=Math.atan2(dy,dx);tBowAim(t.a)}}}
 function tUp(e){const t=TP[e.pointerId];if(!t)return;delete TP[e.pointerId];e.stopImmediatePropagation();
   if(t.k==='joy'&&joy.id===e.pointerId){joy.id=null;joy.x=joy.y=0}
   else if(t.k==='atk')atkUp();
   else if(t.k==='par')GHOLD=0;
+  else if(t.k==='bow'){tBowUp(t,e.type==='pointercancel')}
   else if(t.k==='aim'&&TAIM&&TAIM.id===e.pointerId){const a=TAIM;TAIM=null;if(e.type==='pointercancel'||state!=='play')return;const L=tLay(),fn={q:skill1,e:skill2,ult:ult}[a.k],T_=tAimTarget(a);
     if(tIn({x:a.x,y:a.y},L.cancel,4))return;
     if(T_.len<14*L.k){mouse.t=-9;ibuf(fn);return}
@@ -12945,6 +12947,26 @@ addEventListener('pointerdown',e=>{if(!tOffBtn()||e.pointerType==='mouse'||e.tar
 {const ss=settingsScreen;settingsScreen=function(...a){const r=ss.apply(this,a);try{const set=ovBox.querySelector('.set');if(set&&!set.querySelector('[data-a=tPrefS]')){const L={auto:'Auto',on:'On',off:'Off'}[tPref()];
   set.insertAdjacentHTML('afterbegin',`<label>Touch controls ${btn('tPrefS',L,'','b2 keep')}</label>`)}}catch(er){TOUCHERR.push(er)}return r}}
 ACT.tPrefS=()=>{const o=['auto','on','off'];SAVE.set.touch=o[(o.indexOf(tPref())+1)%3];persist();touchSync();settingsScreen(typeof back!=='undefined'?back:'title')};
+
+/* ---------- Shizuka's bow on touch: tap fires at the auto-target; hold charges as before; press and drag to aim, release to loose ----------
+   Only how she aims changes: the arrows and their damage are her normal shots. */
+let TBOW=null,TBOWTOK=0,TBOWPREV=null;
+function tBowAim(a){if(!P)return;const s_=tScr(P.x,P.y-8);mouse.x=s_.x+Math.cos(a)*120;mouse.y=s_.y+Math.sin(a)*120;mouse.t=performance.now()/1000;if(TBOWPREV===null)TBOWPREV=auto;auto=false;TBOWTOK++;if(!P.holding&&P.atk<=0)P.face={x:Math.cos(a),y:Math.sin(a)}}
+function tBowRestore(){const tok=TBOWTOK;setTimeout(()=>{if(tok!==TBOWTOK)return;if(TBOWPREV!==null){auto=TBOWPREV;TBOWPREV=null}mouse.t=-9},260)}
+const tBowHeavyT=.45;
+function tBowUp(t,cancel){if(TBOW===t)TBOW=null;if(cancel||state!=='play'||!P){if(t.held)atkUp();tBowRestore();return}
+  if(t.held){if(t.a!=null)tBowAim(t.a);atkUp();tBowRestore();return}
+  if(t.a==null){mouse.t=-9;atkDown();atkUp();return}
+  tBowAim(t.a);if(performance.now()/1000-t.t0>=tBowHeavyT)heavy();else swing();tBowRestore()}
+/* holding without a drag turns into the normal hold-to-charge */
+{const up=update;update=function(dt){const r=up.apply(this,arguments);try{if(TBOW&&!TBOW.held&&TBOW.a==null&&state==='play'&&performance.now()/1000-TBOW.t0>.16){TBOW.held=1;mouse.t=-9;atkDown()}
+  if(TBOW&&TBOW.a!=null)tBowAim(TBOW.a);if(TBOW&&state!=='play'){TBOW=null;tBowRestore()}}catch(er){TOUCHERR.push(er)}return r}}
+/* the aim line */
+{const b0=blit;blit=function(){const r=b0.apply(this,arguments);try{if(TBOW&&TBOW.a!=null&&state==='play'&&P&&TOUCHON){const z=DPR,S=v=>v*z,pp=tScr(P.x,P.y-10),a=TBOW.a,L=tLay(),ready=TBOW.held?P.charge>=.2:performance.now()/1000-TBOW.t0>=tBowHeavyT,len=150*L.k,col=ready?'#ffffff':'#e8d8ff';
+  cx.save();cx.setLineDash([S(5),S(4)]);cx.lineWidth=S(ready?3:2);cx.strokeStyle=col;cx.globalAlpha=.9;cx.beginPath();cx.moveTo(S(pp.x+Math.cos(a)*18),S(pp.y+Math.sin(a)*18));cx.lineTo(S(pp.x+Math.cos(a)*len),S(pp.y+Math.sin(a)*len));cx.stroke();cx.setLineDash([]);
+  const hx=pp.x+Math.cos(a)*len,hy=pp.y+Math.sin(a)*len;cx.fillStyle=col;cx.beginPath();cx.moveTo(S(hx+Math.cos(a)*10),S(hy+Math.sin(a)*10));cx.lineTo(S(hx+Math.cos(a+2.5)*9),S(hy+Math.sin(a+2.5)*9));cx.lineTo(S(hx+Math.cos(a-2.5)*9),S(hy+Math.sin(a-2.5)*9));cx.closePath();cx.fill();
+  if(ready)tTxt('heavy',S(hx),S(hy-16),S(11),'#ffffff');
+  const b=L.atk,kx=b.x+Math.cos(a)*Math.min(b.r*.6,Math.hypot(TBOW.x-TBOW.sx,TBOW.y-TBOW.sy)),ky=b.y+Math.sin(a)*Math.min(b.r*.6,Math.hypot(TBOW.x-TBOW.sx,TBOW.y-TBOW.sy));tCirc(S(kx),S(ky),S(12*L.k),'rgba(232,216,255,.35)','#e8d8ff',S(2));cx.restore()}}catch(er){TOUCHERR.push(er)}return r}}
 
 /* ================= 日課 Daily run: same floors for everyone, leaderboards, ghosts, friends in the diary =================
    Scores live in a Supabase table (daily_runs). The key below is the public "anon" key: it is meant to ship inside the game,
