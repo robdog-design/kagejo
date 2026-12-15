@@ -206,7 +206,7 @@ const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;r
 const sc=mk(2,2),lm=mk(2,2),l=lm.getContext('2d');let s=sc.getContext('2d');
 const T=32,MW=64,MH=48,TAU=Math.PI*2,A=.5;
 let W=1,H=1,DPR=1,PS=2,AW=2,AH=2;var ZOOMSP=0;
-function resize(){const r=frame.getBoundingClientRect();DPR=Math.min(2,devicePixelRatio||1);W=r.width;H=r.height;cv.width=Math.max(2,Math.round(W*DPR));cv.height=Math.max(2,Math.round(H*DPR));PS=Math.max(2,Math.round(cv.width/(W<600?290:400)));if(ZOOMSP)PS=Math.max(PS,Math.round(cv.width/(W<600?262:360)));AW=Math.ceil(cv.width/PS);AH=Math.ceil(cv.height/PS);sc.width=lm.width=AW;sc.height=lm.height=AH}
+function resize(){const r=frame.getBoundingClientRect();DPR=Math.min(2,devicePixelRatio||1);W=r.width;H=r.height;cv.width=Math.max(2,Math.round(W*DPR));cv.height=Math.max(2,Math.round(H*DPR));PS=Math.max(2,Math.round(cv.width/(W<600?290:400)));if(ZOOMSP)PS=Math.max(PS,Math.round(cv.width/(W<600?262:360)));if(ZOOMSP===2)PS*=1.08;AW=Math.ceil(cv.width/PS);AH=Math.ceil(cv.height/PS);sc.width=lm.width=AW;sc.height=lm.height=AH}
 const ro=new ResizeObserver(resize);ro.observe(frame);resize();
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),eo=t=>1-Math.pow(1-t,3),pick=a=>a[Math.floor(Math.random()*a.length)];
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -12934,6 +12934,18 @@ ACT.tPref=()=>{const o=['auto','on','off'];SAVE.set.touch=o[(o.indexOf(tPref())+
 ACT.tSize=()=>{SAVE.set.tsize=((SAVE.set.tsize??1)+1)%3;persist();pauseScreen()};
 ACT.tFull=()=>{TFS=false;SAVE.set.tfs=true;tFull();pauseScreen()};
 
+/* ---------- touch controls switched Off on a touch screen: a pause button stays, so the setting can always be switched back ---------- */
+const tOffBtn=()=>!TOUCHON&&tAuto();
+addEventListener('pointerdown',e=>{if(!tOffBtn()||e.pointerType==='mouse'||e.target!==cv||state!=='play'||!P)return;const p=tPt(e),L=tLay();
+  if(tIn(p,L.pause,10)){e.preventDefault();e.stopImmediatePropagation();pauseScreen();return}
+  if(!window._tOffHint){window._tOffHint=1;toasts.push({t:'Touch controls are off · tap ⏸ at the top right to switch them back on',life:7})}},true);
+{const b0=blit;blit=function(){const r=b0.apply(this,arguments);try{if(tOffBtn()&&state==='play'){const z=DPR,L=tLay(),S=v=>v*z;cx.save();cx.setTransform(1,0,0,1,0,0);
+  tRR(S(L.pause.x-22),S(L.pause.y-22),S(44),S(44),S(10),'rgba(16,8,4,.62)','rgba(255,236,210,.55)',S(2));cx.fillStyle='#f4ead8';cx.fillRect(S(L.pause.x-5),S(L.pause.y-6),S(3),S(12));cx.fillRect(S(L.pause.x+2),S(L.pause.y-6),S(3),S(12));cx.restore()}}catch(er){TOUCHERR.push(er)}return r}}
+/* the same switch also lives in Settings, which the title screen can reach */
+{const ss=settingsScreen;settingsScreen=function(...a){const r=ss.apply(this,a);try{const set=ovBox.querySelector('.set');if(set&&!set.querySelector('[data-a=tPrefS]')){const L={auto:'Auto',on:'On',off:'Off'}[tPref()];
+  set.insertAdjacentHTML('afterbegin',`<label>Touch controls ${btn('tPrefS',L,'','b2 keep')}</label>`)}}catch(er){TOUCHERR.push(er)}return r}}
+ACT.tPrefS=()=>{const o=['auto','on','off'];SAVE.set.touch=o[(o.indexOf(tPref())+1)%3];persist();touchSync();settingsScreen(typeof back!=='undefined'?back:'title')};
+
 /* ================= 日課 Daily run: same floors for everyone, leaderboards, ghosts, friends in the diary =================
    Scores live in a Supabase table (daily_runs). The key below is the public "anon" key: it is meant to ship inside the game,
    and the database only lets anyone read the boards; runs, accounts and friends go through functions that check the account's
@@ -14271,6 +14283,9 @@ const NPC_MZ_QUARTER=sset(["..kkkkkk..",".kDDDDDDk.","kTTTTTTTTk",".kssssssk.","
 const NPC_MZ_COURIER=sset(["...kkkk...","..kkkkkk..",".krrrrrrk.",".kssssssk.",".kskssksk.","..kssssk..",".kkyyyykk.","kyykyykyyk","kyyyOOyyyk","kyOyyyyOyk","kssyyyyssk",".kwwwwwwk.",".ksskkssk.",".kkk..kkk."]);
 const NPC_MZ_DRUM=sset(["...kkkk...","..kkkkkk..",".kwwwwwwk.",".kssssssk.",".kskssksk.","..kssssk..",".kkBBBBkk.","ksskBBkssk","kssBBBBssk","kssBwwBssk","kssBBBBssk",".kwwwwwwk.",".kwwkkwwk.",".kkk..kkk."]);
 const NPC_MZ_CARDS=sset(["....kk....","...kkkk...","..kkkkkk..",".kssssssk.",".kskssksk.","..kssssk..",".kkVVVVkk.","kVVkvvkVVk","kVvvvvvvVk","kyyyyyyyyk","kssvvvvssk",".kvvvvvvk.",".kvvkkvvk.",".kkk..kkk."]);
+const MZK={'守':["....#....", "#########", "#.......#", "......#..", "#########", "......#..", "..#...#..", "...#..#..", "....###.."],'狩':["#.#...#..", ".#.######", "##.#....#", ".#.....#.", "##.######", ".#.....#.", ".#..#..#.", ".#...#.#.", "#....##.."],'討':[".#.....#.", "####.####", ".......#.", "###....#.", ".....#.#.", "###...##.", "#.#....#.", "###....#.", "......##."],'忍':["########.", "...#...#.", ".#.#...#.", "...#...#.", "..#...##.", "....#....", ".#...#..#", "#.#.....#", "..#####.."],'築':[".#...#...", "###.####.", "..#...#..", "###.####.", ".#..##.#.", "###.#..##", "#########", "..#.#.#..", ".#..#..#."],'屋':[".#######.", ".#.....#.", ".#######.", ".#.#####.", ".#..#....", ".#.#..##.", ".#.#####.", "#....#...", "#.#######"],'台':["...#.....", "..#......", ".#....#..", "########.", ".........", ".#######.", ".#.....#.", ".#.....#.", ".#######."],'旅':[".#...#...", "####.####", ".#..#....", ".#######.", ".#.#.#.#.", "#..#.#.##", "#..#.#.#.", "..##.##.#", "....#...#"],'飛':["#######..", "......#.#", ".##.#.##.", "..#.#..#.", "#########", "..#.#..#.", ".#..#.#.#", "#...#..#.", "....#...#"],'脚':["###.#..##", "#.####.##", "###.#..##", "#.#######", "###..#.#.", "#.#.#..#.", "#.##..##.", "#.######.", "#.#....#."],'太':["....#....", "....#....", "#########", "....#....", "...#.#...", "..#...#..", ".#.#...#.", "#...#...#", "........."],'鼓':["..#....#.", "#####.###", ".###...#.", ".#.#.###.", ".###..#.#", "#.#.#..#.", ".#.#..#.#", "######..#", "........."],'花':["..#...#..", "#########", "..#...#..", "...#..#..", "..#...#.#", ".##...##.", "..#...#..", "..#...#.#", "..#....##"],'札':["..#...#..", "..#...#..", "#####.#..", "..#...#..", ".###..#..", "#.#.#.#..", "..#...#..", "..#...#.#", "..#....##"]};
+/* hand-drawn 9×9 pixel kanji for the signs and banners, with a 1px drop shadow so they read on wood and cloth */
+function mzKanji(ch,x,y,col,sh,rowOff){const g=MZK[ch];if(!g)return;x=Math.round(x);y=Math.round(y);for(const pass of [0,1]){if(pass===0&&!sh)continue;for(let r=0;r<9;r++){const o=rowOff?rowOff(r):0,row=g[r];for(let c=0;c<9;c++)if(row[c]==='#')pr(x+c+o+(pass?0:1),y+r+(pass?0:1),1,1,pass?col:sh)}}}
 /* ---------- the keepers' stations: 8 shops around the square, 2 open-air stands at its foot ---------- */
 const MZST=[
  {id:'mz_hunter',k:'stall',x:19,y:11,w:4,jp:'狩',who:'The Hunter',mode:'Hunts and the smith',desc:'Take a contract, track one great beast across a realm, carve its parts, and have the smith turn them into gear you keep.',nc:'#2e4a26',roof:'thatch',g:'pelts',sp:NPC_MZ_HUNTER},
@@ -14286,7 +14301,7 @@ const MZST=[
 /* props out in the square that say what each keeper does: [kind, x, y, w, h] in tiles (all solid) */
 const MZPR=[['dryrack',18,14,2,1],['bowrack',23,14,1,1],['armour',24,14,1,1],['spearflag',28,14,1,1],['trophy',35,14,1,1],['skull',39,14,1,1],['ropecrate',40,14,1,1],['bounty',44,14,2,1],
   ['lumber',22,16,2,1],['sawhorse',22,18,2,1],['yatai',22,21,2,2],['bench',22,23,2,1],['mapboard',41,16,1,1],['handcart',40,18,2,1],['signpost',41,21,1,1],['batons',40,23,2,1],
-  ['tbench',29,21,2,1],['tbench',33,21,2,1],['smalldrums',29,23,1,1],['barrel',18,25,1,1],['crates',45,25,1,1],['stump',18,15,1,1],['basin',38,19,1,1],['pine',37,18,1,1],['sake',40,20,1,1],['finish',39,25,1,1],['sandals',40,25,2,1],['plant',18,19,1,1],['plant',45,19,1,1]].map(([k,x,y,w,h])=>({k,x,y,w,h}));
+  ['tbench',23,25,2,1],['tbench',34,25,2,1],['smalldrums',29,23,1,1],['barrel',18,25,1,1],['crates',45,25,1,1],['stump',18,15,1,1],['basin',38,19,1,1],['pine',37,18,1,1],['sake',40,20,1,1],['finish',39,25,1,1],['sandals',40,25,2,1],['plant',18,19,1,1],['plant',45,19,1,1]].map(([k,x,y,w,h])=>({k,x,y,w,h}));
 const MZPUD=[{x:25.4,y:19.9,rx:1.05,ry:.42},{x:38.6,y:20.7,rx:.9,ry:.38},{x:31.6,y:24.75,rx:.8,ry:.33}];
 
 /* ---------- the square itself ---------- */
@@ -14410,7 +14425,7 @@ function mzCrow(x,y,t){const cyc=Math.floor(t/5.3),ph=t%5.3,side=cyc%2,fx=side?1
   if(ph<.3){pr(x-4,y-7,3,1,'#0c0c10');pr(x+1,y-7,3,1,'#0c0c10');pr(x-5,y-8,1,1,'#0c0c10');pr(x+4,y-8,1,1,'#0c0c10')}}
 function mzTop(t){{const [ax]=TR(29,13),[bx]=TR(34.75,13),[,yb]=TR(0,14.1);toriiTop(ax+5,bx+4,yb-42,'#b8281c');mzCrow(ax+5+(bx-ax)*.7,yb-49,t)}
   const B=mzCanopy(),[x,y]=TR(32,19.2),X=x-B.ax,Y=y-30-B.ay,under=Math.abs(P.x-32*T)<3.9*T&&P.y<18.9*T&&P.y>14.8*T,W=B.c.width,H=B.c.height;
-  s.globalAlpha=.3;pell(x+4,y-20,50,8,'#000');s.globalAlpha=under?.45:1;
+  s.globalAlpha=.3;pell(x+4,y-20,50,8,'#000');s.globalAlpha=treeFade('mzcan',under);
   for(let yy=0;yy<H;yy+=2)s.drawImage(B.c,0,yy,W,2,X+mzSway(yy,B.ay,t),Y+yy,W,2);
   s.globalAlpha=1;
   const cat=MZST[3],[cX,cY]=TR(cat.x,cat.y);mzCat(cX+cat.w*16-15,cY-9,t);
@@ -14472,13 +14487,13 @@ function mzStall(S,t){const [X,Y]=TR(S.x,S.y),W=S.w*16,fy=Y+48,bx=X+W/2,cy=fy-14
   for(const px of [X+2,X+W-6]){pr(px,Y+10,4,fy-Y-10,'#140a06');pr(px+1,Y+10,2,fy-Y-11,'#6a4a2c');pr(px+1,Y+10,1,fy-Y-11,'#9a7048')}
   mzRoof(S,X+5,Y-6,W-10,20,6);eaveShadow(X+4,Y+15,W-8);
   const n=3,nw=Math.floor((W-16-(n-1))/n),hb=S.dim?6:10,d1=shadeHex(S.nc,-.4),d2=shadeHex(S.nc,-.2),l1=shadeHex(S.nc,.15);
-  for(let k=0;k<n;k++){const nx=X+8+k*(nw+1);for(let i=0;i<nw;i++){const hh=hb+Math.round(Math.sin(t*3.1+(nx+i)*.45+S.x*.7)*2.4);pr(nx+i,Y+15,1,hh,i===0?l1:i===nw-1?d2:S.nc);pr(nx+i,Y+15+hh,1,1,d1)}pr(nx,Y+15,nw,2,shadeHex(S.nc,-.25))}
+  for(let k=0;k<n;k++){const nx=X+8+k*(nw+1);for(let i=0;i<nw;i++){const hh=hb;pr(nx+i,Y+15,1,hh,i===0?l1:i===nw-1?d2:S.nc);pr(nx+i,Y+15+hh,1,1,d1)}pr(nx,Y+15,nw,2,shadeHex(S.nc,-.25))}
   if(!S.dim){pcirc(bx,Y+20,3,'#e8e0cc');pcirc(bx,Y+20,2,S.nc);pr(bx,Y+19,1,2,'#e8e0cc')}
-  s.fillStyle='#f4e2a8';s.font='8px monospace';s.textAlign='center';
   if(S.up||side){/* a vertical sign hangs from a post: on the upper storey for two-storey shops, from the post facing the tree for side shops */
-    const sx=S.up?X+3:inR?X+W-3:X-7,sy=S.up?Y-28:Y+12,h=S.jp.length*9+4;pr(sx+2,sy-3,1,4,'#140a04');pr(sx+7,sy-3,1,4,'#140a04');pr(sx-1,sy,12,h+2,'#140a04');pr(sx,sy+1,10,h,'#5a3a20');pr(sx,sy+1,10,1,'#8a6a40');pr(sx,sy+h,10,1,'#2a1a0c');
-    s.fillStyle='#f4e2a8';for(let i=0;i<S.jp.length;i++)uiText(S.jp[i],sx+5,sy+9+i*9,9)}
-  else{const bw=S.jp.length>1?24:16,ky=S.roof==='thatch'?Y-24:Y-21;pr(bx-bw/2-1,ky,bw+2,12,'#140a04');pr(bx-bw/2,ky+1,bw,10,'#5a3a20');pr(bx-bw/2,ky+1,bw,1,'#8a6a40');pr(bx-bw/2,ky+10,bw,1,'#2a1a0c');pr(bx-bw/2+3,ky+11,1,4,'#140a04');pr(bx+bw/2-4,ky+11,1,4,'#140a04');s.fillStyle='#f4e2a8';uiText(S.jp,bx,ky+9,bw-2)}
+    const sx=S.up?X+2:inR?X+W-3:X-9,sy=S.up?Y-29:Y+12,h=S.jp.length*10+3;pr(sx+2,sy-3,1,4,'#140a04');pr(sx+9,sy-3,1,4,'#140a04');pr(sx-1,sy,14,h+2,'#140a04');pr(sx,sy+1,12,h,'#5a3a20');pr(sx,sy+1,12,1,'#8a6a40');pr(sx,sy+h,12,1,'#2a1a0c');
+    for(let i=0;i<S.jp.length;i++)mzKanji(S.jp[i],sx+1,sy+3+i*10,'#f4e2a8','#140a04')}
+  else{const bw=S.jp.length>1?24:16,ky=S.roof==='thatch'?Y-25:Y-22;pr(bx-bw/2-1,ky,bw+2,14,'#140a04');pr(bx-bw/2,ky+1,bw,12,'#5a3a20');pr(bx-bw/2,ky+1,bw,1,'#8a6a40');pr(bx-bw/2,ky+12,bw,1,'#2a1a0c');pr(bx-bw/2+3,ky+13,1,3,'#140a04');pr(bx+bw/2-4,ky+13,1,3,'#140a04');
+    if(S.jp.length>1){mzKanji(S.jp[0],bx-10,ky+2,'#f4e2a8','#140a04');mzKanji(S.jp[1],bx+1,ky+2,'#f4e2a8','#140a04')}else mzKanji(S.jp,bx-5,ky+2,'#f4e2a8','#140a04')}
   const [lx,ly]=mzLampAt(S),[LX,LY]=TR(lx,ly);pr(LX,LY-5,1,2,'#1a0e06')}
 function mzTaiko(S,t){const [x,y]=TR(27,24.05),ph=(t%1.7)/1.7,hit=ph<.12?1:0;
   s.globalAlpha=.35;pell(x,y+2,24,3,'#000');s.globalAlpha=1;pr(x-22,y-6,44,9,'#140a06');pr(x-21,y-6,42,6,'#6a4a2c');for(let k=0;k<42;k+=6)pr(x-21+k,y-6,1,6,'#4a3020');pr(x-21,y-6,42,1,'#9a7048');pr(x-21,y,42,2,'#3a2414');
@@ -14498,11 +14513,12 @@ function mzCards(S,t){const [x,y]=TR(36.5,24.05);
   const px=x-16,top=y-56;pr(px,top,2,56,'#3a2414');pr(px,top,1,56,'#6a4a2c');
   const ccx=px+10;fpoly([[ccx-27,top+11],[ccx+27,top+11],[ccx+4,top-2],[ccx-4,top-2]],'#4a0a0e');fpoly([[ccx-26,top+10],[ccx+26,top+10],[ccx+3,top-1],[ccx-3,top-1]],'#c8302a');
   for(let k=-3;k<=3;k++)pline(ccx,top,ccx+k*8,top+9,'#8a1a14');pr(ccx-26,top+10,52,1,'#e85848');pr(ccx-1,top-4,2,3,'#3a2414');pr(ccx+18,top+11,1,3,'#1a0e06');
-  const sx=x+18;pr(sx,y-18,2,18,'#3a2414');pr(sx-6,y-27,14,10,'#140a04');pr(sx-5,y-26,12,8,'#d8c8a0');s.fillStyle='#4a1a10';s.font='6px monospace';s.textAlign='center';uiText('花札',sx+1,y-20,12)}
+  const sx=x+18;pr(sx,y-18,2,18,'#3a2414');pr(sx-10,y-31,23,14,'#140a04');pr(sx-9,y-30,21,12,'#d8c8a0');pr(sx-9,y-30,21,1,'#efe4c8');mzKanji('花',sx-8,y-29,'#4a1a10',null);mzKanji('札',sx+2,y-29,'#4a1a10',null)}
 /* a nobori banner that flaps: attached at the pole, the free edge moves most */
-function mzNobori(px,top,h,c,c2,txt,t,ph){pr(px,top-2,2,h+30,'#2a1a10');pr(px,top-2,1,h+30,'#5a3a22');pr(px-9,top-2,10,1,'#2a1a10');
-  for(let r=0;r<h;r++){const o=Math.round(Math.sin(t*3.8-r*.24+ph)*(r/h)*4.2+Math.sin(t*7.1+r*.5)*(r/h)*.8),w=8;pr(px-w+o,top+r,w,1,r%3?c:c2);pr(px-w+o,top+r,1,1,shadeHex(c,.2))}
-  s.fillStyle='#f4f0e4';s.font='7px monospace';s.textAlign='center';for(let i=0;i<txt.length;i++)uiText(txt[i],px-4,top+9+i*9,8)}
+function mzNobori(px,top,h,c,c2,txt,t,ph){pr(px,top-2,2,h+30,'#2a1a10');pr(px,top-2,1,h+30,'#5a3a22');pr(px-12,top-2,13,1,'#2a1a10');
+  const off=r=>Math.round(Math.sin(t*3.8-r*.24+ph)*(r/h)*4.2+Math.sin(t*7.1+r*.5)*(r/h)*.8);h=Math.max(h,txt.length*10+4);
+  for(let r=0;r<h;r++){const o=off(r),w=11;pr(px-w+o,top+r,w,1,r%3?c:c2);pr(px-w+o,top+r,1,1,shadeHex(c,.2))}
+  for(let i=0;i<txt.length;i++){const r0=3+i*10;mzKanji(txt[i],px-10,top+r0,'#f4f0e4',shadeHex(c,-.45),r=>off(r0+r))}}
 
 /* ---------- props that tell you what each keeper does ---------- */
 function mzProp(p,t){const [X,Y]=TR(p.x,p.y),W=p.w*16,base=Y+p.h*16,sh=(cx,w)=>{s.globalAlpha=.35;pell(cx,base-1,w,2,'#000');s.globalAlpha=1};
@@ -14541,7 +14557,7 @@ function mzProp(p,t){const [X,Y]=TR(p.x,p.y),W=p.w*16,base=Y+p.h*16,sh=(cx,w)=>{
   case 'yatai':{sh(X+16,17);for(const wx of [X+3,X+29]){pcirc(wx,base-6,5,'#140a06');pcirc(wx,base-6,4,'#5a3a22');for(let k=0;k<4;k++){const a=k/4*Math.PI+t*.0;pline(wx,base-6,wx+Math.cos(a)*4,base-6+Math.sin(a)*4,'#2a1a10')}pcirc(wx,base-6,1,'#2a1a10')}
     pr(X+3,base-20,26,14,'#140a06');pr(X+4,base-19,24,12,'#6a4a2c');for(let x=X+7;x<X+28;x+=5)pr(x,base-19,1,12,'#4a3020');pr(X+2,base-21,28,2,'#9a6e44');pr(X+2,base-21,28,1,'#c08a50');
     for(const px of [X+4,X+26])pr(px,Y-4,2,base-21-(Y-4),'#3a2414');roofK(X+3,Y-12,26,8,4,ROOFC.brown);
-    for(let k=0;k<4;k++){const nx=X+5+k*6;for(let i=0;i<5;i++){const hh=5+Math.round(Math.sin(t*3.2+(nx+i)*.5)*1.8);pr(nx+i,Y-4,1,hh,i===0?'#3a4a8a':'#2a3a7a')}}
+    for(let k=0;k<4;k++){const nx=X+5+k*6;for(let i=0;i<5;i++){const hh=5;pr(nx+i,Y-4,1,hh,i===0?'#3a4a8a':'#2a3a7a')}}
     pr(X+7,base-25,12,4,'#1a1a1e');pr(X+7,base-25,12,1,'#3a3a40');for(let k=0;k<3;k++){pr(X+8+k*4,base-28,1,4,'#c8a070');pr(X+8+k*4,base-27,1,1,'#8a3a1a');pr(X+8+k*4,base-26,1,1,'#a84a20')}
     pell(X+23,base-24,4,3,'#140a06');pell(X+23,base-24,3,2,'#3a3a40');pr(X+20,base-27,7,1,'#5a5a62');
 
@@ -14607,7 +14623,7 @@ function mzEmissive(t){const lit=(a,fn)=>{s.globalCompositeOperation='lighter';s
   {const [x,y]=TR(27,24.05),ph=(t%1.7)/1.7;if(ph<.4){const a=1-ph/.4;s.globalAlpha=a*.55;pellO(x,y-21,12+ph*40,12+ph*40,'#ffe0b0');s.globalAlpha=a*.3;pellO(x,y-21,10+ph*30,10+ph*30,'#ffffff');s.globalAlpha=1}}
   for(const p of MZPUD){const [x,y]=TR(p.x,p.y),hh=Math.round(p.ry*16*1.3);for(let r=-hh/2|0;r<hh/2;r++){const ox=Math.round(Math.sin(t*3+r*.9+p.x)*1),a=.32*(1-Math.abs(r)/(hh/2+1));s.globalAlpha=a;pr(x-4+ox,y+r,2,1,'#ffcf90');s.globalAlpha=a*.5;pr(x-5+ox,y+r,1,1,'#ffb070')}
     s.globalAlpha=.55+.35*Math.sin(t*1.3+p.x);pr(x+Math.round(Math.sin(t*.6+p.y)*p.rx*7)+5,y-1,1,1,'#c8d8ff');s.globalAlpha=1}
-  {const B=mzCanopy(),[x,y]=TR(32,19.2),X=x-B.ax,Y=y-30-B.ay,under=Math.abs(P.x-32*T)<3.9*T&&P.y<18.9*T&&P.y>14.8*T;for(const [px,py,ph] of B.tw){const a=Math.pow(Math.max(0,Math.sin(t*2.4+ph)),6)*(under?.4:.9);if(a<.05)continue;s.globalAlpha=a;pr(X+px+mzSway(py,B.ay,t),Y+py,1,1,'#fff2f6')}s.globalAlpha=1}
+  {const B=mzCanopy(),[x,y]=TR(32,19.2),X=x-B.ax,Y=y-30-B.ay,under=Math.abs(P.x-32*T)<3.9*T&&P.y<18.9*T&&P.y>14.8*T;for(const [px,py,ph] of B.tw){const a=Math.pow(Math.max(0,Math.sin(t*2.4+ph)),6)*.9*treeFade('mzcan',under,true);if(a<.05)continue;s.globalAlpha=a;pr(X+px+mzSway(py,B.ay,t),Y+py,1,1,'#fff2f6')}s.globalAlpha=1}
   for(const p of SPX.pet){const [x,y]=TR(p.x,p.y),f=Math.sin(t*5+p.ph);s.globalAlpha=p.land>0?Math.max(0,1-p.land/2.5)*.7:.82;pr(x,y,f>.3?2:1,f<-.3?2:1,p.c);if(Math.abs(f)<.3)pr(x+1,y,1,1,'#f0d0de')}s.globalAlpha=1;
   for(const f of SPX.fly){const x=f.x+Math.sin(t*f.sp+f.ph)*.6,y=f.y+Math.sin(t*f.sp*1.3+f.ph*2)*.3,[X,Y]=TR(x,y),a=Math.pow(Math.max(0,Math.sin(t*f.sp*2.6+f.ph)),3);if(a<.05)continue;lit(a*.35,()=>pcirc(X,Y,2,'#a8e060'));s.globalAlpha=a;pr(X,Y,1,1,'#f4ffb0');s.globalAlpha=1}
   {const c=MZST[3],[cX,cY]=TR(c.x,c.y),x=Math.round(cX+c.w*16-15),y=Math.round(cY-9);if((t%4.3)>.16){pr(x-2,y-4,1,1,'#ffe060');pr(x+1,y-4,1,1,'#ffe060')}}}
@@ -14649,6 +14665,14 @@ function mzPetal(spread){const c=['#c890a8','#d8a8bc','#b8809a','#e0b4c6'][Math.
 {const s0=stepSurf;stepSurf=function(){return SPECIAL==='monzen'&&P?'stone':s0()}}
 {const a0=autosave;autosave=function(){if(SPECIAL==='monzen')return;return a0()}}
 {const b0=blit;blit=function(){const r=b0.apply(this,arguments);try{if(SPECIAL==='monzen'&&typeof STG==='function'&&STG().end==='open'){const g=cx.createLinearGradient(0,0,0,cv.height);g.addColorStop(0,'rgba(255,186,120,.26)');g.addColorStop(.55,'rgba(255,170,120,.08)');g.addColorStop(1,'rgba(255,170,120,0)');cx.fillStyle=g;cx.fillRect(0,0,cv.width,cv.height)}}catch(e){}return r}}
+
+/* ---------- trees you walk behind fade smoothly to see-through, and never go below 60% ---------- */
+const TREEF=new Map();
+function treeFade(key,under,peek){let o=TREEF.get(key);const t=floorT;if(!o){o={a:1,t};TREEF.set(key,o)}if(peek)return o.a;const dt=Math.min(.1,Math.max(0,t-o.t));o.t=t;o.a+=((under?.6:1)-o.a)*Math.min(1,dt*4.5);return o.a}
+lobbyTop=function(t){for(const p of SPX.pines){const [x,y]=TR(p.x+.5,p.y+.8),under=Math.abs(P.x-(p.x+.5)*T)<56&&P.y<(p.y+1)*T&&P.y>(p.y-3.5)*T;pinePads(x,y,p.s,treeFade('pine'+p.x+','+p.y,under))}
+  const [ax]=TR(29,25),[bx]=TR(34.75,25),[,yb]=TR(0,26.6);toriiTop(ax+5,bx+4,yb-42,'#b8281c')};
+/* hub areas sit a touch closer to the character */
+{const pb=postBuild;postBuild=function(...a){const r=pb.apply(this,a);const z=SPECIAL==='lobby'||SPECIAL==='monzen'?2:SPECIAL?1:0;if(z!==ZOOMSP){ZOOMSP=z;resize()}return r}}
 
 /* ---------- the lobby torii: sealed with a paper charm until the story is finished, then the way through ---------- */
 function mzSeal(t){const [ax]=TR(29,25),[bx]=TR(34.75,25),[,yb]=TR(0,26.6);const x0=ax+9,x1=bx+1,y=yb-17,rp=[];for(let k=0;k<=20;k++){const u=k/20;rp.push([x0+(x1-x0)*u,y+Math.sin(u*Math.PI)*4])}
