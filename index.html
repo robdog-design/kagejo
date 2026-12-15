@@ -12956,7 +12956,7 @@ const mpTime=t=>{t=Math.max(0,Math.round(t||0));return Math.floor(t/60)+':'+Stri
 function mpRng(str){let h=1779033703^str.length;for(let i=0;i<str.length;i++){h=Math.imul(h^str.charCodeAt(i),3432918353);h=h<<13|h>>>19}let a=h>>>0;
   return ()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 {const b0=build;build=function(){if(!DAILY||SPECIAL)return b0.apply(this,arguments);const R=Math.random,rng=mpRng(DAILY.day+'|'+floor);if(!RESUMEFL||RESUMEFL.floor!==floor)RESUMEFL={floor,seed:(rng()*2147483647)|0,fresh:1};Math.random=rng;
-  try{return b0.apply(this,arguments)}finally{Math.random=R;try{DGT=0;if(!DAILY.started){DAILY.started=1;SAVE.mpDays=SAVE.mpDays||{};if(!SAVE.mpDays[DAILY.day]){SAVE.mpDays[DAILY.day]='started';DAILY.scored=1;persist()}}}catch(e){}}}}
+  try{return b0.apply(this,arguments)}finally{Math.random=R;try{DGT=0;if(!DAILY.started){DAILY.started=1;SAVE.mpDays=SAVE.mpDays||{};if(!SAVE.mpDays[DAILY.day]){SAVE.mpDays[DAILY.day]='started';persist()}DAILY.scored=1}}catch(e){}}}}
 
 /* ---------- ghosts: record where you are four times a second, replay a chosen run ---------- */
 {const up=update;update=function(dt){const r=up.apply(this,arguments);try{if(DAILY&&DAILY.started&&!SPECIAL&&state==='play'&&P){DGT+=dt;DREC=DREC||{v:1,c:CH(),f:{}};const k=String(floor),L=DREC.f[k]||(DREC.f[k]=[]);
@@ -13029,10 +13029,11 @@ async function mpGhost(id){const r=await (await fetch(`${MPURL}?select=name,team
   if(D.scored&&SAVE.acct){const fl=Math.max(1,floor),a={p_day:D.day,p_floor:fl,p_time:Math.max(Math.round(RS.t||0),(fl-1)*8),p_kills:kills|0,p_team:TEAM.slice(0,3),p_result:res,p_ghost:DREC||null};
     try{if(JSON.stringify(a.p_ghost||'').length>240000)a.p_ghost=null}catch(e){a.p_ghost=null}
     SAVE.mpDays[D.day]='done';persist();
-    rpc('post_daily_run',{...a,...mpAuth()}).then(()=>mpBoard(D.day)).then(B=>{const i=B.rows.findIndex(x=>x.player_id===SAVE.acct.id);toasts.push({t:`日課 Daily run posted${i>=0?' · #'+(i+1)+' today':''}`,life:3})})
+    /* every run is posted; the board keeps your best of the day (deepest floor, then fastest) */
+    let how='ok';rpc('post_daily_run',{...a,...mpAuth()}).then(v=>{how=v;return mpBoard(D.day)}).then(B=>{const i=B.rows.findIndex(x=>x.player_id===SAVE.acct.id),mine=B.rows[i],rk=i>=0?' · #'+(i+1)+' today':'';
+      toasts.push({t:how==='kept'&&mine?`日課 Your best today still stands: floor ${mine.floor} in ${mpTime(mine.time_s)}${rk}`:how==='best'?`日課 New best today${rk}`:`日課 Daily run posted${rk}`,life:3.5})})
       .catch(e=>{if(e.srv){toasts.push({t:'日課 The server turned this run down',life:3});return}SAVE.mpQ=(SAVE.mpQ||[]).concat([a]);persist();toasts.push({t:'日課 Offline: your daily run will post next time you are online',life:3})})}
-  else if(D.scored)toasts.push({t:'日課 Create an account to post daily runs',life:3});
-  else toasts.push({t:'日課 Practice run: only your first daily run each day is scored',life:3})}}catch(er){DERR.push(er)}DAILY=null;DREC=null;DGHOST=null;return r}}
+  else toasts.push({t:'日課 Create an account to post daily runs',life:3})}}catch(er){DERR.push(er)}DAILY=null;DREC=null;DGHOST=null;return r}}
 /* a daily run survives quitting and resuming */
 {const rs=runSnap;runSnap=function(){const o=rs.apply(this,arguments);if(DAILY)o.daily={...DAILY,rec:DREC,ghost:DGHOST};return o}}
 {const rr=resumeRun;resumeRun=function(){const R=SAVE.run,d=R&&R.daily;const r=rr.apply(this,arguments);try{if(d&&d.day===dayKey()){DAILY={day:d.day,started:d.started,scored:d.scored};DREC=d.rec||null;DGHOST=d.ghost||null}}catch(e){}return r}}
@@ -13051,16 +13052,16 @@ function dailyScreen(){if(!SAVE.acct)return accountScreen();state='menu';const d
     ${head('EVERYONE')}${B.rows.length?B.rows.slice(0,NR).map((x,i)=>row(x,i+1)).join(''):'<tr><td colspan="6" style="padding:4px 6px;opacity:.7;text-align:left">Nobody has posted today yet. Be the first.</td></tr>'}</tbody></table>`}
   else tbl=`<p class="dimp">${DSTATE.msg||'Loading today\'s board…'}</p>`;
   const req=frIncoming().length;
-  overlay(`<h3>日課 · Daily run</h3><p>${esc(nice)} · everyone climbs the same floors today. Your first daily run each day is scored; after that it's practice.</p>
+  overlay(`<h3>日課 · Daily run</h3><p>${esc(nice)} · everyone climbs the same floors today. Run it as often as you like: the board keeps your best (deepest floor, then fastest time).</p>
   <p style="margin:4px 0">Playing as <b style="color:#ffcf5a">${esc(SAVE.acct.username)}</b></p>
-  ${tbl}<p class="dimp">${st==='done'?'You have posted today\'s run.':st==='started'?'Today\'s scored run was started.':'You have not run today yet.'}${best?` · Your best ever: floor ${best.floor} in ${mpTime(best.t)}`:''}${DSTATE.sel?' · Racing a ghost':''}</p>
-  <div class="menu">${btn('dStart',st?'Practice daily run':'Start daily run','','b2')}${btn('friends',`Friends${req?` · <span class="bank">${req} request${req>1?'s':''}</span>`:''}`,'','b2')}${btn('dRefresh','Refresh board','','b2 keep')}${btn('title','Back','','b2')}</div>`);
+  ${tbl}<p class="dimp">${(()=>{const m=B&&B.rows.find(x=>x.player_id===me);return m?`Your best today: floor ${m.floor} in ${mpTime(m.time_s)}`:st?'You have run today; your result will show once it posts.':'You have not run today yet.'})()}${best?` · Your best ever: floor ${best.floor} in ${mpTime(best.t)}`:''}${DSTATE.sel?' · Racing a ghost':''}</p>
+  <div class="menu">${btn('dStart',st?'Run it again':'Start daily run','','b2')}${btn('friends',`Friends${req?` · <span class="bank">${req} request${req>1?'s':''}</span>`:''}`,'','b2')}${btn('dRefresh','Refresh board','','b2 keep')}${btn('title','Back','','b2')}</div>`);
   if(!B&&!DSTATE.loading){DSTATE.loading=1;mpFlush().catch(()=>{}).then(()=>mpBoard(day)).then(()=>{DSTATE.loading=0;DSTATE.msg='';if(state==='menu'&&ovBox.querySelector('[data-a=dStart]'))dailyScreen()}).catch(()=>{DSTATE.loading=0;DSTATE.msg='Could not reach the boards. You can still run today\'s floors; the result posts when you are back online.';if(state==='menu'&&ovBox.querySelector('[data-a=dStart]'))dailyScreen()})}}
 ACT.daily=()=>{DSTATE={sel:null,msg:''};DBOARD=null;dailyScreen()};
 ACT.dRefresh=()=>{DBOARD=null;dailyScreen()};
 ACT.dGhost=v=>{DSTATE.sel=DSTATE.sel===+v?null:+v;dailyScreen()};
 ACT.dStart=async()=>{if(!SAVE.acct)return accountScreen();DGHOST=null;if(DSTATE.sel){try{DGHOST=await mpGhost(DSTATE.sel)}catch(e){DGHOST=null}}
-  DAILY={day:dayKey(),started:0,scored:0,pending:1};DREC=null;ACT.go()};
+  DAILY={day:dayKey(),started:0,scored:1,pending:1};DREC=null;ACT.go()};
 /* the title screen: first time → choose a username; then a Daily button showing friend requests; queued runs post */
 {const ts=titleScreen;titleScreen=function(...a){const r=ts.apply(this,a);try{if(state==='title'&&!SAVE.acct&&!ACSKIP){accountScreen();return r}
   if(state==='title'&&ovBox){const m=ovBox.querySelector('.menu');if(m&&!m.querySelector('[data-a=daily]')){const st=(SAVE.mpDays||{})[dayKey()],req=frIncoming().length;const h=document.createElement('span');
