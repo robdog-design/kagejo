@@ -206,7 +206,7 @@ const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;r
 const sc=mk(2,2),lm=mk(2,2),l=lm.getContext('2d');let s=sc.getContext('2d');
 const T=32,MW=64,MH=48,TAU=Math.PI*2,A=.5;
 let W=1,H=1,DPR=1,PS=2,AW=2,AH=2;var ZOOMSP=0;
-function resize(){const r=frame.getBoundingClientRect();DPR=Math.min(2,devicePixelRatio||1);W=r.width;H=r.height;cv.width=Math.max(2,Math.round(W*DPR));cv.height=Math.max(2,Math.round(H*DPR));PS=Math.max(2,Math.round(cv.width/(W<600?290:400)));if(ZOOMSP)PS=Math.max(PS,Math.round(cv.width/(W<600?262:360)));if(ZOOMSP===2)PS*=1.08;AW=Math.ceil(cv.width/PS);AH=Math.ceil(cv.height/PS);sc.width=lm.width=AW;sc.height=lm.height=AH}
+function resize(){const r=frame.getBoundingClientRect();DPR=Math.min(2,devicePixelRatio||1);W=r.width;H=r.height;cv.width=Math.max(2,Math.round(W*DPR));cv.height=Math.max(2,Math.round(H*DPR));PS=Math.max(2,Math.round(cv.width/(W<600?290:400)));if(ZOOMSP)PS=Math.max(PS,Math.round(cv.width/(W<600?262:360)));if(ZOOMSP===2)PS*=1.08;if(ZOOMSP===3)PS=Math.max(1,Math.min(cv.width/560,cv.height/272));AW=Math.ceil(cv.width/PS);AH=Math.ceil(cv.height/PS);sc.width=lm.width=AW;sc.height=lm.height=AH}
 const ro=new ResizeObserver(resize);ro.observe(frame);resize();
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),eo=t=>1-Math.pow(1-t,3),pick=a=>a[Math.floor(Math.random()*a.length)];
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -12811,6 +12811,7 @@ function tDown(e){if(!TOUCHON||e.pointerType==='mouse')return;tFull();if(e.targe
   e.preventDefault();e.stopImmediatePropagation();try{audioInit()}catch(x){}try{cv.setPointerCapture(e.pointerId)}catch(x){}
   const p=tPt(e),L=tLay(),id=e.pointerId,ex=nearExec();
   if(tIn(p,L.pause)){pauseScreen();return}
+  if(typeof RJ!=='undefined'&&RJ&&SPECIAL==='rojo'&&typeof rjTap==='function'){rjTap(p);TP[id]={k:'none'};return}
   if(!SPECIAL||true){
     if(tIn(p,L.atk)){if(ex){execute(ex);TP[id]={k:'none'}}else if(CH()==='shizuka'&&!(P.ult>0)&&!P.draw){TP[id]=TBOW={k:'bow',id,sx:p.x,sy:p.y,x:p.x,y:p.y,t0:performance.now()/1000,a:null,held:0}}else{mouse.t=-9;atkDown();TP[id]={k:'atk'}}return}
     if(tIn(p,L.dash)){ibuf(dash);TP[id]={k:'none'};return}
@@ -12885,6 +12886,7 @@ function touchHUD(L,S){const z=DPR,k=L.k,c=CH();
 let TCOMBO=0;
 function touchDraw(){const z=DPR,L=tLay(),S=v=>v*z,c=CH(),ex=nearExec(),k=L.k;cx.save();cx.imageSmoothingEnabled=false;cx.setTransform(1,0,0,1,0,0);
   if(ex&&!TEXW){try{navigator.vibrate&&navigator.vibrate(18)}catch(e){}}TEXW=!!ex;
+  if(typeof RJ!=='undefined'&&RJ&&SPECIAL==='rojo'&&typeof rjTouchDraw==='function'){teamRects=[];try{rjTouchDraw(L,S)}catch(er){TOUCHERR.push(er)}cx.restore();return}
   touchHUD(L,S);
   const dim=TAIM?.35:1;
   /* joystick: where the thumb is, or a faint hint where it usually lands */
@@ -14319,7 +14321,7 @@ function mzKanji(ch,x,y,col,sh,rowOff){const g=MZK[ch];if(!g)return;x=Math.round
 /* ---------- the keepers' stations: 8 shops around the square, 2 open-air stands at its foot ---------- */
 const MZST=[
  {id:'mz_hunter',k:'stall',x:19,y:11,w:4,jp:'狩',who:'The Hunter',mode:'Hunts and the smith',desc:'Take a contract, track one great beast across a realm, carve its parts, and have the smith turn them into gear you keep.',nc:'#2e4a26',roof:'thatch',g:'pelts',sp:NPC_MZ_HUNTER},
- {id:'mz_garrison',k:'stall',x:24,y:11,w:4,jp:'守',who:'The Garrison',mode:'Rōjō · castle defence',desc:'Hold the gate for 15 waves. Between waves, spend mon on barricades, caltrops, archer posts and temple bells.',nc:'#1c2a5a',roof:'slate',up:1,g:'spears',sp:NPC_MZ_GARRISON},
+ {id:'mz_garrison',k:'stall',x:24,y:11,w:4,jp:'守',who:'The Garrison',mode:'Rōjō · castle defence',desc:'Tower defence: hold the seal for 15 waves with builds beside the road. Elements react, and merit buys permanent upgrades.',nc:'#1c2a5a',roof:'slate',up:1,g:'spears',sp:NPC_MZ_GARRISON},
  {id:'mz_slayer',k:'stall',x:36,y:11,w:4,jp:'討',who:'The Boss Slayer',mode:'Boss rush',desc:'Fight all eight bosses back to back with one team and no shop between fights. The best time goes on a board.',nc:'#5a1218',roof:'brown',up:1,beam:'#6a1610',g:'masks',sp:NPC_MZ_SLAYER},
  {id:'mz_spy',k:'stall',x:41,y:11,w:4,jp:'忍',who:'The Spymaster',mode:'Shadow Errands',desc:'Stealth missions for Lord Kagemori: get in, take the scroll, get out unseen. Each errand has up to three stars.',nc:'#1a1620',roof:'plank',dim:1,g:'scrolls',sp:NPC_MZ_SPY},
  {id:'mz_builder',k:'stall',x:18,y:16,w:4,jp:'築',who:'The Master Builder',mode:'Castle Maker',desc:'Build a floor of your own, clear it to prove it can be done, then share its code so friends can race through it.',nc:'#6a4420',roof:'plank',g:'timber',sp:NPC_MZ_BUILDER},
@@ -14519,10 +14521,10 @@ function mzPlank(X,Y,W,H,ov){const bl=[X-ov,Y+H],br=[X+W+ov,Y+H],tr=[X+W-7,Y],tl
 function mzRoof(S,X,Y,W,H,ov){if(S.roof==='thatch')mzThatch(X,Y,W,H,ov);else if(S.roof==='plank')mzPlank(X,Y,W,H,ov);else roofK(X,Y,W,H,ov,ROOFC[S.roof])}
 function mzUpper(S,X,Y,W,t){const uX=X+9,uW=W-18,uY=Y-30,bm=S.beam||'#24160c';
   pr(uX-1,uY-1,uW+2,30,'#140a06');plaster(uX,uY,uW,29,'#d8ccb0',S.x);pr(uX,uY,2,29,bm);pr(uX+uW-2,uY,2,29,bm);pr(uX,uY+18,uW,2,bm);pr(uX,uY,uW,2,bm);
-  const TRO=S.id==='mz_slayer'&&typeof rushTrophies==='function'?rushTrophies():[];
+  const TRO=S.id==='mz_slayer'&&typeof rushTrophies==='function'?rushTrophies():S.id==='mz_garrison'&&typeof rjTroCase==='function'?rjTroCase():[],TDRAW=S.id==='mz_garrison'&&typeof rjTroDraw==='function'?rjTroDraw:trophyDraw;
   if(TRO.some(Boolean)){/* the Boss Slayer's trophy case fills the upper window once you own a trophy: 4 × 2 slots, guardians in order */
     const c0=X+15,cy0=uY;pr(c0-2,cy0-1,40,20,'#140a06');pr(c0-1,cy0,38,18,bm);
-    for(let k=0;k<8;k++){const sx=c0+(k%4)*9,sy=cy0+(k>>2)*9;pr(sx,sy,9,9,'#140a06');pr(sx+1,sy+1,7,7,'#2a1a10');if(TRO[k])trophyDraw(TRO[k],sx+1,sy+1,1,pr);else pr(sx+4,sy+3,1,2,'#5a3a20')}
+    for(let k=0;k<8;k++){const sx=c0+(k%4)*9,sy=cy0+(k>>2)*9;pr(sx,sy,9,9,'#140a06');pr(sx+1,sy+1,7,7,'#2a1a10');if(TRO[k])TDRAW(TRO[k],sx+1,sy+1,1,pr);else pr(sx+4,sy+3,1,2,'#5a3a20')}
     pr(c0-1,cy0+18,38,1,'#e8c890')}
   else{const wx=Math.round(uX+uW/2-10),wy=uY+5;pr(wx-1,wy-1,22,11,bm);pr(wx,wy,20,9,'#e8c890');for(let k=1;k<7;k++)pr(wx+k*3-1,wy,1,9,'#5a3a20');pr(wx,wy+4,20,1,'#5a3a20')}
   roofK(uX-3,uY-12,uW+6,12,6,ROOFC[S.roof==='thatch'||S.roof==='plank'?'slate':S.roof]);
@@ -14684,7 +14686,7 @@ function mzEmissive(t){const lit=(a,fn)=>{s.globalCompositeOperation='lighter';s
   MZST.forEach((S,k)=>{if(S.k!=='stall')return;const [X,Y]=TR(S.x,S.y),W=S.w*16,cy=Y+34;
     if(!S.dim){lit(.22*flick(k+3,.18),()=>pr(X+5,Y+24,W-10,10,'#ff9a50'));lit(.16,()=>pr(X+3,cy-1,W-6,2,'#ffc080'))}
     else{lit(.12,()=>pr(X+W-16,Y+24,10,8,'#ff9a50'));mzFlame(X+W-11,Y+28,t,k)}
-    if(S.up&&!(S.id==='mz_slayer'&&typeof rushTrophies==='function'&&rushTrophies().some(Boolean))){const uX=X+9,uW=W-18,wx=Math.round(uX+uW/2-10),wy=Y-25,f=flick(k+7,.15);s.globalAlpha=Math.min(1,.85*f);pr(wx,wy,20,9,'#ffd890');for(let q=1;q<7;q++)pr(wx+q*3-1,wy,1,9,'#6a4020');pr(wx,wy+4,20,1,'#6a4020');s.globalAlpha=1}
+    if(S.up&&!(S.id==='mz_slayer'&&typeof rushTrophies==='function'&&rushTrophies().some(Boolean))&&!(S.id==='mz_garrison'&&typeof rjTroCase==='function'&&rjTroCase().some(Boolean))){const uX=X+9,uW=W-18,wx=Math.round(uX+uW/2-10),wy=Y-25,f=flick(k+7,.15);s.globalAlpha=Math.min(1,.85*f);pr(wx,wy,20,9,'#ffd890');for(let q=1;q<7;q++)pr(wx+q*3-1,wy,1,9,'#6a4020');pr(wx,wy+4,20,1,'#6a4020');s.globalAlpha=1}
     const [lx,ly]=mzLampAt(S),[LX,LY]=TR(lx,ly);mzLantern(LX,LY,S.dim?'#4a3a30':'#ffe2a8',t,S.x+k,false)});
   {const [gx]=TR(30,0),[,Y]=TR(0,9.55);mzLantern(gx+32,Y-5,'#ffe2a8',t,3,true)}
   {const [X,Y]=TR(22,21),base=Y+32;for(let k=0;k<11;k++){const f=Math.sin(t*9+k*2.3)*.5+.5;pr(X+8+k,base-24-(k%2),1,1,f>.55?'#ffcf40':f>.2?'#ff6a1a':'#8a2a10')}lit(.14*flick(31,.3),()=>pcirc(X+13,base-25,5,'#ff7a30'));mzLantern(X+28,Y-2,'#e8402a',t,11,false);
@@ -14747,7 +14749,7 @@ function treeFade(key,under,peek){let o=TREEF.get(key);const t=floorT;if(!o){o={
 lobbyTop=function(t){for(const p of SPX.pines){const [x,y]=TR(p.x+.5,p.y+.8),under=Math.abs(P.x-(p.x+.5)*T)<56&&P.y<(p.y+1)*T&&P.y>(p.y-3.5)*T;pinePads(x,y,p.s,treeFade('pine'+p.x+','+p.y,under))}
   const [ax]=TR(29,25),[bx]=TR(34.75,25),[,yb]=TR(0,26.6);toriiTop(ax+5,bx+4,yb-42,'#b8281c')};
 /* hub areas sit a touch closer to the character */
-{const pb=postBuild;postBuild=function(...a){const r=pb.apply(this,a);const z=SPECIAL==='lobby'||SPECIAL==='monzen'?2:SPECIAL?1:0;if(z!==ZOOMSP){ZOOMSP=z;resize()}return r}}
+{const pb=postBuild;postBuild=function(...a){const r=pb.apply(this,a);const z=SPECIAL==='rojo'?3:SPECIAL==='lobby'||SPECIAL==='monzen'?2:SPECIAL?1:0;if(z!==ZOOMSP){ZOOMSP=z;resize()}return r}}
 
 /* ---------- the lobby torii: sealed with a paper charm until the story is finished, then the way through ---------- */
 function mzSeal(t){const [ax]=TR(29,25),[bx]=TR(34.75,25),[,yb]=TR(0,26.6);const x0=ax+9,x1=bx+1,y=yb-17,rp=[];for(let k=0;k<=20;k++){const u=k/20;rp.push([x0+(x1-x0)*u,y+Math.sin(u*Math.PI)*4])}
@@ -15225,316 +15227,694 @@ setTimeout(()=>{ACT.exdPick=v=>exdPick(+v);ACT.exdDest=v=>{const [i,d]=String(v)
   ACT.exdCollect=v=>exdCollect(+v);ACT.exdBack=()=>exdScreen();ACT.exdJournal=()=>exdJournal(0);ACT.exdJPg=v=>exdJournal(+v);
   ACT.exdPT=from=>{const X=exdS();for(const s of X.slots)if(s){s.e=Date.now()-1;s.n=0}persist();playtestScreen(from)}},0);
 
-/* ================= 守 Rōjō: castle defence, run by the Garrison in the Gate Market =================
-   Hold the gate's seal for 15 waves. Yōkai march on the seal along the shortest way in; between waves you spend coin on
-   barricades, caltrops, archer posts and temple bells at stone plinths. Waves 5, 10 and 15 bring a boss, and beating one
-   earns a Garrison order: a relic paired with a boost for one kind of build. If your team falls you are carried back to
-   the gate and the seal takes the blow; the defence ends only when the seal breaks. Best hold per map goes on the board. */
+/* ================= Rōjō art: the builds, the seal and the trophies, drawn by hand as pixel grids ================= */
+const RJART={};   /* kind -> {pal:{ch:colour}, rows:[...], ax, ay}  (ax, ay = the point that stands on the tile's bottom centre) */
+const RJLVART={}; /* kind -> [null, overlay for level 2, overlay for level 3] in the same format, drawn on top */
+const RJTROG={};  /* trophy -> [rows (7x7), pal] */
+const RJSPRC={};
+function rjGrid(G){const H=G.rows.length,W=Math.max(...G.rows.map(r=>r.length)),c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+  G.rows.forEach((row,y)=>{for(let x=0;x<row.length;x++){const col=G.pal[row[x]];if(col){g.fillStyle=col;g.fillRect(x,y,1,1)}}});return c}
+function rjSprite(k,lv=0){const key=k+':'+lv;if(RJSPRC[key]!==undefined)return RJSPRC[key];const G=RJART[k];if(!G){return RJSPRC[key]=null}
+  const base=rjGrid(G),c=document.createElement('canvas');c.width=base.width;c.height=base.height;const g=c.getContext('2d');g.drawImage(base,0,0);
+  const O=RJLVART[k];if(O)for(let i=1;i<=lv;i++)if(O[i])g.drawImage(rjGrid({pal:{...G.pal,...O[i].pal},rows:O[i].rows}),O[i].dx||0,O[i].dy||0);
+  return RJSPRC[key]={c,ax:G.ax,ay:G.ay}}
+function rjTroDraw(k,x,y,px,draw){const G=RJTROG[k];if(!G)return;G[0].forEach((row,j)=>{for(let i=0;i<row.length;i++){const c=G[1][row[i]];if(c)draw(x+i*px,y+j*px,px,px,c)}})}
+const RJTROU={};function rjTroURL(k){if(RJTROU[k])return RJTROU[k];const c=document.createElement('canvas');c.width=c.height=7;const g=c.getContext('2d');rjTroDraw(k,0,0,1,(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h)});return RJTROU[k]=c.toDataURL()}
+/* ---- sprites (generated from the hand-made grids) ---- */
+RJART.arch={pal:{"G": "#e8c25a", "J": "#a6a2ae", "L": "#985e2e", "M": "#7e88a2", "N": "#3a3e50", "P": "#e4dac0", "Q": "#f6f0e0", "R": "#a8261e", "S": "#625e6a", "T": "#b0acb6", "W": "#6a3e1e", "d": "#2e2410", "g": "#b8862c", "h": "#d84a36", "j": "#6e6a76", "k": "#1c100a", "m": "#58607a", "n": "#22242e", "p": "#b4a888", "s": "#3e3a44", "w": "#3e2412", "z": "rgba(0,0,0,0.33)"},ax:9,ay:32,rows:[".......kGgk.......", "......kkNnkk......", ".....kMmmNNNk.....", "....kkNnnnnnkk....", "...kMmmNNmNNmNk...", ".kkkNnnnnnnnnnkkk.", "kMMmmNNmNNmNNmNNmk", "kMMMMMMMMMMMMMMMmk", "kwnnnnnnnnnnnnnnwk", "kwQPPdJjdddddPPpwk", "kwppppppppppppppwk", "Lwwwwwwwwwwwwwwwww", "khRQQQhRgdQhRQQQhk", "kRRPPPRRdgPRRPPPRk", "kRRpppRRpppRRpppRk", "LLLLLLLLLLLLLLLLLL", "wwwwwwwwwwwwwwwwww", ".kLWwk.w..w.kLWwk.", ".kLWwk.w..w.kLWwk.", ".kLWwk.w..w.kLWwk.", ".kLWwk.w..w.kLWwk.", ".kLWwk.w..w.kLWwk.", ".kLLLLLLLLLLLLLLk.", ".kWWWWWWWWWWWWWWk.", ".kLWwk.w..w.kLWwk.", ".kLWwk.w..w.kLWwk.", ".kLWwk.w..w.kLWwk.", ".kLWwk......kLWwk.", "kTTTTTk....kTTTTTk", "kSSSSsk....kSSSSsk", "ksssssk....ksssssk", "zzzzzzzzzzzzzzzzzz"]};
+RJART.fire={pal:{"F": "#f06a1e", "I": "#46424c", "J": "#a6a2ae", "Y": "#fff0a0", "f": "#b8300e", "i": "#26222a", "j": "#6e6a76", "k": "#1c100a", "y": "#ffb83a", "z": "rgba(0,0,0,0.33)"},ax:8,ay:26,rows:["......kFkk......", ".....kfkkfk.....", ".....kfkkfk.....", "....kfFfkFfk....", "...kfFyFfyFfk...", "..kfFyYyFyYFfk..", ".kfFyYYYyYYyFfk.", "kJjjjjjjjjjjjjjk", ".kijffjffjffjik.", ".kiIFFIFFIFFIik.", ".kiIFyIFyIyFIik.", ".kiIffIffIffIik.", ".kiIIIIIIIIIIik.", "....kjkIikik....", "....kjkIikik....", "....kjkIikik....", "...kjkkIikkik...", "...kjkkIikkik...", "...kjkkIikkik...", "..kjk.kIik.kik..", "..kjk.kIik.kik..", "..kjk.kIik.kik..", ".kIIkkIIIIk.kIIk", ".zzzzzzzzzzzzzz.", "................", "................"]};
+RJART.water={pal:{"A": "#2468a8", "B": "#80561a", "C": "#b8e8ff", "G": "#e8c25a", "I": "#46424c", "J": "#a6a2ae", "L": "#985e2e", "W": "#6a3e1e", "b": "#4e3010", "c": "#58b0e8", "g": "#b8862c", "k": "#1c100a", "l": "#c08a50", "w": "#3e2412", "z": "rgba(0,0,0,0.33)"},ax:10,ay:24,rows:[".................k..", "kk..............kck.", "Lwkk...kkkk......kCk", "wwLLkkkwgGwk......kc", "wwWWLLLLLwwkkk.....k", "wwkkWWWWWLLLLLkkkkkC", "kk..kkkkLWWWWWLLLLck", ".......kLWkkkkWGGBwA", ".......kLWk...kBBbwk", ".......kLWk...kGbwwk", "...kkkkkLWkkkkkgbkk.", "..kwwwwwLWwwwwkgbk..", "..kAccccAAAAAAkgbk..", "..kLlWwWWwWWwwkgbk..", "..kJJJIIIIIIIIkgbk..", "..kLlWwWWwWWwwGGk...", "..kLlWwWWwWWwwggk...", "..kLlWwWWwWWwwkk....", "..kJJJIIIIIIIIk.....", "..kLlWwWWwWWwwk.....", "..kLlWwWWwWWwwk.....", "...kwwwwwwwwwk......", "..zzzzzzzzzzzzzzz...", "...................."]};
+RJART.frost={pal:{"C": "#b8e8ff", "O": "#e0f0f8", "S": "#625e6a", "T": "#b0acb6", "c": "#58b0e8", "k": "#1c100a", "o": "#8eb4c8", "s": "#3e3a44", "t": "#88848e"},ax:11,ay:24,rows:[".........kTtk.........", "........kOSSkk........", "......kkoOOoOOkk......", ".....kOOOOOOOoOOk.....", "..kkkoOOttttttOoOk....", ".ktTSSSSSSSSSSSSSSkk..", "ktSSSSSSSSSSSSSSSSSSk.", "kssssssssssssssssssssk", "skkkkkkkkkkkkkkkkkkkks", "k.....kttttttttk.....k", "......ktSSScSSsk......", "......ktSSCccSsk......", "......ktSccCccsk......", "......ktSScccSsk......", "......ktSSScSSsk......", ".....kttttttttttk.....", ".....kssssssssssk.....", "......kSskSskkSsk.....", "......kSskSskkSsk.....", ".....kSskkSsk.kSsk....", ".....kSskkSsk.kSsk....", "....kSsk.kSsk..kSsk...", "..kkkSsk.kSsk..kSskk..", ".kOOOOk.koook..kOOOOk."]};
+RJART.volt={pal:{"G": "#e8c25a", "L": "#985e2e", "P": "#e4dac0", "Q": "#f6f0e0", "R": "#a8261e", "V": "#fff070", "W": "#6a3e1e", "k": "#1c100a", "l": "#c08a50", "p": "#b4a888", "r": "#6e1612", "v": "#d8a818", "w": "#3e2412", "z": "rgba(0,0,0,0.33)"},ax:11,ay:24,rows:["kllk.....kkkkkk...kLLk", ".kllk.kkkrrGrrrkkkLLk.", "..kllkGrppppprrrrLLk..", "...kllrppppppprRLLk...", "....kllppPPPpppLLRrk..", "...krQllPPPvPpLLrRGrk.", "...krppllPvVPLLprRRrk.", "..kGQpPPPPvPPPPprRRrk.", "..krppPPPvvvVPPpprRGrk", "..krppPPPPPvPPPpprRRrk", "..krppPPPPvVPPPppGRRrk", "..krppPPPPvPPPPpprRGrk", "..krppPPPvVPPPPpprRRrk", "..kGrpPPPvPPPPPprRRrk.", "...krppPvPPPPPpprRGrk.", "...krpppPPPPPppprRrrk.", "....krpppPPPpppGRRrk..", "....kWrppppppprRrGk...", ".....kWGppppprGrrk....", "....kLLLLrrGrrrLLk....", "....kWWWWWWWWWWWWk....", ".....kkWwkkkkwWkk.....", "...zzzzzzzzzzzzzzzz...", "......................"]};
+RJART.cannon={pal:{"6": "#8a5a10", "B": "#80561a", "G": "#e8c25a", "I": "#46424c", "J": "#a6a2ae", "L": "#985e2e", "W": "#6a3e1e", "b": "#4e3010", "d": "#2e2410", "g": "#b8862c", "i": "#26222a", "j": "#6e6a76", "k": "#1c100a", "l": "#c08a50", "w": "#3e2412", "z": "rgba(0,0,0,0.33)"},ax:11,ay:20,rows:["......................", "................k.....", ".............kkkbkk...", "..........kkkgbbGgbk..", ".......kkkbbb6GGggdk..", "...kkkkbgbGGG6ggBgdk..", ".kkbbbbG6Gggg6BBbgdk..", "kGBGGGGg6gBBB6bbkgBk..", "bBBggggB6Bbbbkkk.kk...", "kBBBBBBb6bLLk.........", ".kkbbbwwwWWWk.........", "...kklwLwwWWkkkkk.....", "..kLlLWWWLwLLLLLLkk...", "..kwwWwwwWwwWWWWJjIk..", "..kwLWwGwWLwwwwwIIIk..", "..kwwWwwwWwwkkkkIIikk.", "...kwLWWWLwk..kJjIJjIk", "....kwwLwwk...kIIIIIIk", ".....kwwwk....kIIiIIik", "..zzzzzzzzzzzzzzzzzzz."]};
+RJART.wind={pal:{"E": "#357a4e", "G": "#e8c25a", "L": "#985e2e", "P": "#e4dac0", "Q": "#f6f0e0", "S": "#625e6a", "T": "#b0acb6", "W": "#6a3e1e", "k": "#1c100a", "p": "#b4a888", "s": "#3e3a44", "w": "#3e2412", "x": "#5ab070", "z": "rgba(0,0,0,0.33)"},ax:11,ay:26,rows:["......................", "..........k.k.........", ".......kkkQkQkkk......", ".....kkQpQpppQpQkk....", "....kQQpPpPpPpppQQk...", "...kQppPPpPpPEPPppQk..", "..kQpPPpPxEpPpxpPPpQk.", "..kppPPpEpPEPpPEPPppk.", ".kQPPppPpEpEpPpEppPPQk", "kQpppPEppPEppPEpPPpppQ", "kQpPPppEppkWkpppppPPPQ", "kppPPPPpPWkWkWPpPPPPpp", "QpPpppppkkWWWkkpppppPp", "kkkkkkPPWWWGWWWPPkkkkk", "......kkkkLWwkkkk.....", ".........kLWwk........", ".........kLWwk........", ".........kLWwk........", ".........kLWwk........", ".........kLWwk........", ".........kLWwk........", "......kkkkLWwkkk......", ".....kTTTTTTTTTTk.....", ".....kSSSSSSSSSSk.....", ".....kssssssssssk.....", ".....zzzzzzzzzzzz....."]};
+RJART.banner={pal:{"G": "#e8c25a", "L": "#985e2e", "Q": "#f6f0e0", "R": "#a8261e", "S": "#625e6a", "T": "#b0acb6", "g": "#b8862c", "h": "#d84a36", "k": "#1c100a", "r": "#6e1612", "s": "#3e3a44", "w": "#3e2412", "z": "rgba(0,0,0,0.33)"},ax:6,ay:32,rows:[".kGgk.......", ".kLwkkkkkkk.", ".kLLLLLLLLLk", ".kwwwwwwwwwk", ".kLwhRRRRRrk", ".kLGhRRQRRrk", ".kLwhRhhhRrk", ".kLwhQhQhQrk", ".kLwhhhhhhrk", ".kLGhrrQrrrk", ".kLwhRRRRRrk", ".kLwhRRQRRrk", ".kLwhRRQRRrk", ".kLGhRQQRRrk", ".kLwhRRRQRrk", ".kLwhhhhhhrk", ".kLwhrrrrrrk", ".kLGhRRRRRrk", ".kLwhRQQRRrk", ".kLwhRRQRRrk", ".kLwhRRRQRrk", ".kLGhRRQRRrk", ".kLwhRRRRRrk", ".kLwhRRRRRrk", ".kLwkkkkkkk.", ".kLwk.......", ".kLwk.......", "kkLwkk......", "TTTTTTk.....", "SSSSSSk.....", "ssssssk.....", "zzzzzzzz...."]};
+RJART.bell={pal:{"B": "#80561a", "G": "#e8c25a", "L": "#985e2e", "M": "#7e88a2", "N": "#3a3e50", "P": "#e4dac0", "W": "#6a3e1e", "b": "#4e3010", "g": "#b8862c", "k": "#1c100a", "l": "#c08a50", "m": "#58607a", "n": "#22242e", "p": "#b4a888", "w": "#3e2412", "z": "rgba(0,0,0,0.33)"},ax:11,ay:28,rows:[".......kMmmNNNk.......", ".....kkkNnnnnnkkk.....", "....kMmmNNmNNmNNNk....", ".kkkkNnnnnnnnnnnnkkkk.", "kMMmmNNmNNmNNmNNmNNNmk", "kMMMMMMMMMMMMMMMMMMMmk", ".knnnnnnnnnnnnnnnnnnk.", ".kWWpWWWWWWWWWWWWWWWk.", ".kLwpkkkkkGgkkkkkkLwk.", ".kLwpk..kkggkk...kLwk.", ".kLwpk.kGBBBBBk..kLwk.", ".kLwpkkgBBBBBBBk.kLwk.", ".kLwpkggBBBBBBBbkkLwk.", ".kLPPPggGBGBGBGbkkLwk.", ".kLlllggBBBBBBBbkkLwk.", ".kLwkkggGBGBGBGbkkLwk.", ".kLwkkggBBBBBBBbkkLwk.", ".kLwkkbbbbbbbbbbkkLwk.", ".kLwkkggBBBBBBBbkkLwk.", ".kLwkkggBBBBBBBbkkLwk.", ".kLwkkbbbbbbbbbbkkLwk.", ".kLwkkggBBGgBBBbkkLwk.", ".kLwkkggBBBBBBBbkkLwk.", ".kLwkGgggggggggggkLwk.", ".kLwkbbbbbbbbbbbbkLwk.", ".kLLLLLLLLLLLLLLLLLLk.", ".kWWWWWWWWWWWWWWWWWWk.", ".zzzzzzzzzzzzzzzzzzzz."]};
+RJART.stall={pal:{"7": "#d89a20", "A": "#2468a8", "G": "#e8c25a", "L": "#985e2e", "P": "#e4dac0", "Q": "#f6f0e0", "R": "#a8261e", "W": "#6a3e1e", "a": "#163e6a", "d": "#2e2410", "g": "#b8862c", "h": "#d84a36", "k": "#1c100a", "l": "#c08a50", "p": "#b4a888", "r": "#6e1612", "w": "#3e2412", "z": "rgba(0,0,0,0.33)"},ax:11,ay:24,rows:[".........k7dGk........", "......kkkGd7GGkk......", ".....khhhRGGGRhRk.....", "...kkkrrrrrGrrrrkkk...", "..khhhRRhRRhRRhRRhRk..", ".kkrrrrrrrrrrrrrrrrkk.", "khhhRRhRRhRRhRRhRRhRRk", "hrrrrrrrrrrrrrrrrrrrrR", "hRRRRRRRRRRRRRRRRRRRRh", "kkkLwAaakAaakAaakLwkkk", "..kLwAQakAQakAQakLwk..", "..kLwAaakAaakAaakLwk..", "..kLwAaakAaakAaakLwk..", "..kLPPPPkkkkGgGgGgwk..", "..kLprppkkkkggggggwk..", ".kllllllllllllllllllk.", ".kLLLLLwLLLLLwLLLLLLk.", ".kWWWWWwWWWWWwWWWWWWk.", ".kWWWWWwWWWWWwWWWWWWk.", ".kwwwwwwwwwwwwwwwwwwk.", ".kwwkkkkkkkkkkkkkkwwk.", ".kwwk............kwwk.", "..kk..............kk..", ".zzzzzzzzzzzzzzzzzzzz."]};
+RJART.cal={pal:{"J": "#a6a2ae", "Q": "#f6f0e0", "i": "#26222a", "j": "#6e6a76", "k": "#1c100a"},ax:8,ay:16,rows:["...k............", "..kQk......k....", ".kkjkk....kQk...", "kJjijjk..kkjkk..", ".kikik..kJjijjk.", "kik.kik..kikik..", ".k...kk.kik.kik.", ".....kQk.k...k..", "....kkjkk....k..", "...kJjijjk..kQk.", "....kikik..kkjkk", "...kQk.kikkJjijj", "..kkjkk.k..kikik", ".kJjijjk..kik.ki", "..kikik....k...k", ".kik.kik........"]};
+RJART.oil={pal:{"1": "#6a3416", "2": "#a45a26", "3": "#cc8440", "4": "#eab070", "5": "#ffd890", "6": "#8a5a10", "d": "#2e2410", "k": "#1c100a", "p": "#b4a888"},ax:8,ay:16,rows:["................", "..........kkk...", ".........k111k..", "...kkk...k222k..", "..k111k.k33333k.", "..k222kk3533333k", ".k33333k4ppppp2k", "k35333334433322k", "k4ppppp24433322k", "k44333224433322k", "k44333224433322k", "k44333224433322k", "kd22222dd22222k.", "ddd6666ddddddddk", "kkdddddddd6ddkk.", "..kkkkkkkkkkk..."]};
+RJART.seal={pal:{"G": "#e8c25a", "P": "#e4dac0", "Q": "#f6f0e0", "R": "#a8261e", "d": "#2e2410", "h": "#d84a36", "k": "#1c100a", "p": "#b4a888", "r": "#6e1612", "w": "#3e2412", "z": "rgba(0,0,0,0.33)"},ax:15,ay:30,rows:["hkhhhhhhhhhhhhhhhhhhhhhhhhhhkR", "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRr", "krrrrrrrrrrrrrrrrrrrrrrrrrrrrk", ".kkkkkhRrkkkkkkkkkkkkhRrkkkkk.", "..kRRRhRrRRRRwwwwRRRRhRrRRRk..", "...kkkhRrkkkkwGGwkkkkhRrkkk...", ".....khRrk..kwGGwk..khRrk.....", "....kkhRrkkkkwwwwkkkkhRrkk....", "...khhhRrhhhhhhhhhhhhhRrhhk...", "...krrhRrrrrrrrrrrrrrhRrrrk...", "....kkhRrkkkkkkkkkkkkhRrkk....", ".....khRrpppppppppppphRrk.....", ".....khRrPPPPPPPPPPPPhRrk.....", ".....khRrkkQPQQQQQQkkhRrk.....", ".....khRrkkPPQQQQpPkkhRrk.....", ".....khRrk.kPQrrQpk.khRrk.....", ".....khRrk.kPQQrQpk.khRrk.....", ".....khRrk.kPQrQQpk.khRrk.....", ".....khRrk.kPQrQQpk.khRrk.....", ".....khRrk.kPQQrrpk.khRrk.....", ".....khRrk.kPQQQQpk.khRrk.....", ".....khRrk.kPQrQQpk.khRrk.....", ".....khRrk.kPQQrQpk.khRrk.....", ".....khRrk.kPQQQQpk.khRrk.....", ".....khRrk.kppppppk.khRrk.....", ".....khRrk..kkkkkk..khRrk.....", "....kwwwwwk........kwwwwwk....", "....kdddddk........kdddddk....", ".....kkkkk..........kkkkk.....", "...zzzzzzzzzzzzzzzzzzzzzzzz..."]};
+/* ---- trophies: 7×7, by hand ---- */
+RJTROG.gate=[['..ggg..','.gG.Gg.','.ggggg.','...g...','...gg..','...g...','...gg..'],{g:'#b8862c',G:'#fff0a0'}];
+RJTROG.bridge=[['...y...','..ygy..','..yyy..','.rrrrr.','..RrR..','..RrR..','.wwwww.'],{y:'#e8c25a',g:'#fff0a0',r:'#a8261e',R:'#d84a36',w:'#6a3e1e'}];
+RJTROG.keep=[['n.....n','nnnnnnn','nNkNkNn','nNNNNNn','nNkkkNn','.nNNNn.','..nnn..'],{n:'#22242e',N:'#58607a',k:'#e8c25a'}];
+RJTROG.flawless=[['ggggggg','gQQQQQg','gQQrQQg','gQrQrQg','gQQrQQg','gQQrQQg','ggggggg'],{g:'#b8862c',Q:'#f6f0e0',r:'#a8261e'}];
+RJTROG.alchemy=[['..jjj..','...C...','...c...','..cCc..','.cxxxc.','.xXxxx.','..xxx..'],{j:'#6e6a76',C:'#e0f4ff',c:'#8ab8d0',x:'#357a4e',X:'#7ae0a0'}];
+RJTROG.frugal=[['p......','.p.....','gGg....','gdg.gGg','gGg.gdg','..p.gGg','...pp..'],{p:'#b4a888',g:'#b8862c',G:'#e8c25a',d:'#2e2410'}];
+RJTROG.oni=[['w.....w','wRRRRRw','RyRRRyR','RRRRRRR','RkkkkkR','.RwRwR.','..RRR..'],{w:'#f6f0e0',R:'#c8302a',y:'#ffe060',k:'#1c100a'}];
+RJTROG.night=[['..kkk..','.RYYYR.','.YyYyY.','.RYYYR.','.YyYyY.','.RYYYR.','..kkk..'],{k:'#1c100a',R:'#c8302a',Y:'#ffd890',y:'#e8a040'}];
+
+/* ================= 守 Rōjō: tower defence, run by the Garrison in the Gate Market =================
+   Yōkai march down a fixed road to the seal. You never fight: between waves you place builds beside the road (or traps on it),
+   upgrade them and sell them, and the builds do the fighting. Each type has a cap, so you choose. Elements stick to yōkai and
+   a second element sets off a reaction (wet + frost freezes, fire + frost melts, water + thunder conducts...), so what you build
+   next to what matters most. Merit from each defence buys permanent upgrades in the War Council. */
 SPNAME.rojo='Rōjō';MSTY.rojo=MSTY.lobby;AMB.rojo=AMB.lobby;
-let RJ=null,RJLAST=null,RJSEL=0,RJTEAM=0,RJBM=0;
-const RJURL='https://xxybcuzclvjxkxnruuev.supabase.co/rest/v1/rojo_runs',RJWAVES=15,RJAGG=96;
-/* maps: # wall, . floor, S where yōkai come in, G the seal, B a stone plinth to build on, P where you start */
+const RJURL='https://xxybcuzclvjxkxnruuev.supabase.co/rest/v1/rojo_runs',RJN=15;
+let RJ=null,RJLAST=null,RJTEAM=0,RJSEL=null,RJHOV=null,RJORD=null;
+
+/* ---------- the three gates: each road is a list of waypoints (tiles); the last point of every road is the seal ---------- */
 const RJMAPS=[
-  {id:'gate',jp:'外門',n:'The Outer Gate',d:'An open courtyard. Yōkai pour in through four breaches and meet at the seal on the east wall.',boss:['general','otengu','kyubi'],rows:[
-    '########################################',
-    '###########......S......################',
-    '###########.............################',
-    '###########...B.....B...################',
-    '###########.............################',
-    '#####........................###########',
-    '#S..........B......B..........##########',
-    '#..............................B..######',
-    '#......####...........####........######',
-    '#......####...........####.P....G.######',
-    '#......####...........####........######',
-    '#..............................B..######',
-    '#S..........B......B..........##########',
-    '#####........................###########',
-    '###########.............################',
-    '###########...B.....B...################',
-    '###########.............################',
-    '###########......S......################',
-    '########################################']},
-  {id:'bridge',jp:'大橋',n:'The Great Bridge',d:'One long bridge. Everything comes from the west, so a wall of barricades across it can hold a whole wave.',boss:['umibozu','yukihime','gasha'],rows:[
-    '############################################',
-    '#####.....##########.....##########.....####',
-    '#####..B..##########..B..##########..B..####',
-    '#S..............B..............B..........##',
-    '#S..............B..............B...P...G..##',
-    '#S..............B..............B..........##',
-    '#####..B..##########..B..##########..B..####',
-    '#####.....##########.....##########.....####',
-    '############################################']},
-  {id:'keep',jp:'本丸',n:'The Inner Keep',d:'Three gates, one door. Every lane winds round the keep to the seal on its south side.',boss:['gozu','jorogumo','shinzo'],rows:[
-    '########################################',
-    '##################.S.###################',
-    '##################...###################',
-    '##########....................##########',
-    '##########...B............B...##########',
-    '##########....############....##########',
-    '##########....############....##########',
-    '##########.B..############..B.##########',
-    '##########....############....##########',
-    '#S............############............S#',
-    '#.............############.............#',
-    '##########....############....##########',
-    '##########.B..############..B.##########',
-    '##########.........G..........##########',
-    '##########...B.....P....B.....##########',
-    '##########....................##########',
-    '########################################']}];
+  {id:'bridge',jp:'大橋',n:'The Great Bridge',bio:1,d:'Two roads from two gates meet just before the bridge. Nothing can be built on the moat, so you either split your builds early or hold the bridge.',
+   boss:['umibozu','yukihime','otengu'],moat:[[17,1,4,14]],roads:[[[0,2],[13,2],[13,7],[24,7],[24,4],[31,4],[31,11],[26,11],[26,14]],[[0,13],[13,13],[13,7],[24,7],[24,4],[31,4],[31,11],[26,11],[26,14]]],gate:[26,15]},
+  {id:'gate',jp:'外門',n:'The Outer Gate',bio:2,d:'One long road that doubles back on itself. Plenty of room to build in the bends.',
+   boss:['gasha','general','kyubi'],roads:[[[0,5],[4,5],[4,2],[10,2],[10,11],[17,11],[17,2],[25,2],[25,12],[32,12]]],gate:[33,12]},
+  {id:'keep',jp:'本丸',n:'The Inner Keep',bio:0,d:'Two roads that never meet until the seal. Every yōkai you leave to one side is a yōkai at the door.',
+   boss:['gozu','jorogumo','shinzo'],hpk:.9,walls:[[12,5,8,5]],roads:[[[16,0],[16,2],[7,2],[7,12],[23,12],[23,3],[29,3],[29,8],[32,8]],[[0,14],[27,14],[27,8],[32,8]]],gate:[33,8]}];
+const RJW=34,RJH=16;
+const RJDIFF=[{n:'Normal',jp:'並',hp:1.08,spd:1,seal:20,mon:200,pay:1,merit:1,c:'#9fd88a'},{n:'Hard',jp:'難',hp:1.36,spd:1.06,seal:20,mon:220,pay:1.3,merit:1.5,c:'#ffb050'},{n:'Oni',jp:'鬼',hp:1.75,spd:1.12,seal:12,mon:240,pay:1.6,merit:2.2,c:'#ff5a4a'}];
+
+/* ---------- builds ---------- */
+const RJEL={phys:{n:'Physical',c:'#e8dcc8',k:'物'},fire:{n:'Fire',c:'#ff8a3a',k:'火'},water:{n:'Water',c:'#5ab4ff',k:'水'},frost:{n:'Frost',c:'#bfefff',k:'氷'},volt:{n:'Thunder',c:'#ffe45a',k:'雷'},wind:{n:'Wind',c:'#9af0c0',k:'風'},oil:{n:'Oil',c:'#b08a4a',k:'油'}};
 const RJB={
-  barr:{k:'柵',n:'Barricade',cost:40,d:'Blocks a tile. Yōkai must go round it, or stop and break it.',c:'#c89a5a'},
-  cal:{k:'菱',n:'Caltrops',cost:30,d:'Spikes that hurt and slow anything walking over them. Wear out after 30 hits.',c:'#a8b0c0'},
-  arch:{k:'弓',n:'Archer post',cost:70,d:'Shoots the nearest yōkai within 5 tiles.',c:'#e8c070'},
-  bell:{k:'鐘',n:'Temple bell',cost:55,d:'Slows every yōkai within 3 tiles.',c:'#d8a050'}};
-const RJBOOST={arch_rate:'Archer posts shoot 30% faster.',arch_dmg:'Archer posts hit 1 harder.',barr_hp:'Barricades have 60% more health, and all are repaired.',
-  cal_dmg:'Caltrops hit 1 harder and last twice as long.',bell_rad:'Temple bells reach a tile further.',seal:'The seal gains 30 health, and is fully restored.'};
-const rjTime=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
-function rjR(){const R=SAVE.rojo=SAVE.rojo||{};R.best=R.best||{};R.full=R.full||{};R.map=R.map|0;return R}
+  arch:{k:'弓',n:'Archer tower',role:'Damage',el:'phys',slot:'tower',cap:6,cost:[55,65,100],air:1,
+    lv:[{dmg:5,cd:.8,rng:3.2},{dmg:8,cd:.75,rng:3.5},{dmg:12,cd:.65,rng:3.8}],d:'Quick single arrows at ground or flying yōkai. Physical hits shatter frozen yōkai for 2.5× damage.'},
+  cannon:{k:'砲',n:'Ōzutsu cannon',role:'Damage',el:'phys',slot:'tower',cap:3,cost:[95,90,140],lock:1,
+    lv:[{dmg:14,cd:2.2,rng:3,aoe:1},{dmg:22,cd:2.1,rng:3.2,aoe:1},{dmg:34,cd:1.9,rng:3.5,aoe:1.15}],d:'Slow, heavy shells that burst on the ground. Cannot hit flying yōkai.'},
+  fire:{k:'篝',n:'Fire brazier',role:'Damage',el:'fire',slot:'tower',cap:4,cost:[65,70,110],air:1,
+    lv:[{dmg:6,cd:1.1,rng:3},{dmg:9,cd:1,rng:3.2},{dmg:13,cd:.9,rng:3.4}],d:'Throws fireballs that set yōkai burning.'},
+  water:{k:'水',n:'Water pump',role:'Debuff',el:'water',slot:'tower',cap:4,cost:[50,55,85],air:1,
+    lv:[{dmg:3,cd:.9,rng:2.6,n:2},{dmg:4,cd:.8,rng:2.8,n:2},{dmg:6,cd:.7,rng:3,n:3}],d:'A hand-pumped fire engine. Soaks yōkai so they are Wet, ready for a reaction.'},
+  frost:{k:'雪',n:'Snow lantern',role:'Debuff',el:'frost',slot:'tower',cap:3,cost:[60,65,100],air:1,
+    lv:[{dmg:3,cd:1.4,rng:1.9,slow:.35},{dmg:5,cd:1.3,rng:2.1,slow:.38},{dmg:7,cd:1.2,rng:2.4,slow:.42}],d:'A cold pulse around the lantern chills every yōkai nearby and slows them.'},
+  volt:{k:'雷',n:'Thunder drum',role:'Damage',el:'volt',slot:'tower',cap:3,cost:[85,85,130],air:1,lock:1,
+    lv:[{dmg:6,cd:1.5,rng:3,ch:3},{dmg:9,cd:1.4,rng:3.2,ch:3},{dmg:13,cd:1.3,rng:3.4,ch:4}],d:'Lightning that jumps from yōkai to yōkai.'},
+  wind:{k:'風',n:'Wind fan',role:'Control',el:'wind',slot:'tower',cap:2,cost:[80,80,120],lock:1,
+    lv:[{dmg:2,cd:2.8,rng:2.6,push:.7},{dmg:4,cd:2.5,rng:2.8,push:.9},{dmg:6,cd:2.2,rng:3,push:1.1}],d:'A gust that blows yōkai back down the road and spreads any element they carry to their neighbours (Swirl).'},
+  banner:{k:'旗',n:'War banner',role:'Buff',el:null,slot:'tower',cap:2,cost:[85,80,120],lock:1,
+    lv:[{rng:2,buff:.2,spd:.1},{rng:2.2,buff:.25,spd:.12},{rng:2.5,buff:.3,spd:.15}],d:'Builds within reach deal more damage and attack faster. Banners do not stack.'},
+  bell:{k:'鐘',n:'Temple bell',role:'Debuff',el:null,slot:'tower',cap:2,cost:[70,70,110],lock:1,
+    lv:[{rng:2.2,mark:.15},{rng:2.4,mark:.2},{rng:2.6,mark:.25}],d:'Yōkai within the bell\'s toll are Marked: they take more damage from everything, and walk 15% slower.'},
+  cal:{k:'菱',n:'Caltrops',role:'Trap',el:'phys',slot:'trap',cap:4,cost:[30,30,45],
+    lv:[{dmg:3,cd:.5,slow:.3},{dmg:5,cd:.5,slow:.3},{dmg:8,cd:.5,slow:.35}],d:'Iron spikes on the road. Hurt and slow anything walking over them. Flying yōkai pass over.'},
+  oil:{k:'油',n:'Oil jars',role:'Trap',el:'oil',slot:'trap',cap:3,cost:[40,40,60],lock:1,
+    lv:[{dur:8,slow:.2,bl:1},{dur:10,slow:.22,bl:1.25},{dur:12,slow:.25,bl:1.5}],d:'Spilled oil coats yōkai and slows them. Oil and fire make a Blaze.'},
+  stall:{k:'銭',n:'Merchant stall',role:'Economy',el:null,slot:'tower',cap:2,cost:[80,75,110],
+    lv:[{inc:22},{inc:38},{inc:58}],d:'Earns mon at the end of every wave you hold.'}};
+const RJORDER=['arch','fire','water','frost','volt','cannon','wind','banner','bell','stall','cal','oil'];
+const RJTGT=['First','Strong','Close'];
+
+/* ---------- reactions ---------- */
+const RJREACT={
+  freeze:{k:'凍',n:'Freeze',a:'water',b:'frost',c:'#bfefff',d:'Wet + Frost: frozen solid for 1.6s (bosses 0.6s).'},
+  melt:{k:'融',n:'Melt',a:'fire',b:'frost',c:'#ffb070',d:'Fire + Frost: that hit deals 2.5× damage.'},
+  steam:{k:'蒸',n:'Steam',a:'fire',b:'water',c:'#e8e8f0',d:'Fire + Wet: that hit deals 2× and a scalding cloud slows everything nearby.'},
+  conduct:{k:'感',n:'Conduct',a:'volt',b:'water',c:'#9fd8ff',d:'Thunder + Wet: a heavy jolt, and every Wet yōkai close by takes a shock too.'},
+  overload:{k:'爆',n:'Overload',a:'fire',b:'volt',c:'#ffd04a',d:'Fire + Thunder: an explosion that hurts everything around it.'},
+  brittle:{k:'脆',n:'Brittle',a:'frost',b:'volt',c:'#d8c8ff',d:'Frost + Thunder: takes 50% more physical damage for 6s.'},
+  blaze:{k:'炎',n:'Blaze',a:'fire',b:'oil',c:'#ff6a2a',d:'Fire + Oil: burns three times as hot and spreads to other oiled yōkai.'},
+  shatter:{k:'砕',n:'Shatter',a:'phys',b:'freeze',c:'#ffffff',d:'Physical hit on a frozen yōkai: 2.5× damage, and the ice breaks.'},
+  swirl:{k:'渦',n:'Swirl',a:'wind',b:'any',c:'#9af0c0',d:'Wind on a yōkai carrying fire, water, frost or thunder: spreads it to its neighbours.'}};
+
+/* ---------- yōkai on the road: health, speed (tiles/s), what it costs the seal if it gets through ---------- */
+const RJE={
+  onibi:{hp:13,spd:1.5,fly:1,imm:['fire'],b:4,l:1,n:'Onibi'},kasa:{hp:15,spd:1.2,light:1,b:4,l:1,n:'Kasa-obake'},kappa:{hp:22,spd:1,imm:['water'],b:5,l:1,n:'Kappa'},
+  okami:{hp:17,spd:2.1,b:4,l:1,n:'Okami'},tengu:{hp:12,spd:1.9,fly:1,imm:['wind'],b:5,l:1,n:'Karasu-tengu'},roku:{hp:28,spd:1.1,b:5,l:1,n:'Rokurokubi'},
+  kitsune:{hp:24,spd:1.35,blink:1,b:6,l:1,n:'Kitsune'},kodama:{hp:30,spd:.9,heal:1,weak:'fire',b:6,l:1,n:'Kodama'},oni:{hp:62,spd:.75,arm:.4,b:10,l:2,heavy:1,n:'Oni'},
+  kumo:{hp:30,spd:1.2,res:'frost',b:6,l:1,n:'Tsuchigumo'},yuki:{hp:36,spd:1,imm:['frost'],numb:1,b:8,l:2,n:'Yuki-onna'},wanyudo:{hp:42,spd:1.7,imm:['fire'],b:8,l:2,n:'Wanyūdō'},
+  nuri:{hp:130,spd:.55,arm:.3,b:15,l:3,heavy:1,nopush:1,n:'Nurikabe'}};
+const RJBOSS={general:{arm:.3},otengu:{imm:['wind'],fly:1},kyubi:{imm:['fire'],blink:1},umibozu:{imm:['water']},yukihime:{imm:['frost']},gasha:{imm:['volt']},gozu:{arm:.4},jorogumo:{res:'frost',spawn:'kumo'},shinzo:{heal:1}};
+const RJSWARM=['onibi','kasa','okami','tengu'],RJHEAVY=['oni','yuki','wanyudo'];
+const rjG=w=>1+.16*(w-1)+.016*(w-1)*(w-1);
+
+/* ---------- permanent upgrades, bought with merit in the War Council ---------- */
+const RJMR={arch:['+15% damage','+10% range','Every 4th arrow is a volley that hits 3 yōkai'],cannon:['+15% damage','+25% blast size','Shells spread burning pitch (Fire)'],
+  fire:['+15% damage','Burning lasts 50% longer','Yōkai that die burning set their neighbours alight'],water:['Wet lasts twice as long','+10% range','Each spray soaks one more yōkai'],
+  frost:['+15% damage and stronger slow','+15% reach','Frozen lasts 0.6s longer'],volt:['+15% damage','Jumps to 1 more yōkai','Conduct reaches twice as far'],
+  wind:['Blows 25% further','+15% range','Swirl deals 3× the gust\'s damage'],banner:['+5% more damage to nearby builds','+15% reach','Also gives +10% range'],
+  bell:['Marked yōkai take 5% more','+15% reach','Marked yōkai drop 2 more mon'],cal:['+25% damage','Slows 40%','You can place 2 more'],
+  oil:['Oil lasts 50% longer','Slows 30%','Blaze burns 50% hotter'],stall:['+6 mon a wave','Kills anywhere give 10% more mon','You can place 1 more']};
+const RJMC=[3,5,8],RJUNL=5;
+const RJGL={chest:{n:'War chest',d:'Start every defence with 40 more mon.',c:[4,6,9]},seal:{n:'Stout seal',d:'The seal has 4 more strength.',c:[5,8]},quarter:{n:'Quartermaster',d:'Every build and upgrade costs 5% less.',c:[6,10]},refund:{n:'Fair salvage',d:'Selling a build returns 80% instead of 60%.',c:[5]}};
+
+/* ---------- each character on your team lends one command to the defence ---------- */
+const RJCMD={kage:['arch dmg',.1,'Archer towers deal 10% more'],kaito:['water rng',.15,'Water pumps reach 15% further'],hotaru:['heal',1,'Each wave held mends the seal by 1'],
+  akane:['fire dmg',.15,'Fire braziers deal 15% more'],shizuka:['arch rng',.12,'Archer towers reach 12% further'],raiko:['volt dmg',.15,'Thunder drums deal 15% more'],
+  kotone:['banner pot',.25,'War banners are 25% stronger'],gotetsu:['bell rng',.2,'Temple bells reach 20% further'],tsumugi:['trap',.2,'Traps are 20% stronger'],
+  hayate:['wavebonus',.25,'Wave bonuses pay 25% more'],ofuyu:['react',.15,'Reactions deal 15% more'],kurogane:['cannon dmg',.15,'Cannons deal 15% more'],
+  mibu:['boss',.12,'Bosses take 12% more damage'],komachi:['wetdur',.5,'Wet lasts 50% longer'],danjuro:['bounty',.1,'Kills give 10% more mon'],
+  yuzuriha:['frost dmg',.15,'Snow lanterns deal 15% more, and Freeze lasts a little longer'],ishikiri:['cost',.05,'Builds cost 5% less'],hibiki:['chain',1,'Thunder drums jump once more'],
+  kuon:['elite',.15,'Elite yōkai take 15% more damage'],shuen:['mark',.05,'Temple bells mark 5% harder']};
+
+/* ---------- trophies (8, they fill the Garrison's upstairs window) and titles ---------- */
+const RJTRO={
+  gate:{n:'Gate-warden\'s key',d:'Hold the Outer Gate.',ok:R=>R.clr[1]>=0},bridge:{n:'Bridge-post token',d:'Hold the Great Bridge.',ok:R=>R.clr[0]>=0},
+  keep:{n:'Keep roof tile',d:'Hold the Inner Keep.',ok:R=>R.clr[2]>=0},flawless:{n:'Unbroken seal',d:'Hold any gate without the seal losing any strength.',ok:R=>R.flaw>0},
+  alchemy:{n:'Alchemist\'s flask',d:'Set off 80 reactions in one defence.',ok:R=>R.rmax>=80},frugal:{n:'String of coins',d:'Hold any gate with 8 builds or fewer.',ok:R=>R.frugal>0},
+  oni:{n:'Oni mask',d:'Hold any gate on Oni.',ok:R=>Math.max(...R.clr)>=2},night:{n:'Night lantern',d:'Reach wave 30 in an endless defence.',ok:R=>R.endw>=30}};
+const RJTROK=Object.keys(RJTRO);
+const RJTITLE={castellan:['Castellan','Hold all three gates',R=>R.clr.every(c=>c>=0)],unbreached:['Unbreached','Earn the Unbroken seal',R=>R.flaw>0],
+  alchemist:['Alchemist','Earn the Alchemist\'s flask',R=>R.rmax>=80],lord:['Lord of the Castle','Hold all three gates on Oni',R=>R.clr.every(c=>c>=2)]};
+Object.entries(RJTITLE).forEach(([id,[n,how,ok]])=>{RTITLES[id]=n;RTEARN[id]=[how+' (Rōjō)',()=>{try{return ok(rjR())}catch(e){return false}}]});
+
+/* ---------- the save ---------- */
+function rjR(){const R=SAVE.rojo2=SAVE.rojo2||{};R.best=R.best||{};R.clr=R.clr||[-1,-1,-1];R.first=R.first||{};R.merit=R.merit|0;R.up=R.up||{};R.gl=R.gl||{};R.unl=R.unl||{};
+  R.map=Math.min(2,R.map|0);R.diff=Math.min(2,R.diff|0);R.flaw=R.flaw|0;R.rmax=R.rmax|0;R.frugal=R.frugal|0;R.endw=R.endw|0;R.tut=R.tut||{};R.rtot=R.rtot|0;R.runs=R.runs|0;return R}
+const rjUp=(k,i)=>(rjR().up[k]|0)>i;const rjGl=k=>rjR().gl[k]|0;
+const rjLocked=k=>RJB[k].lock&&!rjR().unl[k];
+const rjDiffOpen=(m,d)=>d===0||rjR().clr[m]>=d-1;
+
+/* ---------- commands from the team in play ---------- */
+function rjCmd(key){let v=0;for(const id of (RJ?RJ.team:rawTeam())){const c=RJCMD[id];if(c&&c[0]===key)v+=c[1]}return v}
 
 /* ---------- the map ---------- */
+function rjBuildMap(M){const G=[];for(let y=0;y<RJH;y++)G.push(new Array(RJW).fill('.'));for(let x=0;x<RJW;x++){G[0][x]='#';G[RJH-1][x]='#'}for(let y=0;y<RJH;y++){G[y][0]='#';G[y][RJW-1]='#'}
+  for(const [x,y,w,h] of M.walls||[])for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)G[j][i]='#';
+  for(const [x,y,w,h] of M.moat||[])for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)G[j][i]='w';
+  const roads=M.roads.map(pts=>{const P_=[];for(let k=0;k<pts.length-1;k++){const [x0,y0]=pts[k],[x1,y1]=pts[k+1],dx=Math.sign(x1-x0),dy=Math.sign(y1-y0);let x=x0,y=y0;while(true){P_.push([x,y]);if(x===x1&&y===y1)break;x+=dx;y+=dy}}
+    const tiles=P_.filter((p,i)=>i===0||p[0]!==P_[i-1][0]||p[1]!==P_[i-1][1]);for(const [x,y] of tiles)G[y][x]=G[y][x]==='w'?'b':'=';return tiles});
+  const [gx,gy]=M.gate;G[gy][gx]='g';return {G,roads}}
 {const g0=genSpecial;genSpecial=function(kind){if(kind!=='rojo')return g0(kind);
-  const M=RJMAPS[RJ.map],H=M.rows.length,W=M.rows[0].length,ox=Math.floor((MW-W)/2),oy=Math.floor((MH-H)/2);RJ.ox=ox;RJ.oy=oy;
-  BIO=BIOMES[0];if(BIO.inv0!==undefined){BIO.inv=BIO.inv0;BIO.embV=BIO.embV0}MUS={tr:-2,tm:1,amb:''};vents=[];ventPrev={};
+  const M=RJMAPS[RJ.map],{G,roads}=rjBuildMap(M),ox=Math.floor((MW-RJW)/2),oy=Math.floor((MH-RJH)/2);RJ.ox=ox;RJ.oy=oy;RJ.G=G;
+  BIO=BIOMES[M.bio];if(BIO.inv0!==undefined){BIO.inv=BIO.inv0;BIO.embV=BIO.embV0}MUS={tr:-2,tm:1,amb:''};vents=[];ventPrev={};
   map=new Uint8Array(MW*MH).fill(19);deco=new Uint8Array(MW*MH);sty=new Uint8Array(MW*MH);seen=new Uint8Array(MW*MH).fill(1);rmap=new Int16Array(MW*MH).fill(-1);
   rooms=[];lanterns=[];props=[];cracks=[];stairs={x:-9999,y:-9999,need:0};corr=new Set();cpath=new Set();oddP=new Set();portals=[];ambushes=[];collapses=[];chasers=[];guides=[];pends=[];trapT=new Map();rotA=null;keyNeed=0;bonusSpawn=null;SUB=null;SUBLIM=MH;
   SPX={kind,acts:[],lamps:[],fish:[],fw:[],crowd:[],pines:[],t:0};
-  rooms.push({x:ox,y:oy,w:W,h:H,type:'start',st:0,i:0,cleared:true});
-  let st={x:(ox+W/2)*T,y:(oy+H/2)*T};RJ.spawns=[];RJ.spots=[];
-  M.rows.forEach((row,y)=>{for(let x=0;x<W;x++){const c=row[x],i=(oy+y)*MW+ox+x;rmap[i]=0;deco[i]=(x*7+y*13)%5;
-    if(c==='#'){map[i]=1;continue}map[i]=0;const X=ox+x,Y=oy+y;
-    if(c==='S')RJ.spawns.push({x:(X+.5)*T,y:(Y+.5)*T});else if(c==='G')RJ.seal={tx:X,ty:Y,x:(X+.5)*T,y:(Y+.5)*T,r:20,hp:100,max:100,flash:0};
-    else if(c==='B')RJ.spots.push({tx:X,ty:Y,b:null});else if(c==='P')st={x:(X+.5)*T,y:(Y+.5)*T}}});
-  SPX.view=[ox-1,oy-1.5,ox+W+1,oy+H+1];
-  RJ.spots.forEach((p,k)=>SPX.acts.push({id:'rjs'+k,x:p.tx+.5,y:p.ty,get label(){return rjSpotLabel(p)},fn:()=>rjSpotMenu(p)}));
-  SPX.acts.push({id:'rjseal',x:RJ.seal.tx+.5,y:RJ.seal.ty,get label(){return RJ&&RJ.phase==='build'?`封 The seal · start wave ${RJ.wave+1} now`:`封 The seal · ${Math.ceil(RJ?RJ.seal.hp:0)} / ${RJ?RJ.seal.max:0}`},fn:()=>rjSealAct()});
-  return st}}
-/* the way in: distance (×10) from every floor tile to the seal; a barricade's tile costs a lot more, so yōkai go round when they can */
-function rjFlow(){const N=MW*MH,D=new Int32Array(N).fill(-1),S=RJ.seal,q=[[0,S.ty*MW+S.tx]];D[S.ty*MW+S.tx]=0;const bar=new Set(RJ.spots.filter(p=>p.b&&p.b.k==='barr').map(p=>p.ty*MW+p.tx));
-  const free=i=>map[i]!==undefined&&!isS(map[i])&&map[i]!==8,pass=i=>bar.has(i)||free(i);
-  while(q.length){let bi=0;for(let k=1;k<q.length;k++)if(q[k][0]<q[bi][0])bi=k;const [d,i]=q.splice(bi,1)[0];if(d>D[i]&&D[i]>=0)continue;const x=i%MW,y=(i/MW)|0;
-    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=MW||ny>=MH)continue;const j=ny*MW+nx;if(!pass(j))continue;
-      if(dx&&dy&&(!free(y*MW+nx)||!free(ny*MW+x)||bar.has(j)))continue;const nd=d+(dx&&dy?14:10)+(bar.has(j)?400:0);if(D[j]<0||nd<D[j]){D[j]=nd;q.push([nd,j])}}}
-  RJ.ff=D}
+  rooms.push({x:ox,y:oy,w:RJW,h:RJH,type:'start',st:0,i:0,cleared:true});
+  const road=new Set();
+  for(let y=0;y<RJH;y++)for(let x=0;x<RJW;x++){const c=G[y][x],i=(oy+y)*MW+ox+x;rmap[i]=0;deco[i]=(x*7+y*13)%5;map[i]=c==='#'?1:c==='w'?8:0;if(c==='='||c==='b'||c==='g')road.add(y*RJW+x)}
+  /* the gate gap: the outer wall opens where each road comes in and where the seal stands */
+  RJ.road=road;RJ.routes=roads.map(t=>{const pts=t.map(([x,y])=>({x:(ox+x+.5)*T,y:(oy+y+.5)*T}));const seg=[0];for(let k=1;k<pts.length;k++)seg.push(seg[k-1]+Math.hypot(pts[k].x-pts[k-1].x,pts[k].y-pts[k-1].y));return {tiles:t,pts,seg,len:seg[seg.length-1]}});
+  const end=roads[0][roads[0].length-1];RJ.seal={tx:ox+end[0],ty:oy+end[1],x:(ox+end[0]+.5)*T,y:(oy+end[1]+.5)*T,flash:0};
+  /* where you may build: ground within two tiles of the road; traps go on the road, but not right at a gate or the seal */
+  RJ.slots=new Map();const near=(x,y,r)=>{for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++)if(road.has((y+j)*RJW+x+i))return true;return false};
+  const ends=roads.flatMap(t=>[t[0],t[t.length-1]]);
+  for(let y=1;y<RJH-1;y++)for(let x=1;x<RJW-1;x++){const c=G[y][x];
+    if(c==='.'&&near(x,y,2))RJ.slots.set(y*RJW+x,{tx:ox+x,ty:oy+y,x,y,k:'tower'});
+    else if(c==='='&&!ends.some(([ex,ey])=>Math.abs(ex-x)+Math.abs(ey-y)<3))RJ.slots.set(y*RJW+x,{tx:ox+x,ty:oy+y,x,y,k:'trap'})}
+  SPX.view=[ox,oy,ox+RJW,oy+RJH];
+  /* the commander stands by the seal: a ground tile next to it, off the road */
+  let st={x:RJ.seal.x-T,y:RJ.seal.y-T};for(const [dx,dy] of [[-1,-2],[0,-2],[-2,-1],[-1,2],[0,2],[-2,1],[-2,0]]){const x=end[0]+dx,y=end[1]+dy;if(G[y]&&G[y][x]==='.'){st={x:(ox+x+.5)*T,y:(oy+y+.5)*T};RJ.slots.delete(y*RJW+x);break}}
+  RJ.home=st;return st}}
+const rjTileAt=(wx,wy)=>{if(!RJ)return null;const x=Math.floor(wx/T)-RJ.ox,y=Math.floor(wy/T)-RJ.oy;if(x<0||y<0||x>=RJW||y>=RJH)return null;return {x,y,i:y*RJW+x}};
+const rjBuildAt=(x,y)=>RJ.builds.find(b=>b.x===x&&b.y===y);
 
-/* ---------- the Garrison ---------- */
-function rjTalk(){state='menu';LOBM=false;RJTEAM=0;const R=rjR(),sel=Math.min(2,R.map|0),M=RJMAPS[sel],b=R.best[sel],tm=rawTeam();
-  const tabs=RJMAPS.map((m,i)=>`<button class="b2${i===sel?' on':''}" data-a="rjMap" data-v="${i}">${m.jp} ${esc(m.n)}</button>`).join('');
-  const faces=tm.map(id=>`<img src="${portrait(id,1)}" alt="" style="width:20px;height:20px;image-rendering:pixelated;vertical-align:middle;margin-right:2px"><b style="color:${CHARS[id].sc}">${esc(CHARS[id].name)}</b>`).join(' · ');
-  overlay(`<h3>守 The Garrison · Rōjō</h3><p>"Thirty years I've held that gate. Hold the seal for fifteen waves. Build between them, fight in them, and don't let anything touch the seal."</p>
-    <div class="rtabs">${tabs}</div><p class="dimp">${esc(M.d)} Bosses on waves 5, 10 and 15.</p>
-    <p><b style="color:#ffd27a">${b?`Your best here: ${b.w} wave${b.w===1?'':'s'} held${b.w>=RJWAVES?' (the gate held)':''}, seal at ${b.s}`:'You have not held this gate yet.'}</b></p>
-    <p>Team: ${faces||'<i style="opacity:.75">nobody yet</i>'} <button class="b2" data-a="rjTeam" style="min-height:0;padding:3px 10px;font-size:12px;margin-left:6px;vertical-align:middle">Change team</button></p>
-    <div class="menu">${btn('rjGo','Hold the gate','','',!tm.length)}${btn('rjBoard','Board','monzen','b2')}${btn('mzBack','Back','','b2')}</div>`)}
-{const t0=mzTalk;mzTalk=function(S){if(S&&S.id==='mz_garrison'){rjTalk();return}return t0.apply(this,arguments)}}
+/* ---------- stats of a build, with merit, commands and banners folded in ---------- */
+function rjStats(b){const D=RJB[b.k],L=D.lv[b.lv],s={...L},k=b.k;
+  if(s.dmg!=null){let m=1;if(rjUp(k,0)&&k!=='water'&&k!=='oil'&&k!=='stall'&&k!=='bell'&&k!=='banner')m+=.15;if(k==='cal'&&rjUp(k,0))m+=.1;
+    m+=rjCmd(k+' dmg');if(k==='cal'||k==='oil')m+=rjCmd('trap');s.dmg*=m}
+  if(s.rng!=null){let m=1;if(rjUp(k,1)&&['arch','water','wind'].includes(k))m+=k==='wind'?.15:.1;if(rjUp(k,1)&&['frost','banner','bell'].includes(k))m+=.15;m+=rjCmd(k+' rng');s.rng*=m}
+  if(k==='frost'&&rjUp(k,0))s.slow+=.05;if(k==='cal'&&rjUp(k,1))s.slow=.4;if(k==='oil'){if(rjUp(k,0))s.dur*=1.5;if(rjUp(k,1))s.slow=Math.max(s.slow,.3);if(rjUp(k,2))s.bl*=1.5;s.dur*=1+rjCmd('trap')}
+  if(k==='cannon'&&rjUp(k,1))s.aoe*=1.25;if(k==='volt'){if(rjUp(k,1))s.ch++;s.ch+=rjCmd('chain')}if(k==='wind'&&rjUp(k,0))s.push*=1.25;
+  if(k==='banner'){s.buff+=(rjUp(k,0)?.05:0);s.buff*=1+rjCmd('banner pot');s.spd*=1+rjCmd('banner pot')}
+  if(k==='bell')s.mark+=(rjUp(k,0)?.05:0)+rjCmd('mark');if(k==='stall')s.inc+=rjUp(k,0)?6:0;
+  /* a banner nearby (the best one only) */
+  if(RJ&&s.dmg!=null&&D.slot==='tower'){let bb=null;for(const o of RJ.builds)if(o.k==='banner'&&o!==b){const S_=rjStats(o);if(Math.hypot(o.x-b.x,o.y-b.y)<=S_.rng+.01&&(!bb||S_.buff>bb.buff))bb=S_}
+    if(bb){s.dmg*=1+bb.buff;s.cd/=1+bb.spd;if(rjUp('banner',2))s.rng*=1.1;s.banner=1}}
+  if(b.numb>0&&s.cd)s.cd*=1.33;return s}
+const rjCost=(k,lv)=>Math.round(RJB[k].cost[lv]*(1-.05*rjGl('quarter')-rjCmd('cost')));
+const rjCap=k=>RJB[k].cap+(k==='cal'&&rjUp('cal',2)?2:0)+(k==='stall'&&rjUp('stall',2)?1:0);
+const rjCount=k=>RJ.builds.filter(b=>b.k===k).length;
+const rjSpent=b=>{let s=0;for(let i=0;i<=b.lv;i++)s+=rjCost(b.k,i);return s};
+const rjRefund=b=>Math.floor(rjSpent(b)*(rjGl('refund')?.8:.6));
+
+/* ---------- waves: fixed for each gate (the same every time, so you can learn them) ---------- */
+function rjRng(seed){let s=seed>>>0||1;return ()=>{s^=s<<13;s>>>=0;s^=s>>17;s^=s<<5;s>>>=0;return s/4294967296}}
+function rjPool(w){const p=['kasa','onibi'];if(w>=2)p.push('kappa');if(w>=3)p.push('okami');if(w>=4)p.push('roku','tengu');if(w>=6)p.push('kitsune','oni');if(w>=7)p.push('kodama','kumo');if(w>=8)p.push('yuki');if(w>=9)p.push('wanyudo');if(w>=11)p.push('nuri');return p}
+function rjWaveDef(m,w){const r=rjRng(m*7919+w*104729+13),pick_=a=>a[Math.floor(r()*a.length)],G=[];
+  const cnt=t=>Math.round(t==='nuri'?1+w*.14:RJHEAVY.includes(t)?2+w*.22:RJSWARM.includes(t)?5+w*.5:3+w*.4);
+  if(w%5===0){const L=RJMAPS[m].boss;G.push({boss:w<=RJN?L[w/5-1]:pick_(['general','otengu','kyubi','umibozu','yukihime','gasha','gozu','jorogumo','shinzo'])});const t=pick_(rjPool(w).filter(x=>x!=='nuri'));G.push({t,n:Math.round(cnt(t)*.7),gap:.7})}
+  else{const ng=w<2?1:w<4?2:w<8?3:4,pool=rjPool(w),used=new Set();for(let g=0;g<ng;g++){let t=pick_(pool);if(used.has(t)&&r()<.7)t=pick_(pool);used.add(t);G.push({t,n:Math.max(1,Math.round(cnt(t)*(ng>3?.8:1))),gap:RJSWARM.includes(t)?.45:RJHEAVY.includes(t)||t==='nuri'?1.3:.75})}
+    if(w===RJN-1)G.push({t:'nuri',n:2,gap:2})}
+  return G}
+function rjWaveText(m,w){const G=rjWaveDef(m,w),c={};for(const g of G)if(g.boss)c['boss:'+g.boss]=1;else c[g.t]=(c[g.t]||0)+g.n;
+  return Object.entries(c).map(([t,n])=>t.startsWith('boss:')?'★ '+(BOSSN[t.slice(5)]||'A great yōkai'):`${n} ${RJE[t].n}`).join(' · ')}
+
+/* ---------- starting ---------- */
+function rjStart(){const R=rjR(),m=R.map,d=rjDiffOpen(m,R.diff)?R.diff:0,D=RJDIFF[d];closeOv();LOBM=false;
+  dojoGo(()=>{const sealMax=D.seal+4*rjGl('seal');
+    RJ={map:m,diff:d,wave:0,phase:'build',speed:1,time:0,mon:D.mon+40*rjGl('chest'),sealV:sealMax,sealMax,builds:[],proj:[],fx:[],q:[],spawnT:0,
+      team:rawTeam().slice(0,3),stats:{react:{},kills:0,leaks:0,lost:0,maxBuilds:0,reacts:0},mon0:0,endless:false,dt0:typeof DTIER!=='undefined'?DTIER:0,tip:null,tips:{}};
+    SPECIAL='rojo';newGame();if(typeof DTIER!=='undefined')DTIER=0;SPECIAL='rojo';floor=1;build();enemies.length=0;spawnQ.length=0;boss=null;pickups.length=0;
+    P.x=RJ.home.x;P.y=RJ.home.y;P.face={x:-1,y:0};P.inv=1e9;hudS='';toasts.length=0;
+    banner={text:`守 ${RJMAPS[m].jp} ${RJMAPS[m].n} · ${D.n}`,t:2.4};rjCoach('build')})}
+function rjWave(){if(!RJ||RJ.phase!=='build')return;RJ.wave++;const w=RJ.wave;RJ.phase='wave';RJ.spawnT=.4;floor=Math.min(30,1+w);
+  const G=rjWaveDef(RJ.map,w);RJ.q=[];let t=0;
+  for(const g of G){if(g.boss){RJ.q.push({at:t,boss:g.boss});t+=2.5;continue}for(let k=0;k<g.n;k++){RJ.q.push({at:t,t:g.t,elite:w>=7&&(RJ.q.length%7===6)});t+=g.gap}t+=1.6}
+  RJ.wt=0;banner={text:w%5===0?`守 Wave ${w} · a boss comes`:`守 Wave ${w}`,t:1.8};sfx('gong');rjCoach('wave')}
+function rjSpawnOne(it){const routes=RJ.routes,ri=it.from?it.from.route:(RJ.ri=((RJ.ri|0)+1)%routes.length),R_=routes[ri],p0=R_.pts[0],w=RJ.wave,D=RJDIFF[RJ.diff];
+  let e;if(it.boss){e=spawnBoss(it.boss,0);if(!e)return;boss=e;const B=RJBOSS[it.boss]||{};e.rjd={...B,hp:0,spd:.55,b:60,l:8,n:BOSSN[it.boss]||'Boss'};e.maxhp=e.hp=Math.round(520*rjG(w)/rjG(5)*D.hp*(RJMAPS[RJ.map].hpk||1)*(w>RJN?1.15:1))}
+  else{e=spawnE(it.t,{x:p0.x,y:p0.y},0,false,true);if(!e)return;const S=RJE[it.t];e.rjd=S;e.maxhp=e.hp=Math.round(S.hp*rjG(w)*D.hp*(RJMAPS[RJ.map].hpk||1)*(it.elite?2.4:1));if(it.elite){e.rjElite=1}}
+  e.x=p0.x;e.y=p0.y;e.rj=1;e.aw=true;e.route=ri;e.pd=it.from?Math.max(0,it.from.pd-T*.3):0;e.lo=(Math.random()-.5)*10;e.rjs={};e.kx=e.ky=0;e.dropT=0;e.hide=false;e.z=0;
+  e.rspd=(e.rjd.spd||1)*D.spd*(1+Math.max(0,w-RJN)*.02)*T;ring(e.x,e.y,20,'255,120,90',.25)}
+
+/* ---------- where a yōkai is on its road ---------- */
+function rjPos(R_,pd,lo){const s=R_.seg;let k=1;while(k<s.length-1&&s[k]<pd)k++;const a=R_.pts[k-1],b=R_.pts[k],L=s[k]-s[k-1]||1,f=Math.max(0,Math.min(1,(pd-s[k-1])/L)),dx=(b.x-a.x)/L,dy=(b.y-a.y)/L;
+  return {x:a.x+(b.x-a.x)*f-dy*lo,y:a.y+(b.y-a.y)*f+dx*lo,dx,dy}}
+const rjLeft=e=>RJ.routes[e.route].len-e.pd;
+
+/* ---------- statuses and reactions ---------- */
+const rjHas=(e,k)=>e.rjs&&e.rjs[k]>0;
+function rjImm(e,el){const d=e.rjd||{};return !!(d.imm&&d.imm.includes(el))}
+function rjReact(e,k,b){const R=RJREACT[k];RJ.stats.react[k]=(RJ.stats.react[k]||0)+1;RJ.stats.reacts++;nums.push({x:e.x,y:e.y-44,v:R.k+' '+R.n,life:1,c:R.c,big:true});if(b)b.rx=(b.rx||0)+1;
+  if(!RJ.tips.react)rjCoach('react')}
+/* put an element on a yōkai; returns the damage multiplier for the hit that carried it */
+function rjApplyEl(e,el,b,base,noSwirl){const s=e.rjs,RM=1+rjCmd('react');if(!el||el==='phys'||e.hp<=0)return 1;if(rjImm(e,el))return 1;
+  const wetDur=4*(rjUp('water',0)?2:1)*(1+rjCmd('wetdur'));
+  if(el==='wind'){if(noSwirl)return 1;const els=['fire','wet','frost','volt'].filter(x=>s[x]>0);if(els.length){rjReact(e,'swirl',b);const dmg=(b?rjStats(b).dmg:2)*(rjUp('wind',2)?3:1)*RM;
+      for(const o of enemies)if(o!==e&&o.rj&&o.hp>0&&Math.hypot(o.x-e.x,o.y-e.y)<1.6*T){for(const x of els){rjApplyEl(o,x==='wet'?'water':x,null,base,true)}rjHit(o,dmg,null,b,{noEl:1})}}return 1}
+  if(el==='water'){if(s.frost>0){s.frost=0;rjFreeze(e,b);return 1}if(s.fire>0){s.fire=0;rjSteam(e,b);return 2*RM}if(s.volt>0){s.volt=0;rjConduct(e,b,base);return 1}s.wet=wetDur;return 1}
+  if(el==='frost'){if(s.wet>0){s.wet=0;rjFreeze(e,b);return 1}if(s.fire>0){s.fire=0;rjReact(e,'melt',b);return 2.5*RM}if(s.volt>0){s.volt=0;s.brit=6;rjReact(e,'brittle',b);return 1}s.frost=3;return 1}
+  if(el==='fire'){const fs=b?rjStats(b):{dmg:base||3},burn=fs.dmg*.45*(b&&b.k==='cannon'?.6:1);
+    if(s.frost>0){s.frost=0;rjReact(e,'melt',b);return 2.5*RM}if(s.wet>0){s.wet=0;rjSteam(e,b);return 2*RM}if(s.volt>0){s.volt=0;rjOverload(e,b,fs.dmg*RM);return 1}
+    if(s.oil>0){s.oil=0;rjBlaze(e,b,burn);return 1}s.fire=3*(rjUp('fire',1)?1.5:1);s.bdps=Math.max(s.bdps&&s.fire>0?s.bdps:0,burn);return 1}
+  if(el==='volt'){if(s.wet>0){s.wet=0;rjConduct(e,b,base);return 1}if(s.fire>0){s.fire=0;rjOverload(e,b,(base||4)*RM);return 1}if(s.frost>0){s.frost=0;s.brit=6;rjReact(e,'brittle',b);return 1}s.volt=3;return 1}
+  if(el==='oil'){if(s.fire>0){s.fire=0;rjBlaze(e,b,Math.max(2,s.bdps||2));return 1}s.oil=Math.max(s.oil||0,b?rjStats(b).dur:8);return 1}
+  return 1}
+function rjFreeze(e,b){const s=e.rjs;if(s.fzI>0)return;const bo=e.type==='boss';s.frz=bo?.6:e.rjd&&e.rjd.heavy?1.1:1.6;if(rjUp('frost',2))s.frz+=bo?.2:.6;s.frz+=rjCmd('frost dmg')?.2:0;if(bo)s.fzI=4;rjReact(e,'freeze',b);sfx('ice')}
+function rjSteam(e,b){rjReact(e,'steam',b);RJ.fx.push({k:'steam',x:e.x,y:e.y,t:0,life:1.2});for(const o of enemies)if(o.rj&&o.hp>0&&Math.hypot(o.x-e.x,o.y-e.y)<1.2*T)o.rjs.steam=2}
+function rjConduct(e,b,base){rjReact(e,'conduct',b);const d=(b?rjStats(b).dmg:base||4)*(1+rjCmd('react')),R_=(rjUp('volt',2)?3.6:1.8)*T;
+  rjHit(e,d*1.5,null,b,{noEl:1});for(const o of enemies)if(o!==e&&o.rj&&o.hp>0&&o.rjs.wet>0&&Math.hypot(o.x-e.x,o.y-e.y)<R_){o.rjs.wet=0;RJ.fx.push({k:'bolt',x1:e.x,y1:e.y-10,x2:o.x,y2:o.y-10,t:0,life:.18});rjHit(o,d,null,b,{noEl:1})}}
+function rjOverload(e,b,d){rjReact(e,'overload',b);RJ.fx.push({k:'boom',x:e.x,y:e.y,t:0,life:.45,r:1.3*T});sfx('boom');for(const o of enemies)if(o.rj&&o.hp>0&&Math.hypot(o.x-e.x,o.y-e.y)<1.3*T)rjHit(o,d*2.5,null,b,{noEl:1})}
+function rjBlaze(e,b,burn){rjReact(e,'blaze',b);const s=e.rjs,m=RJ.builds.some(o=>o.k==='oil')?Math.max(...RJ.builds.filter(o=>o.k==='oil').map(o=>rjStats(o).bl)):1;s.fire=5;s.bdps=burn*3*m;
+  for(const o of enemies)if(o!==e&&o.rj&&o.hp>0&&o.rjs.oil>0&&Math.hypot(o.x-e.x,o.y-e.y)<1.2*T){o.rjs.oil=0;o.rjs.fire=5;o.rjs.bdps=burn*3*m;RJ.fx.push({k:'flare',x:o.x,y:o.y,t:0,life:.5})}}
+/* every point of damage a build does goes through here */
+function rjHit(e,dmg,el,b,o={}){if(!e||e.hp<=0||!e.rj)return 0;let m=1;const s=e.rjs,d=e.rjd||{};
+  if(el&&el!=='phys'&&rjImm(e,el)){if(Math.random()<.25)nums.push({x:e.x,y:e.y-34,v:'immune',life:.6,c:'#a89880'});return 0}
+  if(el==='phys'||o.phys){m*=1-(d.arm||0);if(s.brit>0)m*=1.5;if(s.frz>0){s.frz=0;s.fzI=Math.max(s.fzI||0,e.type==='boss'?4:.6);rjReact(e,'shatter',b);m*=2.5}}
+  if(d.weak&&el===d.weak)m*=1.5;if(d.res&&el===d.res)m*=.6;
+  m*=1+rjMark(e);if(e.type==='boss')m*=1+rjCmd('boss');if(e.rjElite)m*=1+rjCmd('elite');
+  if(el&&!o.noEl)m*=rjApplyEl(e,el,b,dmg);
+  const n=Math.max(dmg>0?1:0,Math.round(dmg*m));if(n<=0||e.hp<=0)return 0;const nl=nums.length;
+  hurtE(e,n,null,null,el?RJEL[el].c:'#fff','x');if(o.dot&&nums.length>nl)nums.length=nl;
+  e.rjBy=b||e.rjBy;if(b){b.dmgDone=(b.dmgDone||0)+n}return n}
+function rjMark(e){let m=0;for(const b of RJ.builds)if(b.k==='bell'){const S=rjStats(b);if(Math.hypot((b.tx+.5)*T-e.x,(b.ty+.5)*T-e.y)<=S.rng*T)m=Math.max(m,S.mark)}return m}
+
+/* ---------- the defence, one tick ---------- */
+function rjTick(dt){const w=RJ.wave;RJ.time+=dt;RJ.seal.flash-=dt;
+  if(RJ.phase==='wave'){RJ.wt+=dt;while(RJ.q.length&&RJ.q[0].at<=RJ.wt)rjSpawnOne(RJ.q.shift());
+    if(!RJ.q.length&&!enemies.some(e=>e.hp>0&&e.rj)&&!spawnQ.length)rjWaveClear()}
+  /* yōkai: statuses, then walk the road */
+  for(const e of enemies){if(!e.rj||e.hp<=0)continue;const s=e.rjs,d=e.rjd||{};
+    for(const k of ['wet','frost','volt','oil','fire','brit','steam','frz','fzI'])if(s[k]>0)s[k]-=dt;
+    if(s.fire>0&&s.bdps>0){s.bacc=(s.bacc||0)+s.bdps*dt;if(s.bacc>=1){const n=Math.floor(s.bacc);s.bacc-=n;rjHit(e,n,null,e.rjBy,{noEl:1,dot:1})}}
+    if(e.hp<=0)continue;
+    if(d.heal){e.hT=(e.hT||0)-dt;if(e.hT<=0){e.hT=1;for(const o of enemies)if(o.rj&&o.hp>0&&o.hp<o.maxhp&&Math.hypot(o.x-e.x,o.y-e.y)<1.5*T){const h=Math.ceil(o.maxhp*.035);o.hp=Math.min(o.maxhp,o.hp+h);nums.push({x:o.x,y:o.y-30,v:'+'+h,life:.6,c:'#8af08a'})}}}
+    if(d.blink){e.bT=(e.bT==null?3+Math.random()*2:e.bT)-dt;if(e.bT<=0&&!(s.frz>0)){e.bT=5;RJ.fx.push({k:'puff',x:e.x,y:e.y,t:0,life:.4});e.pd=Math.min(RJ.routes[e.route].len-T*.5,e.pd+1.5*T)}}
+    if(d.spawn){e.sT=(e.sT==null?6:e.sT)-dt;if(e.sT<=0&&!(s.frz>0)){e.sT=7;for(let k=0;k<2;k++)rjSpawnOne({t:d.spawn,from:e})}}
+    let sp=e.rspd;if(s.frz>0)sp=0;else{let f=1;if(s.frost>0)f*=1-(d.res==='frost'?.5:1)*rjFrostSlow();if(s.oil>0)f*=1-rjOilSlow();if(s.steam>0)f*=.75;if(rjMark(e)>0)f*=.85;
+      const tt=rjTileAt(e.x,e.y);if(tt&&!d.fly){const b=rjBuildAt(tt.x,tt.y);if(b&&b.k==='cal')f*=1-rjStats(b).slow}sp*=Math.max(.3,f)}
+    e.pd+=sp*dt;const R_=RJ.routes[e.route];
+    if(e.pd>=R_.len){rjLeak(e);continue}
+    const p=rjPos(R_,e.pd,e.lo);e.x=p.x;e.y=p.y;e.kx=e.ky=0;if(Math.abs(p.dx)>.1)e.fs=p.dx>0?1:-1;e.mvx=p.dx*sp;e.mvy=p.dy*sp;
+    if(e.type==='kasa'){e.hopT=(e.hopT||0)+dt*(sp/T)*1.4;e.z=Math.abs(Math.sin(e.hopT*Math.PI))*10}}
+  rjBuildsTick(dt);rjProjTick(dt);for(const f of RJ.fx)f.t+=dt;RJ.fx=RJ.fx.filter(f=>f.t<f.life);rjCoachTick(dt)}
+const rjFrostSlow=()=>{let s=0;for(const b of RJ.builds)if(b.k==='frost')s=Math.max(s,rjStats(b).slow);return s||.35};
+const rjOilSlow=()=>{let s=0;for(const b of RJ.builds)if(b.k==='oil')s=Math.max(s,rjStats(b).slow);return s||.2};
+function rjLeak(e){const d=e.rjd||{},L=(d.l||1)+(e.rjElite?1:0);RJ.seal.flash=.4;RJ.stats.leaks++;RJ.stats.lost+=L;
+  nums.push({x:RJ.seal.x,y:RJ.seal.y-46,v:'-'+L,life:1,c:'#ff6050',big:true});shake=Math.max(shake,6);sfx('hit');
+  RJ.sealV=Math.max(0,RJ.sealV-L);
+  const i=enemies.indexOf(e);if(i>=0)enemies.splice(i,1);if(e===boss)boss=null;e.hp=0;
+  if(RJ.sealV<=0)rjEnd(false)}
+const rjSealNow=()=>RJ.sealV;
+function rjWaveClear(){const w=RJ.wave,D=RJDIFF[RJ.diff];let bonus=Math.round((20+2*w)*(1+rjCmd('wavebonus')));let inc=0;
+  for(const b of RJ.builds)if(b.k==='stall'){const n=rjStats(b).inc;inc+=n;RJ.fx.push({k:'coin',x:(b.tx+.5)*T,y:(b.ty+.5)*T-20,t:0,life:1.2,v:'+'+n})}
+  RJ.mon+=bonus+inc;if(rjCmd('heal'))RJ.sealV=Math.min(RJ.sealMax,RJ.sealV+rjCmd('heal'));
+  RJ.cleared=w;RJ.phase='build';hudS='';sfx('relic');
+  if(w===RJN&&!RJ.endless){rjEnd(true);return}
+  banner={text:`守 Wave ${w} held · +${bonus+inc} mon`,t:2};rjCoach('cleared')}
+
+/* ---------- builds at work ---------- */
+function rjTargets(b,S,air){const cx_=(b.tx+.5)*T,cy_=(b.ty+.5)*T,R_=S.rng*T,L=[];for(const e of enemies){if(!e.rj||e.hp<=0)continue;if(!air&&e.rjd&&e.rjd.fly)continue;if(Math.hypot(e.x-cx_,e.y-cy_)<=R_)L.push(e)}
+  const m=b.tgt|0;L.sort(m===1?(a,c)=>c.hp-a.hp:m===2?(a,c)=>Math.hypot(a.x-cx_,a.y-cy_)-Math.hypot(c.x-cx_,c.y-cy_):(a,c)=>rjLeft(a)-rjLeft(c));return L}
+function rjBuildsTick(dt){for(const b of RJ.builds){const D=RJB[b.k];b.t=(b.t||0)+dt;b.fire=Math.max(0,(b.fire||0)-dt);
+    b.numb=0;for(const e of enemies)if(e.rj&&e.hp>0&&e.rjd&&e.rjd.numb&&Math.hypot(e.x-(b.tx+.5)*T,e.y-(b.ty+.5)*T)<1.5*T){b.numb=1;break}
+    if(D.slot==='trap'){rjTrap(b,dt);continue}if(b.k==='banner'||b.k==='bell'||b.k==='stall')continue;
+    b.cd=(b.cd||0)-dt;if(b.cd>0||RJ.phase!=='wave')continue;const S=rjStats(b),cx_=(b.tx+.5)*T,cy_=(b.ty+.5)*T-12;
+    const L=rjTargets(b,S,D.air);if(!L.length){b.cd=.1;continue}const e=L[0];b.cd=S.cd;b.fire=.18;b.aim=Math.atan2(e.y-cy_,e.x-cx_);
+    if(b.k==='arch'){b.shots=(b.shots||0)+1;const vol=rjUp('arch',2)&&b.shots%4===0?L.slice(0,3):[e];for(const o of vol)RJ.proj.push({k:'arrow',x:cx_,y:cy_-8,tgt:o,spd:13*T,dmg:S.dmg,el:'phys',b});sfx('swing')}
+    else if(b.k==='cannon'){RJ.proj.push({k:'ball',x:cx_,y:cy_,x0:cx_,y0:cy_,tx:e.x,ty:e.y,spd:6*T,dmg:S.dmg,aoe:S.aoe*T,b,t:0});sfx('boom')}
+    else if(b.k==='fire'){RJ.proj.push({k:'fireball',x:cx_,y:cy_-10,tgt:e,spd:7*T,dmg:S.dmg,el:'fire',b});sfx('fire')}
+    else if(b.k==='water'){const tg=L.slice(0,(S.n||1)+(rjUp('water',2)?1:0));for(const o of tg){RJ.fx.push({k:'spray',x1:cx_,y1:cy_-6,x2:o.x,y2:o.y-6,t:0,life:.25});rjHit(o,S.dmg,'water',b)}sfx('wave')}
+    else if(b.k==='frost'){RJ.fx.push({k:'pulse',x:cx_,y:cy_+12,r:S.rng*T,t:0,life:.5});for(const o of rjTargets(b,S,1))rjHit(o,S.dmg,'frost',b);sfx('ice')}
+    else if(b.k==='volt'){let cur=e,hit=new Set([e]),x=cx_,y=cy_-16;for(let i=0;i<S.ch&&cur;i++){RJ.fx.push({k:'bolt',x1:x,y1:y,x2:cur.x,y2:cur.y-10,t:0,life:.2});rjHit(cur,S.dmg*(1-.12*i),'volt',b);x=cur.x;y=cur.y-10;
+        let nx=null,nd=1.7*T;for(const o of enemies){if(!o.rj||o.hp<=0||hit.has(o))continue;const dd=Math.hypot(o.x-x,o.y-y);if(dd<nd){nd=dd;nx=o}}cur=nx;if(nx)hit.add(nx)}sfx('thunder')}
+    else if(b.k==='wind'){RJ.fx.push({k:'gust',x1:cx_,y1:cy_,x2:e.x,y2:e.y,t:0,life:.4});const push=S.push*T;
+      for(const o of enemies){if(!o.rj||o.hp<=0||Math.hypot(o.x-e.x,o.y-e.y)>.9*T)continue;const d=o.rjd||{};if(o.type!=='boss'&&!d.nopush&&!rjImm(o,'wind'))o.pd=Math.max(0,o.pd-push*(d.heavy?.5:d.light?1.5:1));rjHit(o,S.dmg,o===e?'wind':null,b,o===e?{}:{noEl:1})}sfx('wind')}}}
+function rjTrap(b,dt){const S=rjStats(b);for(const e of enemies){if(!e.rj||e.hp<=0||(e.rjd&&e.rjd.fly))continue;const t=rjTileAt(e.x,e.y);if(!t||t.x!==b.x||t.y!==b.y)continue;
+    if(b.k==='cal'){e.calT=(e.calT||0)-dt;if(e.calT<=0){e.calT=S.cd;rjHit(e,S.dmg,'phys',b)}}
+    else if(b.k==='oil'){if(!(e.rjs.oil>0)){rjApplyEl(e,'oil',b,0)}else e.rjs.oil=Math.max(e.rjs.oil,S.dur*.5)}}}
+function rjProjTick(dt){for(const p of RJ.proj){if(p.k==='ball'){p.t+=dt;const L=Math.hypot(p.tx-p.x0,p.ty-p.y0)||1,f=Math.min(1,p.t*p.spd/L);p.x=p.x0+(p.tx-p.x0)*f;p.y=p.y0+(p.ty-p.y0)*f;p.h=Math.sin(f*Math.PI)*Math.min(40,L*.35);
+      if(f>=1){p.dead=1;RJ.fx.push({k:'boom',x:p.tx,y:p.ty,t:0,life:.35,r:p.aoe});for(const e of enemies){if(!e.rj||e.hp<=0||(e.rjd&&e.rjd.fly))continue;if(Math.hypot(e.x-p.tx,e.y-p.ty)<=p.aoe){rjHit(e,p.dmg,'phys',p.b);if(rjUp('cannon',2))rjApplyEl(e,'fire',p.b,p.dmg*.4)}}}continue}
+    const t=p.tgt;if(t&&t.hp>0){p.lx=t.x;p.ly=t.y-10}const dx=(p.lx??p.x)-p.x,dy=(p.ly??p.y)-p.y,d=Math.hypot(dx,dy),st=p.spd*dt;p.a=Math.atan2(dy,dx);
+    if(d<=st+4){p.dead=1;if(t&&t.hp>0){rjHit(t,p.dmg,p.el,p.b);if(p.k==='fireball')RJ.fx.push({k:'flare',x:t.x,y:t.y-8,t:0,life:.3})}}else{p.x+=dx/d*st;p.y+=dy/d*st}}
+  RJ.proj=RJ.proj.filter(p=>!p.dead)}
+
+/* ---------- kills pay mon; nothing drops on the floor here ---------- */
+{const k0=killE;killE=function(e){if(!RJ||!e||!e.rj)return k0.apply(this,arguments);const pk=pickups.length,isB=e.type==='boss';if(isB)e._stk=1;
+  const r=k0.apply(this,arguments);pickups.length=Math.min(pickups.length,pk);if(isB)boss=null;
+  const d=e.rjd||{},w=RJ.wave;let m=Math.round((d.b||4)*(1+.04*(w-1))*(e.rjElite?2:1)*(1+rjCmd('bounty')+(rjUp('stall',1)?.1:0)));if(rjMark(e)>0&&rjUp('bell',2))m+=2;
+  RJ.mon+=m;RJ.stats.kills++;nums.push({x:e.x,y:e.y-20,v:'+'+m,life:.7,c:'#ffd27a'});if(e.rjBy)e.rjBy.kills=(e.rjBy.kills||0)+1;
+  if(rjUp('fire',2)&&e.rjs&&e.rjs.fire>0)for(const o of enemies)if(o!==e&&o.rj&&o.hp>0&&Math.hypot(o.x-e.x,o.y-e.y)<1.2*T){if(!(o.rjs.fire>0)){o.rjs.fire=2;o.rjs.bdps=Math.max(1,e.rjs.bdps||1)}}
+  if(isB)RJ.fx.push({k:'boom',x:e.x,y:e.y,t:0,life:.6,r:2*T});return r}}
+{const u0=unlockRoom;unlockRoom=function(r){if(RJ)return;return u0.apply(this,arguments)}}
+{const h0=hurtP;hurtP=function(){if(RJ&&SPECIAL==='rojo')return;return h0.apply(this,arguments)}}
+/* yōkai on the road ignore you entirely; your own hands are tied (the builds do the fighting) */
+{const a0=eAI;eAI=function(e){if(RJ&&e&&e.rj)return [0,0];return a0.apply(this,arguments)}}
+{const b0=bossAI;bossAI=function(b){if(RJ&&b&&b.rj)return [0,0];return b0.apply(this,arguments)}}
+for(const fn of ['atkDown','swing','heavy','parryAct','skill1','skill2','ult','dash','execute']){if(typeof window[fn]!=='function')continue;const f0=window[fn];window[fn]=function(){if(RJ&&SPECIAL==='rojo')return;return f0.apply(this,arguments)}}
+{const i0=interact;interact=function(){if(RJ&&SPECIAL==='rojo'){if(RJ.phase==='build')rjWave();return}return i0.apply(this,arguments)}}
+
+/* ---------- the frame ---------- */
+{const u0=update;update=function(dt){if(!(RJ&&SPECIAL==='rojo'&&state==='play'&&RJ.phase!=='over'))return u0.apply(this,arguments);
+  const n=RJ.speed>1?2:1;let r;for(let k=0;k<n;k++){const px=P.x,py=P.y;r=u0.call(this,dt);P.x=px;P.y=py;P.mx=P.my=0;P.inv=1e9;if(!RJ||RJ.phase==='over'||state!=='play')break;try{rjTick(dt)}catch(e){console.error(e)}}return r}}
+{const d0=die;die=function(){if(RJ)return;return d0.apply(this,arguments)}}
+{const d0=descend;descend=function(){if(RJ)return;return d0.apply(this,arguments)}}
+{const a0=autosave;autosave=function(){if(RJ||SPECIAL==='rojo')return;return a0.apply(this,arguments)}}
+{const p0=pauseScreen;pauseScreen=function(...a){const r=p0.apply(this,a);try{if(RJ&&ovBox){const p=ovBox.querySelector('h3+p');if(p)p.textContent=`守 Rōjō · ${RJMAPS[RJ.map].n} · ${RJDIFF[RJ.diff].n} · wave ${RJ.wave}${RJ.endless?'':' of '+RJN} · seal ${rjSealNow()}/${RJ.sealMax}`;
+  const sq=ovBox.querySelector('[data-a="saveQuit"]');if(sq)sq.remove();const q=ovBox.querySelector('[data-a="quit"]');if(q)q.textContent='Abandon the defence'}}catch(e){}return r}}
+
+/* ================= drawing ================= */
+const rjSX=wx=>Math.round(wx*A)-CX,rjSY=wy=>Math.round(wy*A)-CY;
+function rjHash(x,y){let h=(x*374761393+y*668265263)>>>0;h=(h^(h>>13))*1274126177>>>0;return h}
+function rjRoadTile(x,y,X,Y,bridge){const G=RJ.G,isR=(i,j)=>{const c=G[j]&&G[j][i];return c==='='||c==='b'||c==='g'};
+  if(bridge){pr(X,Y,16,16,'#3a2414');for(let k=0;k<4;k++){pr(X,Y+k*4,16,3,k%2?'#8a6038':'#9a6c40');pr(X,Y+k*4,16,1,'#b88a58');pr(X+((rjHash(x,y+k)%12)|0),Y+k*4+1,2,1,'#5a3a20')}
+    if(!isR(x,y-1)){pr(X,Y,16,2,'#2a180c');pr(X,Y-1,16,1,'#c89a60')}if(!isR(x,y+1)){pr(X,Y+14,16,2,'#2a180c')}return}
+  pr(X,Y,16,16,'#6a5a48');const h=rjHash(x,y);
+  for(let k=0;k<7;k++){const hh=rjHash(x*31+k,y*17+k),px=hh%14,py=(hh>>4)%14,w=2+(hh>>8)%3;pr(X+px,Y+py,w,2,(hh>>12)&1?'#7a6a56':'#5a4c3c');pr(X+px,Y+py,w,1,'#8a7a64')}
+  if((h&7)===0){pr(X+5+(h>>4)%6,Y+6+(h>>8)%5,3,2,'#9a8a72')}
+  const L=!isR(x-1,y),Rr=!isR(x+1,y),U=!isR(x,y-1),D=!isR(x,y+1);
+  if(U){pr(X,Y,16,1,'#2a2018');pr(X,Y+1,16,1,'#4a3c2e')}if(D){pr(X,Y+15,16,1,'#2a2018');pr(X,Y+14,16,1,'#54463a')}
+  if(L){pr(X,Y,1,16,'#2a2018');pr(X+1,Y,1,16,'#4a3c2e')}if(Rr){pr(X+15,Y,1,16,'#2a2018');pr(X+14,Y,1,16,'#4a3c2e')}}
+function rjWater(x,y,X,Y){pr(X,Y,16,16,'#123048');const t=floorT;for(let k=0;k<3;k++){const hh=rjHash(x+k*7,y+k*3),px=(hh%12+Math.floor(t*6+k*5))%16,py=(hh>>5)%14;pr(X+Math.min(13,px),Y+py,3,1,k?'#2a5a7a':'#4a88a8')}
+  const G=RJ.G;if(G[y-1]&&G[y-1][x]!=='w'&&G[y-1][x]!=='b'){pr(X,Y,16,3,'#081820');pr(X,Y+3,16,1,'#1e4a64')}}
+function rjGround(){if(!RJ||!RJ.G)return;const G=RJ.G,bp=RJ.phase==='build';
+  for(let y=0;y<RJH;y++)for(let x=0;x<RJW;x++){const c=G[y][x],X=rjSX((RJ.ox+x)*T),Y=rjSY((RJ.oy+y)*T);if(X<-16||Y<-16||X>AW||Y>AH)continue;
+    if(c==='w')rjWater(x,y,X,Y);else if(c==='='||c==='g')rjRoadTile(x,y,X,Y,false);else if(c==='b')rjRoadTile(x,y,X,Y,true)}
+  /* the gates in the outer wall where roads come in */
+  for(const R_ of RJ.routes){const p=R_.tiles[0],X=rjSX((RJ.ox+p[0])*T),Y=rjSY((RJ.oy+p[1])*T);rjRoadTile(p[0],p[1],X,Y,false);const a=.25+.15*Math.sin(floorT*3);pr(X,Y,16,16,`rgba(200,40,30,${a})`)}
+  /* where you can build: soft corners while building, full outline on the tile under the cursor */
+  if(bp)for(const s of RJ.slots.values()){if(rjBuildAt(s.x,s.y))continue;const X=rjSX(s.tx*T),Y=rjSY(s.ty*T);const c=s.k==='trap'?'rgba(255,170,120,.45)':'rgba(255,214,140,.38)';
+    pr(X+1,Y+1,3,1,c);pr(X+1,Y+1,1,3,c);pr(X+12,Y+1,3,1,c);pr(X+14,Y+1,1,3,c);pr(X+1,Y+14,3,1,c);pr(X+1,Y+12,1,3,c);pr(X+12,Y+14,3,1,c);pr(X+14,Y+12,1,3,c)}
+  const H=RJHOV;if(H&&state==='play'){const s=RJ.slots.get(H.i),b=rjBuildAt(H.x,H.y);if(s||b){const X=rjSX((RJ.ox+H.x)*T),Y=rjSY((RJ.oy+H.y)*T);s.strokeStyle=b?'rgba(255,236,190,.9)':bp?'rgba(255,214,120,.95)':'rgba(255,214,120,.4)';s.lineWidth=1;s.strokeRect(X+.5,Y+.5,15,15)}}
+  /* range of the build under the cursor or being looked at */
+  const rb=RJSEL&&RJSEL.b||H&&rjBuildAt(H.x,H.y);if(rb){const S=rjStats(rb);if(S.rng){const X=rjSX((rb.tx+.5)*T),Y=rjSY((rb.ty+.5)*T);s.fillStyle='rgba(255,220,150,.08)';s.beginPath();s.arc(X,Y,S.rng*16,0,TAU);s.fill();s.strokeStyle='rgba(255,220,150,.6)';s.setLineDash([3,2]);s.stroke();s.setLineDash([])}}
+  /* traps sit flat on the road */
+  for(const b of RJ.builds)if(RJB[b.k].slot==='trap')rjDrawBuild(b,rjSX(b.tx*T),rjSY(b.ty*T))}
+function rjDrawSeal(){const S=RJ.seal,X=rjSX(S.x)-8,Y=rjSY(S.y)-8,f=S.flash>0,k=rjSealNow()/RJ.sealMax,gl=.55+.25*Math.sin(floorT*2.4);
+  const im=typeof rjSprite==='function'&&rjSprite('seal',0);if(im){s.drawImage(im.c,X+8-im.ax,Y+16-im.ay);if(f){s.globalAlpha=.5;s.globalCompositeOperation='lighter';s.drawImage(im.c,X+8-im.ax,Y+16-im.ay);s.globalCompositeOperation='source-over';s.globalAlpha=1}}
+  else{const D='#140a08',R_='#9a2a22',Rl='#c8443a';pr(X-13,Y-30,5,44,D);pr(X+24,Y-30,5,44,D);pr(X-12,Y-29,3,42,R_);pr(X+25,Y-29,3,42,R_);pr(X-18,Y-36,52,5,D);pr(X-17,Y-35,50,3,R_);pr(X-17,Y-35,50,1,Rl);
+    pr(X+2,Y-22,12,30,D);pr(X+3,Y-21,10,28,f?'#fff':'#efe4c8')}
+  const c=k>.5?`rgba(255,232,170,${gl*.5})`:k>.25?`rgba(255,180,110,${gl*.5})`:`rgba(255,110,90,${gl*.6})`;pr(X+3,Y-6,10,2,c)}
+function rjDrawBuild(b,X,Y){const im=typeof rjSprite==='function'&&rjSprite(b.k,b.lv,b);const D=RJB[b.k];
+  if(im){s.drawImage(im.c,X+8-im.ax,Y+16-im.ay);if(b.fire>0&&D.slot==='tower'){s.globalAlpha=b.fire*2;s.globalCompositeOperation='lighter';s.drawImage(im.c,X+8-im.ax,Y+16-im.ay);s.globalCompositeOperation='source-over';s.globalAlpha=1}}
+  else{const c=RJEL[D.el]?RJEL[D.el].c:'#c8a060';pr(X+2,Y+2,12,13,'#1a0f0a');pr(X+3,Y+3,10,11,c);pr(X+5,Y-8,6,11,'#2a1a10');pr(X+6,Y-7,4,9,c)}
+  rjBuildFx(b,X,Y);
+  if(D.slot==='tower'){for(let i=0;i<b.lv;i++)pr(X+5+i*4,Y+15,3,2,'#ffd23f');if(b.numb){s.globalAlpha=.35;pr(X,Y-10,16,26,'#bfefff');s.globalAlpha=1}}}
+/* small living touches on top of the hand-drawn builds: flames, glow, sparks, the bell's toll */
+function rjBuildFx(b,X,Y){const t=floorT+((b.x*7+b.y*13)%10);
+  if(b.k==='fire'){for(let i=0;i<4;i++){const h=rjHash(b.x+i,Math.floor(t*12)+i),x=X+4+(h%8),y=Y-9-((h>>4)%4);pr(x,y,1,1,(h>>8)&1?'#ffe07a':'#ff8a3a')}
+    const sp=(t*1.7)%1;s.globalAlpha=1-sp;pr(X+8+Math.round(Math.sin(t*5)*2),Y-11-Math.round(sp*10),1,1,'#ffd27a');s.globalAlpha=1}
+  else if(b.k==='frost'){s.globalAlpha=.2+.15*Math.sin(t*2.5);pr(X+6,Y+2,5,5,'#bfefff');s.globalAlpha=1}
+  else if(b.k==='volt'&&(b.fire>0||Math.sin(t*3)>.96)){pr(X+8+(rjHash(b.x,Math.floor(t*20))%7)-3,Y-9,1,2,'#fff070')}
+  else if(b.k==='bell'){const k=(t%3)/3;if(k<.5){s.strokeStyle=`rgba(200,140,255,${(.5-k)*.8})`;s.lineWidth=1;s.beginPath();s.ellipse(X+8,Y+10,rjStats(b).rng*16*k*2,rjStats(b).rng*16*k*1.2,0,0,TAU);s.stroke()}}
+  else if(b.k==='stall'&&(t%4)<.3){pr(X+9,Y-8,1,1,'#ffffff')}}
+function rjTop(){if(!RJ)return;
+  for(const p of RJ.proj){const X=rjSX(p.x),Y=rjSY(p.y)-(p.h||0)*A;
+    if(p.k==='arrow'){const a=p.a||0,c=Math.cos(a),n=Math.sin(a);pline(X-c*5,Y-n*5,X+c*2,Y+n*2,'#e8dcc0');pr(X+c*2,Y+n*2,1,1,'#ffffff')}
+    else if(p.k==='fireball'){pr(X-2,Y-2,4,4,'#ff8a3a');pr(X-1,Y-1,2,2,'#ffe07a');s.globalAlpha=.4;pr(X-3,Y-3,6,6,'#ff5a1a');s.globalAlpha=1}
+    else if(p.k==='ball'){pr(X-2,Y-2,4,4,'#1a1a20');pr(X-1,Y-2,1,1,'#7a7a88');s.globalAlpha=.3;pr(rjSX(p.x)-2,rjSY(p.y)+1,4,1,'#000');s.globalAlpha=1}}
+  for(const f of RJ.fx){const k=f.t/f.life;
+    if(f.k==='bolt'){s.strokeStyle=`rgba(255,240,140,${1-k})`;s.lineWidth=1;s.beginPath();const x1=rjSX(f.x1),y1=rjSY(f.y1),x2=rjSX(f.x2),y2=rjSY(f.y2);s.moveTo(x1,y1);for(let i=1;i<4;i++){const q=i/4;s.lineTo(x1+(x2-x1)*q+(Math.random()-.5)*5,y1+(y2-y1)*q+(Math.random()-.5)*5)}s.lineTo(x2,y2);s.stroke();pr(x2-1,y2-1,3,3,'#fffbe0')}
+    else if(f.k==='spray'){const x1=rjSX(f.x1),y1=rjSY(f.y1),x2=rjSX(f.x2),y2=rjSY(f.y2);for(let i=0;i<6;i++){const q=Math.min(1,k*1.6+i*.08),x=x1+(x2-x1)*q,y=y1+(y2-y1)*q-Math.sin(q*Math.PI)*5;pr(x,y,2,2,i%2?'#9fd8ff':'#5ab4ff')}}
+    else if(f.k==='pulse'){s.strokeStyle=`rgba(200,240,255,${(1-k)*.8})`;s.lineWidth=1;s.beginPath();s.ellipse(rjSX(f.x),rjSY(f.y),f.r*A*k,f.r*A*k*.6,0,0,TAU);s.stroke()}
+    else if(f.k==='boom'){s.fillStyle=`rgba(255,${180-k*120|0},80,${(1-k)*.55})`;s.beginPath();s.arc(rjSX(f.x),rjSY(f.y),f.r*A*(.4+k*.6),0,TAU);s.fill()}
+    else if(f.k==='steam'){s.fillStyle=`rgba(235,235,245,${(1-k)*.4})`;for(let i=0;i<5;i++){const a=i*1.3;s.beginPath();s.arc(rjSX(f.x)+Math.cos(a)*8*k,rjSY(f.y)-6-k*8+Math.sin(a)*4,4+k*4,0,TAU);s.fill()}}
+    else if(f.k==='gust'){const x1=rjSX(f.x1),y1=rjSY(f.y1),x2=rjSX(f.x2),y2=rjSY(f.y2);s.strokeStyle=`rgba(170,255,210,${1-k})`;s.lineWidth=1;for(let i=-1;i<=1;i++){s.beginPath();s.moveTo(x1,y1+i*3);s.quadraticCurveTo((x1+x2)/2,(y1+y2)/2+i*6-6,x1+(x2-x1)*Math.min(1,k*1.8),y1+(y2-y1)*Math.min(1,k*1.8)+i*3);s.stroke()}}
+    else if(f.k==='flare'){s.globalAlpha=1-k;pr(rjSX(f.x)-3,rjSY(f.y)-3,6,6,'#ffb050');pr(rjSX(f.x)-1,rjSY(f.y)-1,2,2,'#fff');s.globalAlpha=1}
+    else if(f.k==='puff'){s.globalAlpha=(1-k)*.7;for(let i=0;i<4;i++)pr(rjSX(f.x)-6+i*3,rjSY(f.y)-10-k*6+(i%2)*3,3,3,'#f0e0ff');s.globalAlpha=1}
+    else if(f.k==='coin'){s.globalAlpha=1-k;pr(rjSX(f.x)-2,rjSY(f.y)-k*12,4,4,'#ffd23f');s.globalAlpha=1}}
+  /* yōkai: health bars, what they are carrying, ice */
+  for(const e of enemies){if(!e.rj||e.hp<=0)continue;const X=rjSX(e.x),Y=rjSY(e.y)-Math.round((e.r||10)*A*2)-6-(e.type==='boss'?14:0);const s0=e.rjs;
+    if(s0.frz>0){s.globalAlpha=.55;const w=Math.round((e.r||10)*A*2)+4;pr(X-w/2,rjSY(e.y)-w-2,w,w+2,'#cfefff');s.globalAlpha=.8;pr(X-w/2,rjSY(e.y)-w-2,w,1,'#ffffff');s.globalAlpha=1}
+    if(e.type!=='boss'&&e.hp<e.maxhp){const w=14;pr(X-w/2-1,Y-1,w+2,4,'#140a08');pr(X-w/2,Y,Math.max(1,Math.round(w*e.hp/e.maxhp)),2,e.rjElite?'#ffd23f':'#e04838')}
+    const pips=[];if(s0.fire>0)pips.push('#ff8a3a');if(s0.wet>0)pips.push('#5ab4ff');if(s0.frost>0)pips.push('#bfefff');if(s0.volt>0)pips.push('#ffe45a');if(s0.oil>0)pips.push('#b08a4a');if(s0.brit>0)pips.push('#d8c8ff');if(rjMark(e)>0)pips.push('#c88aff');
+    pips.forEach((c,i)=>{const x=X-pips.length*2+i*4;pr(x,Y-4,3,3,'#140a08');pr(x,Y-4,2,2,c)});if(e.rjElite){pr(X-1,Y-8,3,2,'#ffd23f')}}}
+{const g0=drawSpecialGround;drawSpecialGround=function(){if(SPECIAL==='rojo'&&SPX&&RJ){rjGround();return}return g0()}}
+{const t0=drawSpecialTop;drawSpecialTop=function(){if(SPECIAL==='rojo'&&SPX){try{rjTop()}catch(e){console.error(e)}return}return t0()}}
+{const e0=specEnts;specEnts=function(){const E=e0();if(SPECIAL!=='rojo'||!SPX||!RJ||!RJ.seal)return E;const lo={ra:.001,noShadow:1};
+  E.push({x:RJ.seal.x,y:RJ.seal.y+T*.45,sw:80,sh:90,sprFn:rjDrawSeal,lo});
+  for(const b of RJ.builds){if(RJB[b.k].slot!=='tower')continue;E.push({x:(b.tx+.5)*T,y:(b.ty+.95)*T,sw:40,sh:70,sprFn:()=>rjDrawBuild(b,rjSX(b.tx*T),rjSY(b.ty*T)),lo})}return E}}
+{const a0=sceneAmb;sceneAmb=function(){return SPECIAL==='rojo'?[92,84,92]:a0()}}
+{const a0=specLightAmb;specLightAmb=function(){return SPECIAL==='rojo'?84-Math.max(10,24-floor):a0()}}
+{const l0=specLights;specLights=function(){const L=l0();if(SPECIAL!=='rojo'||!RJ||!RJ.seal)return L;const S=RJ.seal,k=rjSealNow()/RJ.sealMax;
+  L.push({x:S.x,y:S.y-30,r:150,c:k>.4?'255,214,150':'255,120,90',i:.8+(S.flash>0?.5:0)});for(const R_ of RJ.routes)L.push({x:R_.pts[0].x,y:R_.pts[0].y,r:80,c:'255,80,60',i:.5});
+  for(const b of RJ.builds){const c=b.k==='fire'?'255,160,70':b.k==='frost'?'190,230,255':b.k==='volt'?'255,240,140':b.k==='stall'?'255,214,140':null;if(c)L.push({x:(b.tx+.5)*T,y:(b.ty-.2)*T,r:60,c,i:.5+(b.fire>0?.4:0)})}
+  for(const e of enemies)if(e.rj&&e.rjs&&e.rjs.fire>0)L.push({x:e.x,y:e.y-8,r:40,c:'255,140,60',i:.4});return L}}
+{const s0=stepSurf;stepSurf=function(){return SPECIAL==='rojo'&&P?'stone':s0()}}
+{const p0=specPost;specPost=function(){if(SPECIAL!=='rojo')return p0.apply(this,arguments);SPDONE={};if(SPX.view){camX=P.x;camY=P.y;specCam()}}}
+{const c0=specCam;specCam=function(){if(SPECIAL==='rojo'&&SPX&&SPX.view){const [x0,y0,x1,y1]=SPX.view;camX=(x0+x1)/2*T;camY=(y0+y1)/2*T;return}return c0.apply(this,arguments)}}
+{const d0=drawTeam;drawTeam=function(){if(RJ&&SPECIAL==='rojo'){teamRects=[];return}return d0.apply(this,arguments)}}
+{const d0=drawMinimap;drawMinimap=function(){if(RJ&&SPECIAL==='rojo')return;return d0.apply(this,arguments)}}
+{const st=document.createElement('style');st.textContent=`.rjmode .hud{display:none!important}
+#rjtip{position:fixed;z-index:99;max-width:300px;padding:7px 10px;background:rgba(20,10,6,.88);border:2px solid #c99a2e;color:#efe4c8;font:13px/1.35 DotGothic16,monospace;pointer-events:none;box-shadow:0 4px 0 #000}
+#rjtip b{color:#ffd27a}#rjtip .el{font-weight:bold}#rjtip small{color:#c8b8a0}
+.rjcards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:6px 0}.rjcards.c2{grid-template-columns:repeat(2,minmax(0,200px));justify-content:center}
+.rjc{min-height:0;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 4px;background:#1e100a;box-shadow:0 0 0 2px var(--tc) inset,0 3px 0 #0a0604;text-align:center;font-size:12px;line-height:1.2}
+.rjc .rk{font-size:20px;color:var(--tc)}.rjc b{font-size:13px}.rjc i{font-style:normal;color:#ffd27a;font-size:12px}.rjc small{color:#c8b8a0;font-size:11px}.rjc .rl{font-size:10px;letter-spacing:.5px;color:#a89880;text-transform:uppercase}
+.rjc:disabled{opacity:.45}.rjc .rx{color:#ff9a8a;font-size:11px}
+.rjst{display:grid;grid-template-columns:auto auto auto;gap:2px 14px;justify-content:center;font-size:13px;margin:6px 0}.rjst span:nth-child(3n+1){color:#c8b8a0;text-align:right}.rjst .up{color:#9fe88a}
+.rjtabs{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:4px 0}.rjtabs button{min-height:0;padding:4px 10px;font-size:13px}.rjtabs button.on{box-shadow:0 0 0 2px #ffd27a inset;color:#ffd27a}
+.rjgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin:6px 0}.rjgrid.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.rjcell{min-height:0;padding:5px 3px;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:11px;line-height:1.2;background:#1e100a;box-shadow:0 0 0 1px rgba(201,154,46,.6) inset}
+.rjcell .rk{font-size:17px;color:#ffd27a}.rjcell b{font-size:12px}.rjcell .pip{letter-spacing:2px;color:#ffd27a}.rjcell.lk{opacity:.6}.rjcell img{width:28px;height:28px;image-rendering:pixelated}
+.rjtab2{font-size:12px;border-collapse:collapse;margin:4px auto}.rjtab2 td{padding:1px 6px;text-align:left}.rjtab2 td:first-child{color:#ffd27a;white-space:nowrap}
+.rjsmall{font-size:12px;color:#c8b8a0;margin:3px 0}`;document.head.appendChild(st)}
+
+/* ================= HUD (canvas, for both PC and touch) ================= */
+let RJUI=[];
+function rjBtn(x,y,w,h,label,fn,o={}){const z=DPR;cx.fillStyle=o.fill||'rgba(16,8,4,.78)';cx.fillRect(x*z,y*z,w*z,h*z);cx.strokeStyle=o.rim||'rgba(255,214,140,.7)';cx.lineWidth=2*z;cx.strokeRect(x*z+z,y*z+z,w*z-2*z,h*z-2*z);
+  cx.fillStyle=o.col||'#f4ead8';cx.font=`${(o.px||14)*z}px DotGothic16,monospace`;cx.textAlign='center';cx.textBaseline='middle';cx.fillText(label,(x+w/2)*z,(y+h/2+1)*z);if(o.sub){cx.font=`${10*z}px DotGothic16,monospace`;cx.fillStyle='#c8b8a0';cx.fillText(o.sub,(x+w/2)*z,(y+h-7)*z)}
+  if(fn)RJUI.push({x,y,w,h,fn})}
+function rjWrap(t,maxW){const words=String(t).split(' '),L=[];let cur='';for(const w of words){const n=cur?cur+' '+w:w;if(cx.measureText(n).width>maxW&&cur){L.push(cur);cur=w}else cur=n}if(cur)L.push(cur);return L}
+function rjHud(){RJUI=[];if(!RJ||SPECIAL!=='rojo'||!(state==='play'||state==='pause'))return;const z=DPR,Wc=cv.width/z,Hc=cv.height/z,k=Math.max(.85,Math.min(1.2,Math.min(Wc/844,Hc/390)));
+  cx.save();cx.setTransform(1,0,0,1,0,0);cx.textBaseline='middle';
+  /* top left: the seal, the wave, the mon */
+  {const x=8,y=6,w=226*k,h=38*k,v=rjSealNow(),m=RJ.sealMax;cx.fillStyle='rgba(16,8,4,.72)';cx.fillRect(x*z,y*z,w*z,h*z);cx.strokeStyle='rgba(201,154,46,.7)';cx.lineWidth=z;cx.strokeRect(x*z+.5,y*z+.5,w*z-1,h*z-1);
+    cx.font=`${13*k*z}px DotGothic16,monospace`;cx.textAlign='left';cx.fillStyle=RJ.seal.flash>0?'#ff8070':'#ffd27a';cx.fillText(`封 Seal ${v}/${m}`,(x+8)*z,(y+10*k)*z);
+    const bx=x+8,by=y+17*k,bw=w-16,bh=4*k;cx.fillStyle='#3a1410';cx.fillRect(bx*z,by*z,bw*z,bh*z);cx.fillStyle=v/m>.5?'#e8b860':v/m>.25?'#e08040':'#e04838';cx.fillRect(bx*z,by*z,bw*z*v/m,bh*z);
+    cx.fillStyle='#f4ead8';cx.fillText(`Wave ${RJ.wave}${RJ.endless?'':' / '+RJN}`,(x+8)*z,(y+29*k)*z);cx.textAlign='right';cx.fillStyle='#ffd27a';cx.fillText(`銭 ${RJ.mon} mon`,(x+w-8)*z,(y+29*k)*z)}
+  /* bottom right: next wave, speed, help */
+  const bw=(TOUCHON?128:150)*k,bh=(TOUCHON?32:38)*k,by=Hc-bh-6,bx=Wc-bw-(TOUCHON?Math.max(8,(typeof tSafe==='function'?tSafe().r:0))+8:12);
+  if(RJ.phase==='build')rjBtn(bx,by,bw,bh,`▶ Wave ${RJ.wave+1}`,()=>rjWave(),{fill:'rgba(150,30,36,.88)',rim:'#ffd0b0',px:16*k,sub:TOUCHON?'':'Space'});
+  else{const left=RJ.q.length+enemies.filter(e=>e.rj&&e.hp>0).length;rjBtn(bx,by,bw,bh,`${left} yōkai left`,null,{px:13*k})}
+  rjBtn(bx-54*k,by,48*k,bh,RJ.speed>1?'×2':'×1',()=>{RJ.speed=RJ.speed>1?1:2},{px:15*k,col:RJ.speed>1?'#ffd27a':'#f4ead8',sub:TOUCHON?'':'Tab'});
+  rjBtn(bx-94*k,by,34*k,bh,'?',()=>rjHelp(0,'play'),{px:16*k});
+  /* bottom left: what is coming next */
+  if(RJ.phase==='build'){const t='Next: '+rjWaveText(RJ.map,RJ.wave+1);cx.font=`${11*k*z}px DotGothic16,monospace`;const L=rjWrap(t,(bx-100*k-24)*z).slice(0,2);cx.textAlign='left';
+    L.forEach((l,i)=>{const y=Hc-12-(L.length-1-i)*14*k;cx.fillStyle='rgba(16,8,4,.65)';cx.fillRect(10*z,(y-7*k)*z,cx.measureText(l).width+12*z,14*k*z);cx.fillStyle='#f4ead8';cx.fillText(l,16*z,y*z)})}
+  /* the coach */
+  if(RJ.tip){cx.font=`${12*k*z}px DotGothic16,monospace`;const L=rjWrap(RJ.tip.text,Math.min(440,Wc-40)*z),w=Math.min(460,Wc-20),h=(L.length*15+12)*k,x=(Wc-w)/2,y=60*k;
+    cx.fillStyle='rgba(20,10,6,.9)';cx.fillRect(x*z,y*z,w*z,h*z);cx.strokeStyle='#c99a2e';cx.lineWidth=2*z;cx.strokeRect(x*z+z,y*z+z,w*z-2*z,h*z-2*z);cx.fillStyle='#f4ead8';cx.textAlign='center';
+    L.forEach((l,i)=>cx.fillText(l,(Wc/2)*z,(y+(12+i*15)*k)*z))}
+  /* a yōkai you tapped: what it is */
+  if(RJ.info&&RJ.info.t>0){cx.font=`${12*k*z}px DotGothic16,monospace`;const L=RJ.info.lines,w=Math.min(320,Wc-20),h=(L.length*15+10)*k,x=Wc-w-12,y=8;cx.fillStyle='rgba(20,10,6,.88)';cx.fillRect(x*z,y*z,w*z,h*z);cx.strokeStyle='#c99a2e';cx.lineWidth=z;cx.strokeRect(x*z,y*z,w*z,h*z);
+    cx.textAlign='left';L.forEach((l,i)=>{cx.fillStyle=i?'#f4ead8':'#ffd27a';cx.fillText(l,(x+8)*z,(y+(11+i*15)*k)*z)})}
+  cx.restore()}
+{const b0=blit;blit=function(){const r=b0.apply(this,arguments);try{document.body.classList.toggle('rjmode',!!(RJ&&SPECIAL==='rojo'));if(RJ&&SPECIAL==='rojo'){if(RJ.info)RJ.info.t-=1/60;if(!TOUCHON)rjHud()}else if(RJUI.length)RJUI=[]}catch(e){console.error(e)}return r}}
+/* touch: the game's buttons step aside; only pause stays, and the Rōjō buttons are drawn instead (z_touch calls this) */
+function rjTouchDraw(L,S){rjHud();const z=DPR;cx.save();cx.setTransform(1,0,0,1,0,0);cx.fillStyle='rgba(16,8,4,.62)';cx.fillRect(S(L.pause.x-22),S(L.pause.y-22),S(44),S(44));cx.strokeStyle='rgba(255,236,210,.55)';cx.lineWidth=S(2);cx.strokeRect(S(L.pause.x-22),S(L.pause.y-22),S(44),S(44));
+  cx.fillStyle='#f4ead8';cx.fillRect(S(L.pause.x-5),S(L.pause.y-6),S(3),S(12));cx.fillRect(S(L.pause.x+2),S(L.pause.y-6),S(3),S(12));cx.restore()}
+function rjTap(p){if(!RJ||SPECIAL!=='rojo'||state!=='play')return false;const u=RJUI.find(r=>p.x>=r.x&&p.x<=r.x+r.w&&p.y>=r.y&&p.y<=r.y+r.h);if(u){sfx('click');u.fn();return true}
+  const wx=(p.x*DPR/PS+CX)/A,wy=(p.y*DPR/PS+CY)/A;rjSelectAt(wx,wy,true);return true}
+
+/* ================= picking tiles, tooltips ================= */
+function rjEnemyAt(wx,wy,r=14){let best=null,bd=r;for(const e of enemies){if(!e.rj||e.hp<=0)continue;const d=Math.hypot(e.x-wx,e.y-10-wy);if(d<bd+(e.r||10)*.6){bd=d;best=e}}return best}
+function rjSelectAt(wx,wy,touch){const t=rjTileAt(wx,wy);if(!t)return;const b=rjBuildAt(t.x,t.y);
+  if(b){rjBuildMenu(b);return}const e=rjEnemyAt(wx,wy,touch?20:12);if(e){RJ.info={t:4,lines:rjEnemyLines(e)};return}
+  const s=RJ.slots.get(t.i);if(!s)return;if(RJ.phase!=='build'){toasts.push({t:'You can build between waves.',life:1.6});return}rjPlaceMenu(s)}
+function rjEnemyLines(e){const d=e.rjd||{},s=e.rjs||{},st=[];if(s.fire>0)st.push('Burning');if(s.wet>0)st.push('Wet');if(s.frost>0)st.push('Chilled');if(s.volt>0)st.push('Charged');if(s.oil>0)st.push('Oiled');if(s.frz>0)st.push('Frozen');if(s.brit>0)st.push('Brittle');if(rjMark(e)>0)st.push('Marked');
+  const tr=[];if(d.fly)tr.push('flies');if(d.arm)tr.push(`armour ${Math.round(d.arm*100)}%`);if(d.imm)tr.push('immune to '+d.imm.map(x=>RJEL[x].n.toLowerCase()).join(', '));if(d.res)tr.push('resists '+RJEL[d.res].n.toLowerCase());if(d.weak)tr.push('weak to '+RJEL[d.weak].n.toLowerCase());if(d.heal)tr.push('heals others');if(d.blink)tr.push('blinks ahead');if(d.numb)tr.push('numbs builds nearby');if(d.spawn)tr.push('spawns spiders');
+  return [`${e.type==='boss'?'★ ':''}${d.n||e.type}${e.rjElite?' (elite)':''}`,`HP ${Math.ceil(e.hp)}/${e.maxhp} · speed ${((e.rspd||0)/T).toFixed(1)} · seal -${(d.l||1)+(e.rjElite?1:0)}`,tr.length?tr.join(', '):'no special traits',st.length?st.join(', '):'no elements on it']}
+function rjBuildTip(b){const D=RJB[b.k],S=rjStats(b),el=D.el&&RJEL[D.el];const L=[`<b>${D.k} ${esc(D.n)}</b> · level ${b.lv+1}`,`<span class="el" style="color:${el?el.c:'#c8b8a0'}">${el?el.n:D.role}</span> · ${D.role}`];
+  L.push(rjStatLine(b.k,S).join(' · '));if(D.slot==='tower'&&S.dmg!=null)L.push('Aims at: '+RJTGT[b.tgt|0]+(S.banner?' · <span style="color:#ffd27a">banner +</span>':'')+(b.numb?' · <span style="color:#bfefff">numbed</span>':''));
+  L.push(`<small>Kills ${b.kills|0} · damage ${b.dmgDone|0}${b.rx?` · reactions ${b.rx}`:''}</small>`);return L.join('<br>')}
+function rjStatLine(k,S){const o=[];if(S.dmg!=null)o.push(`Damage ${+S.dmg.toFixed(1)}`);if(S.rng!=null)o.push(`Range ${+S.rng.toFixed(1)}`);if(S.cd!=null)o.push(`Every ${S.cd.toFixed(2)}s`);if(S.aoe)o.push(`Blast ${+S.aoe.toFixed(1)}`);if(S.ch)o.push(`Jumps ${S.ch}`);if(S.n>1)o.push(`Soaks ${S.n}`);
+  if(S.slow)o.push(`Slow ${Math.round(S.slow*100)}%`);if(S.push)o.push(`Push ${+S.push.toFixed(1)}`);if(S.buff)o.push(`+${Math.round(S.buff*100)}% dmg, +${Math.round(S.spd*100)}% speed`);if(S.mark)o.push(`Marked +${Math.round(S.mark*100)}%`);
+  if(S.dur)o.push(`Oil ${Math.round(S.dur)}s`);if(S.inc)o.push(`+${S.inc} mon a wave`);return o}
+let RJTIP=null;
+function rjTipShow(html,x,y){if(!RJTIP){RJTIP=document.createElement('div');RJTIP.id='rjtip';document.body.appendChild(RJTIP)}if(RJTIP._h!==html){RJTIP._h=html;RJTIP.innerHTML=html}RJTIP.hidden=false;
+  const W_=RJTIP.offsetWidth,H_=RJTIP.offsetHeight;RJTIP.style.left=Math.max(6,Math.min(innerWidth-W_-6,x+16))+'px';RJTIP.style.top=Math.max(6,Math.min(innerHeight-H_-6,y-H_-10))+'px'}
+const rjTipHide=()=>{if(RJTIP)RJTIP.hidden=true};
+cv.addEventListener('pointermove',e=>{if(!RJ||SPECIAL!=='rojo'||e.pointerType!=='mouse'){if(RJHOV||RJTIP&&!RJTIP.hidden){RJHOV=null;rjTipHide();cv.style.cursor=''}return}if(state!=='play'){rjTipHide();return}
+  const wx=(e.offsetX*DPR/PS+CX)/A,wy=(e.offsetY*DPR/PS+CY)/A,t=rjTileAt(wx,wy);RJHOV=t;
+  if(RJUI.some(r=>e.offsetX>=r.x&&e.offsetX<=r.x+r.w&&e.offsetY>=r.y&&e.offsetY<=r.y+r.h)){rjTipHide();cv.style.cursor='pointer';return}
+  const en=rjEnemyAt(wx,wy);if(en){rjTipShow(rjEnemyLines(en).map((l,i)=>i?esc(l):`<b>${esc(l)}</b>`).join('<br>'),e.clientX,e.clientY);cv.style.cursor='help';return}
+  const b=t&&rjBuildAt(t.x,t.y);if(b){rjTipShow(rjBuildTip(b)+'<br><small>Click to upgrade, sell or change its aim</small>',e.clientX,e.clientY);cv.style.cursor='pointer';return}
+  const s=t&&RJ.slots.get(t.i);if(s&&RJ.phase==='build'){rjTipShow(s.k==='trap'?'<b>Road</b><br>Traps go here: caltrops, oil.':'<b>Building ground</b><br>Click to place a build.',e.clientX,e.clientY);cv.style.cursor='pointer';return}
+  rjTipHide();cv.style.cursor=''});
+cv.addEventListener('pointerleave',()=>{RJHOV=null;rjTipHide()});
+cv.addEventListener('pointerdown',e=>{if(!RJ||SPECIAL!=='rojo'||state!=='play')return;if(e.pointerType!=='mouse'&&TOUCHON)return;if(e.button===2)return;
+  rjTipHide();rjTap({x:e.offsetX,y:e.offsetY})});
+addEventListener('keydown',e=>{if(!RJ||SPECIAL!=='rojo'||state!=='play'||e.repeat)return;if(e.target&&e.target.tagName==='INPUT')return;
+  if(e.code==='Space'||e.code==='Enter'){e.preventDefault();if(RJ.phase==='build')rjWave()}else if(e.code==='Tab'){e.preventDefault();RJ.speed=RJ.speed>1?1:2}else if(e.code==='KeyH'){rjHelp(0,'play')}},true);
+
+/* ================= the build and upgrade menus ================= */
+function rjCard(k,slot){const D=RJB[k],lk=rjLocked(k),n=rjCount(k),cap=rjCap(k),c=rjCost(k,0),el=D.el&&RJEL[D.el],S=rjStats({k,lv:0,x:-99,y:-99,tx:-99,ty:-99});
+  const why=lk?'Unlock in the War Council':n>=cap?`All ${cap} placed`:RJ.mon<c?'Not enough mon':'';
+  const tip=`${D.n}: ${D.d} ${rjStatLine(k,S).join(', ')}.`;
+  return `<button class="rjc" style="--tc:${el?el.c:'#c8a060'}" data-a="rjPlace" data-v="${k}" data-tip="${esc(tip)}"${why?' disabled':''}><span class="rk">${D.k}</span><b>${esc(D.n)}</b><span class="rl">${el?el.n+' · ':''}${D.role}</span><i>${c} mon · ${n}/${cap}</i><small>${rjStatLine(k,S).slice(0,3).join(' · ')}</small>${why?`<span class="rx">${why}</span>`:''}</button>`}
+function rjPlaceMenu(sl){state='menu';RJSEL={sl};const ks=RJORDER.filter(k=>RJB[k].slot===(sl.k==='trap'?'trap':'tower'));
+  overlay(`<h3>築 ${sl.k==='trap'?'Set a trap on the road':'Build here'}</h3><p class="rjsmall">銭 <b style="color:#ffd27a">${RJ.mon}</b> mon · hover or hold a card for details</p><div class="rjcards${ks.length<3?' c2':''}">${ks.map(k=>rjCard(k,sl)).join('')}</div><div class="menu">${btn('rjBack','Back','','b2')}</div>`)}
+function rjPlace(k){const sl=RJSEL&&RJSEL.sl;if(!sl||!RJ||RJ.phase!=='build')return;const c=rjCost(k,0);if(rjLocked(k)||rjCount(k)>=rjCap(k)||RJ.mon<c||rjBuildAt(sl.x,sl.y))return;
+  RJ.mon-=c;const b={k,lv:0,x:sl.x,y:sl.y,tx:sl.tx,ty:sl.ty,cd:0,tgt:0,kills:0,dmgDone:0};RJ.builds.push(b);RJ.stats.maxBuilds=Math.max(RJ.stats.maxBuilds,RJ.builds.length);
+  sfx('buy');burst((b.tx+.5)*T,(b.ty+.5)*T,'#d8b070',12,100);closeOv();state='play';RJSEL={b,t:1.5};rjCoach('placed')}
+function rjBuildMenu(b){state='menu';RJSEL={b};const D=RJB[b.k],S=rjStats(b),mx=b.lv>=2,bp=RJ.phase==='build',nc=mx?0:rjCost(b.k,b.lv+1),el=D.el&&RJEL[D.el];
+  const nb={...b,lv:Math.min(2,b.lv+1)},N=mx?null:rjStats(nb);const A_=rjStatLine(b.k,S),B_=N?rjStatLine(b.k,N):null;
+  const rows=A_.map((a,i)=>{const [n1,...v1]=a.split(' ');const v2=B_&&B_[i]?B_[i].slice(n1.length+1):'';return `<span>${n1}</span><span>${v1.join(' ')}</span><span class="up">${v2&&v2!==v1.join(' ')?'→ '+v2:''}</span>`}).join('');
+  const tgt=D.slot==='tower'&&S.dmg!=null&&b.k!=='frost'?btn('rjAim',`Aim: ${RJTGT[b.tgt|0]}`,'','b2'):'';
+  overlay(`<h3><span style="color:${el?el.c:'#ffd27a'}">${D.k}</span> ${esc(D.n)} · level ${b.lv+1}${mx?' (max)':''}</h3><p class="rjsmall">${esc(D.d)}</p><div class="rjst">${rows}</div>
+    <p class="rjsmall">Kills ${b.kills|0} · damage dealt ${b.dmgDone|0}${b.rx?` · reactions set off ${b.rx}`:''}${S.banner?' · boosted by a banner':''}</p>${bp?'':'<p class="rjsmall" style="color:#ffb090">You can upgrade or sell between waves.</p>'}
+    <div class="menu">${mx?'':btn('rjUpg',`Upgrade · ${nc} mon`,'','',!bp||RJ.mon<nc)}${btn('rjSell',`Sell · +${rjRefund(b)}`,'','b2',!bp)}${tgt}${btn('rjBack','Back','','b2')}</div>`)}
+function rjUpg(){const b=RJSEL&&RJSEL.b;if(!b||b.lv>=2||RJ.phase!=='build')return;const c=rjCost(b.k,b.lv+1);if(RJ.mon<c)return;RJ.mon-=c;b.lv++;sfx('buy');burst((b.tx+.5)*T,(b.ty+.2)*T,'#ffd23f',14,120);rjBuildMenu(b)}
+function rjSell(){const b=RJSEL&&RJSEL.b;if(!b||RJ.phase!=='build')return;RJ.mon+=rjRefund(b);RJ.builds=RJ.builds.filter(o=>o!==b);sfx('coin');RJSEL=null;closeOv();state='play'}
+function rjAim(){const b=RJSEL&&RJSEL.b;if(!b)return;b.tgt=((b.tgt|0)+1)%3;rjBuildMenu(b)}
+
+/* ================= the coach: tips for your first defences ================= */
+const RJTIPS={place:'Tap or click a glowing tile beside the road to place a build. Traps (caltrops, oil) go on the road itself.',
+  start:'Builds fight on their own; you cannot. When you are ready, press ▶ Wave 1 (or Space). Next to it, ×2 speeds things up.',
+  stats:'Hover over a build or a yōkai (or tap it) to see its stats: range, damage, how often it attacks, what it is immune to.',
+  upgrade:'Wave held! Between waves you can upgrade builds, sell them, or place new ones. Each kind has a cap, so choose.',
+  react:'That was a reaction. Elements stick to yōkai for a few seconds, and a second one combines with the first: Wet + Frost freezes, Fire + Frost melts. Press ? for the chart.',
+  boss:'The next wave brings a boss. It is slow and very tough, and costs the seal 8 if it gets through.'};
+function rjTipText(id){let t=RJTIPS[id];if(TOUCHON)t=t.replace('Tap or click','Tap').replace(' (or Space)','').replace('Hover over a build or a yōkai (or tap it)','Tap a build or a yōkai');else t=t.replace('Tap or click','Click').replace(' (or tap it)','');return t}
+function rjCoach(ev){if(!RJ)return;const R=rjR(),show=(id,t)=>{if(R.tut[id])return;RJ.tip={id,text:rjTipText(id),t:t||0};if(t)R.tut[id]=1;persist()};
+  if(ev==='build'&&!RJ.builds.length)show('place');
+  else if(ev==='placed'){if(RJ.tip&&RJ.tip.id==='place'){R.tut.place=1;RJ.tip=null}if(RJ.wave===0)show('start')}
+  else if(ev==='wave'){if(RJ.tip&&RJ.tip.id==='start'){R.tut.start=1;RJ.tip=null}if(RJ.wave===1)show('stats',7)}
+  else if(ev==='cleared'){if(RJ.wave===1)show('upgrade',8);if((RJ.wave+1)%5===0)show('boss',8)}
+  else if(ev==='react'){RJ.tips.react=1;show('react',10)}persist()}
+function rjCoachTick(dt){if(RJ.tip&&RJ.tip.t>0){RJ.tip.t-=dt;if(RJ.tip.t<=0)RJ.tip=null}}
+
+/* ================= help: how Rōjō works ================= */
+const RJHELP=[['How Rōjō works',()=>`<p>Yōkai walk the road to the seal. Each one that reaches it costs the seal strength (most cost 1, big ones 2 or 3, bosses 8). If the seal breaks, the defence is over. Hold ${RJN} waves to win.</p>
+  <p>You do not fight here. You place builds on the ground beside the road, and traps on the road, and they do the fighting. Build between waves, then start the next wave when you are ready.</p>
+  <p>Kills and wave bonuses pay mon for more builds and upgrades. Each kind of build has a cap, and three upgrade levels.</p>`],
+  ['Builds',()=>`<table class="rjtab2">${RJORDER.map(k=>{const D=RJB[k];return `<tr><td>${D.k} ${esc(D.n)}</td><td>${D.el?RJEL[D.el].n+' · ':''}${D.role} · cap ${rjCap(k)}${rjLocked(k)?' · <span style="color:#ff9a8a">locked</span>':''}</td></tr>`}).join('')}</table>`],
+  ['Elements and reactions',()=>`<p class="rjsmall">Fire, water, frost, thunder and oil stick to a yōkai for a few seconds. A second element reacts with the first:</p><table class="rjtab2">${Object.values(RJREACT).map(r=>`<tr><td style="color:${r.c}">${r.k} ${r.n}</td><td>${esc(r.d)}</td></tr>`).join('')}</table>`],
+  ['Rewards',()=>`<p>Every defence pays mon to your purse and earns <b>merit</b> (功). Spend merit in the War Council on permanent upgrades and new kinds of build.</p>
+  <p>The first time you hold a gate on each difficulty you also get a Kami-ishi for your characters (stronger on Hard and Oni), and Spirit Keys for the first hold of each gate and each Oni hold. Holding gates also adds two relics to your runs, and earns trophies for the Garrison's window and titles for your name.</p>`]];
+let RJHFROM='talk';
+function rjHelp(i,from){if(from)RJHFROM=from;state='menu';i=Math.max(0,Math.min(RJHELP.length-1,i|0));const [t,f]=RJHELP[i];
+  overlay(`<h3>? ${t} <span class="rjsmall">(${i+1}/${RJHELP.length})</span></h3>${f()}<div class="menu">${i>0?btn('rjHelp','‹ Back',String(i-1),'b2'):''}${i<RJHELP.length-1?btn('rjHelp','Next ›',String(i+1)):''}${btn('rjHelpDone','Done','','b2')}</div>`)}
+
+/* ================= the Garrison ================= */
+let RJTAB='defend';
+function rjTabs(){const R=rjR();return `<div class="rjtabs">${[['defend','守 Defend'],['council',`軍議 War Council · 功${R.merit}`],['honours','誉 Honours'],['help','? How to play'],['board','Board']].map(([t,n])=>`<button class="b2${RJTAB===t?' on':''}" data-a="rjTab" data-v="${t}">${n}</button>`).join('')}</div>`}
+function rjTalk(tab){state='menu';LOBM=false;RJTEAM=0;if(tab)RJTAB=tab;const R=rjR();
+  if(!R.tut.intro){R.tut.intro=1;persist();rjHelp(0,'talk');return}
+  if(RJTAB==='council')return rjCouncil();if(RJTAB==='honours')return rjHonours();if(RJTAB==='board')return rjBoard('talk');
+  const m=R.map,M=RJMAPS[m];if(!rjDiffOpen(m,R.diff))R.diff=0;const d=R.diff,b=R.best[m*3+d],tm=rawTeam();
+  const maps=RJMAPS.map((q,i)=>`<button class="b2${i===m?' on':''}" data-a="rjMap" data-v="${i}">${q.jp} ${esc(q.n)}${R.clr[i]>=0?' <span style="color:'+RJDIFF[R.clr[i]].c+'">✓</span>':''}</button>`).join('');
+  const dif=RJDIFF.map((q,i)=>{const op=rjDiffOpen(m,i);return `<button class="b2${i===d?' on':''}" data-a="rjDiff" data-v="${i}"${op?'':' disabled'} data-tip="${op?`${q.n}: yōkai have ${Math.round(q.hp*100)}% health${q.seal<20?', the seal is weaker':''}. Pay ×${q.pay}.`:`Hold this gate on ${RJDIFF[i-1].n} first.`}"><span style="color:${q.c}">${q.jp}</span> ${q.n}${op?'':' 🔒'}</button>`}).join('');
+  const cmd=tm.map(id=>{const c=RJCMD[id];return c?`<b style="color:${CHARS[id].sc}">${esc(CHARS[id].name)}</b>: ${esc(c[2])}`:''}).filter(Boolean).join(' · ');
+  overlay(`<h3>守 The Garrison · Rōjō</h3>${rjTabs()}<div class="rjtabs">${maps}</div><div class="rjtabs">${dif}</div>
+    <p class="rjsmall">${esc(M.d)} Bosses on waves 5, 10 and 15.</p>
+    <p style="margin:4px 0"><b style="color:#ffd27a">${b?`Your best: ${b.w} wave${b.w===1?'':'s'} held${b.w>=RJN?' (held)':''}, seal ${b.s}`:'You have not held this gate on '+RJDIFF[d].n+' yet.'}</b></p>
+    <p class="rjsmall">Your team's commands: ${cmd||'<i>no team</i>'} <button class="b2" data-a="rjTeam" style="min-height:0;padding:2px 8px;font-size:12px;margin-left:4px">Change team</button></p>
+    <div class="menu">${btn('rjGo','Hold the gate','','',!tm.length)}${btn('mzBack','Back','','b2')}</div>`)}
+{const t0=mzTalk;mzTalk=function(S){if(S&&S.id==='mz_garrison'){rjTalk('defend');return}return t0.apply(this,arguments)}}
 function rjTeam(){RJTEAM=1;teamScreen()}
 {const t0=teamScreen;teamScreen=function(...a){const r=t0.apply(this,a);try{if(RJTEAM&&SPECIAL==='monzen'){for(const b of ovBox.querySelectorAll('[data-a=go]')){b.dataset.a='rjTeamDone';b.textContent='Done'}
   for(const b of ovBox.querySelectorAll('[data-a=title]'))b.dataset.a='rjTeamDone'}}catch(e){}return r}}
-function rjTeamDone(){RJTEAM=0;try{if(rawTeam().length){teamStart();setCharSprites();legend();const C_=CHARS[CH()];SK.q.max=C_.q.cd;SK.e.max=C_.e.cd;P.max=P.hp=teamMaxHP()+lvl('hp');hudS=''}}catch(e){console.error(e)}rjTalk()}
+function rjTeamDone(){RJTEAM=0;try{if(rawTeam().length){teamStart();setCharSprites();legend();const C_=CHARS[CH()];SK.q.max=C_.q.cd;SK.e.max=C_.e.cd;P.max=P.hp=teamMaxHP()+lvl('hp');hudS=''}}catch(e){console.error(e)}rjTalk('defend')}
 
-/* ---------- starting, building, waves ---------- */
-function rjStart(){const R=rjR(),m=Math.min(2,R.map|0);closeOv();LOBM=false;
-  dojoGo(()=>{RJ={map:m,wave:0,phase:'build',t:30,time:0,queue:[],spawnT:0,boost:{},team:TEAM.slice(),dt0:typeof DTIER!=='undefined'?DTIER:0,mon:0,keys:0,endless:false,arrows:[],bosses:0,cleared:0};
-    SPECIAL='rojo';newGame();if(typeof DTIER!=='undefined')DTIER=0;SPECIAL='rojo';floor=1;build();enemies.length=0;spawnQ.length=0;boss=null;gold=150;rjFlow();hudS='';toasts.length=0;
-    banner={text:`守 ${RJMAPS[m].jp} ${RJMAPS[m].n}`,t:2.6};toasts.push({t:'Build between waves: stand on a stone plinth and press Use. Waves start when the timer runs out, or when you tell the seal you are ready.',life:7})})}
-function rjFloorFor(w){return 1+Math.round(w*1.2)}
-function rjType(w){const p=['onibi','kasa','kappa'];if(w>=2)p.push('tengu','kodama');if(w>=3)p.push('roku','kitsune');if(w>=4)p.push('oni','okami');if(w>=6)p.push('kumo','yuki','goho');if(w>=8)p.push('nuri','wanyudo');if(w>=11)p.push('oni','okami','wanyudo');return pick(p)}
-const RJALLB=['general','umibozu','jorogumo','kyubi','yukihime','gasha','otengu','gozu'];
-function rjWave(){RJ.wave++;const w=RJ.wave;RJ.phase='wave';RJ.spawnT=1;floor=rjFloorFor(w);
-  const q=[];if(w%5===0){const L=RJMAPS[RJ.map].boss;q.push({boss:w<=RJWAVES?L[w/5-1]:pick(RJALLB)});for(let k=0;k<3+Math.floor(w/3);k++)q.push({t:rjType(w)})}
-  else for(let k=0;k<5+Math.ceil(1.6*w);k++)q.push({t:rjType(w)});RJ.queue=q;
-  banner={text:w%5===0?`守 Wave ${w} · a boss comes`:`守 Wave ${w}`,t:2};sfx('gong');hudS=''}
-function rjSpawn(){const it=RJ.queue.shift();if(!it)return;const s=pick(RJ.spawns),pos={x:s.x+(Math.random()-.5)*T*.3,y:s.y+(Math.random()-.5)*T*.3};
-  if(it.boss){const b=spawnBoss(it.boss,0);if(b){b.x=pos.x;b.y=pos.y;b.rj=1;b.aw=true;boss=b;rjFreeE(b)}return}
-  const e=spawnE(it.t,pos,0,RJ.wave>=4,true);if(e){e.aw=true;e.rj=1;rjFreeE(e);ring(e.x,e.y,22,'255,120,90',.25)}}
-function rjFreeE(e){const r=e.r*.8;if(!hitW(e.x,e.y,r))return;const tx=Math.floor(e.x/T),ty=Math.floor(e.y/T);for(let k=1;k<=3;k++)for(let dy=-k;dy<=k;dy++)for(let dx=-k;dx<=k;dx++){const x=(tx+dx+.5)*T,y=(ty+dy+.5)*T;if(!hitW(x,y,r)){e.x=x;e.y=y;return}}}
-function rjWaveClear(){const w=RJ.wave,bonus=30+5*w;RJ.cleared=w;gold+=bonus;RJ.seal.hp=Math.min(RJ.seal.max,RJ.seal.hp+5);if(P.hp<P.max)P.hp++;
-  const m=25+5*w;RJ.mon+=m;SAVE.bank+=m;persist();hudS='';
-  if(w===RJWAVES&&!RJ.endless){rjEnd(true);return}
-  RJ.phase='build';RJ.t=20;banner={text:`守 Wave ${w} held · +${bonus} coin`,t:2.2};sfx('relic');
-  if(w%5===0)setTimeout(()=>{if(RJ&&RJ.phase==='build')rjOrders()},700)}
-function rjSealAct(){state='play';if(!RJ)return;if(RJ.phase==='build'){const early=Math.round(Math.max(0,RJ.t)*1.5);if(early>0){gold+=early;nums.push({x:P.x,y:P.y-30,v:'+'+early,life:1,c:'#ffd27a'})}rjWave()}}
+/* the War Council: merit buys permanent upgrades */
+function rjCouncil(){const R=rjR();const cell=k=>{const D=RJB[k],lk=rjLocked(k),r=R.up[k]|0,next=lk?RJUNL:r<3?RJMC[r]:0;
+    return `<button class="rjcell${lk?' lk':''}" data-a="rjCou" data-v="${k}"><span class="rk">${D.k}</span><b>${esc(D.n)}</b><span class="pip">${lk?'🔒':'●'.repeat(r)+'○'.repeat(3-r)}</span><small>${lk?`Unlock · 功${RJUNL}`:r<3?`Next · 功${next}`:'Mastered'}</small></button>`};
+  const gl=Object.entries(RJGL).map(([k,g])=>{const r=R.gl[k]|0,mx=r>=g.c.length,c=g.c[r];return `<button class="rjcell" data-a="rjGlb" data-v="${k}" data-tip="${esc(g.d)}"${mx||R.merit<c?' disabled':''}><b>${esc(g.n)}</b><span class="pip">${'●'.repeat(r)+'○'.repeat(g.c.length-r)}</span><small>${mx?'Mastered':`功${c} · ${esc(g.d)}`}</small></button>`}).join('');
+  overlay(`<h3>軍議 War Council</h3>${rjTabs()}<p class="rjsmall">功 Merit: <b style="color:#ffd27a">${R.merit}</b>. You earn merit for every wave you hold, more on harder gates. Choose a build to see its upgrades.</p>
+    <div class="rjgrid">${RJORDER.map(cell).join('')}</div><div class="rjgrid g4">${gl}</div><div class="menu">${btn('mzBack','Back','','b2')}</div>`)}
+function rjCou(k){state='menu';const R=rjR(),D=RJB[k],lk=rjLocked(k),r=R.up[k]|0;
+  const rows=RJMR[k].map((t,i)=>`<tr><td>${'●'.repeat(i+1)} 功${RJMC[i]}</td><td style="color:${i<r?'#9fe88a':'#f4ead8'}">${esc(t)}${i<r?' ✓':''}</td></tr>`).join('');
+  const act=lk?btn('rjCouBuy',`Unlock · 功${RJUNL}`,k,'',R.merit<RJUNL):r<3?btn('rjCouBuy',`Buy rank ${r+1} · 功${RJMC[r]}`,k,'',R.merit<RJMC[r]):'';
+  overlay(`<h3>${D.k} ${esc(D.n)}</h3><p class="rjsmall">${esc(D.d)}</p><p class="rjsmall">${rjStatLine(k,rjStats({k,lv:0,x:-99,y:-99,tx:-99,ty:-99})).join(' · ')} · cap ${rjCap(k)} · ${rjCost(k,0)} mon</p>
+    <table class="rjtab2">${rows}</table><p class="rjsmall">功 Merit: ${R.merit}</p><div class="menu">${act}${btn('rjTab','Back','council','b2')}</div>`)}
+function rjCouBuy(k){const R=rjR();if(rjLocked(k)){if(R.merit<RJUNL)return;R.merit-=RJUNL;R.unl[k]=1}else{const r=R.up[k]|0;if(r>=3||R.merit<RJMC[r])return;R.merit-=RJMC[r];R.up[k]=r+1}sfx('buy');persist();rjCou(k)}
+function rjGlb(k){const R=rjR(),g=RJGL[k],r=R.gl[k]|0;if(r>=g.c.length||R.merit<g.c[r])return;R.merit-=g.c[r];R.gl[k]=r+1;sfx('buy');persist();rjCouncil()}
 
-/* ---------- builds ---------- */
-function rjSpotLabel(p){if(!RJ)return '';if(p.b){const B_=RJB[p.b.k];return `${B_.k} ${B_.n}${p.b.k==='barr'?` · ${Math.ceil(p.b.hp)}/${p.b.max}`:p.b.k==='cal'?` · ${p.b.uses} left`:''}${RJ.phase==='build'?' · sell':''}`}
-  return RJ.phase==='build'?'築 Build here':'築 Build between waves'}
-function rjBarrMax(){return Math.round(40*(RJ.boost.barr_hp?1.6:1))}
-function rjSpotMenu(p){if(!RJ)return;if(RJ.phase!=='build'){state='play';toasts.push({t:'You can build between waves.',life:2});return}state='menu';RJBM=RJ.spots.indexOf(p);
-  if(p.b){const B_=RJB[p.b.k],ref=Math.floor(B_.cost/2),rep=p.b.k==='barr'&&p.b.hp<p.b.max?Math.ceil((p.b.max-p.b.hp)/p.b.max*B_.cost*.6):0;
-    overlay(`<h3>${B_.k} ${esc(B_.n)}</h3><p>${esc(B_.d)}</p><p class="dimp">Coin: ${gold}</p><div class="menu">${rep?btn('rjRepair',`Repair · ${rep}`,'','',gold<rep):''}${btn('rjSell',`Sell · +${ref}`,'','b2')}${btn('rjBack','Back','','b2')}</div>`);return}
-  const card=k=>{const B_=RJB[k];return `<button class="rcard" style="--tc:${B_.c}" data-a="rjBuild" data-v="${k}"${gold<B_.cost?' disabled':''}><span class="rk">${B_.k}</span><b>${esc(B_.n)}</b><i>${B_.cost} coin</i><small>${esc(B_.d)}</small></button>`};
-  overlay(`<h3>築 Build</h3><p>Coin: <b style="color:#ffd27a">${gold}</b> · wave ${RJ.wave+1} starts in ${Math.ceil(RJ.t)}s</p><div class="rcards">${Object.keys(RJB).map(card).join('')}</div><div class="menu">${btn('rjBack','Back','','b2')}</div>`)}
-function rjBuild(k){const p=RJ&&RJ.spots[RJBM],B_=RJB[k];if(!p||p.b||!B_||gold<B_.cost||RJ.phase!=='build')return;gold-=B_.cost;
-  p.b={k,cd:0,t:0};if(k==='barr'){p.b.hp=p.b.max=rjBarrMax();map[p.ty*MW+p.tx]=11;rjFree(P)}if(k==='cal')p.b.uses=RJ.boost.cal_dmg?60:30;
-  sfx('buy');burst((p.tx+.5)*T,(p.ty+.5)*T,'#d8b070',10,90);if(k==='barr')rjFlow();hudS='';closeOv();state='play'}
-function rjSell(){const p=RJ&&RJ.spots[RJBM];if(!p||!p.b)return;gold+=Math.floor(RJB[p.b.k].cost/2);const was=p.b.k;p.b=null;map[p.ty*MW+p.tx]=0;if(was==='barr')rjFlow();sfx('coin');hudS='';closeOv();state='play'}
-function rjRepair(){const p=RJ&&RJ.spots[RJBM];if(!p||!p.b||p.b.k!=='barr')return;const c=Math.ceil((p.b.max-p.b.hp)/p.b.max*RJB.barr.cost*.6);if(gold<c)return;gold-=c;p.b.hp=p.b.max;sfx('buy');hudS='';closeOv();state='play'}
-/* a barricade is a real obstacle (a solid tile under the drawn fence); whoever stands on the plinth is nudged off it */
-function rjFree(o){if(!hitW(o.x,o.y,9))return;const tx=Math.floor(o.x/T),ty=Math.floor(o.y/T);let best=null,bd=1e9;
-  for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const x=(tx+dx+.5)*T,y=(ty+dy+.5)*T;if(hitW(x,y,10))continue;const d=Math.hypot(x-RJ.seal.x,y-RJ.seal.y)*.05+Math.hypot(dx,dy)*T;if(d<bd){bd=d;best=[x,y]}}if(best){o.x=best[0];o.y=best[1]}}
-function rjMask(fn,a){if(SPECIAL!=='rojo'||!RJ)return fn.apply(this,a);const L=RJ.spots.filter(p=>p.b&&p.b.k==='barr').map(p=>p.ty*MW+p.tx);for(const i of L)map[i]=0;try{return fn.apply(this,a)}finally{for(const i of L)map[i]=11}}
-{const d0=drawSpecialTile;drawSpecialTile=function(i,v,tx,ty,X,Y,d){if(SPECIAL==='rojo'&&v===11){s.drawImage(sty[i]?BIO.fB[d%2]:BIO.fA[d%BIO.fA.length],X,Y);return true}return d0.apply(this,arguments)}}
-{const l0=levelLights;levelLights=function(...a){return rjMask(l0,a)}}
-{const e0=drawLevelEmissive;drawLevelEmissive=function(...a){return rjMask(e0,a)}}
-function rjBreak(p){burst((p.tx+.5)*T,(p.ty+.5)*T,'#8a6a3a',16,160);shake=Math.max(shake,4);sfx('break');p.b=null;map[p.ty*MW+p.tx]=0;rjFlow()}
-function rjBuildsTick(dt){const L=enemies.filter(e=>e.hp>0&&!e.hide&&!(e.dropT>0));const bd=RJ.boost;
-  for(const p of RJ.spots){const b=p.b;if(!b)continue;b.t+=dt;const cx_=(p.tx+.5)*T,cy_=(p.ty+.5)*T;
-    if(b.k==='arch'){b.cd-=dt;if(b.cd<=0){let best=null,bdist=5*T;for(const e of L){const d=Math.hypot(e.x-cx_,e.y-cy_);if(d<bdist){bdist=d;best=e}}
-        if(best){b.cd=1/(bd.arch_rate?1.3:1);const a=Math.atan2(best.y-cy_,best.x-cx_);hurtE(best,2+(bd.arch_dmg?1:0)+Math.floor(RJ.wave/6),Math.cos(a)*60,Math.sin(a)*60,'#ffe0a0','rojo');best.rjAgg=0;RJ.arrows.push({x0:cx_,y0:cy_-26,x1:best.x,y1:best.y-8,t:.14})}else b.cd=.2}}
-    else if(b.k==='bell'){b.cd-=dt;if(b.cd<=0){b.cd=.8;const R_=(3+(bd.bell_rad?1:0))*T;let any=0;for(const e of L)if(Math.hypot(e.x-cx_,e.y-cy_)<R_){applyStatus(e,'chill');any=1}if(any)b.ring=.5}b.ring=(b.ring||0)-dt}
-    else if(b.k==='cal'){for(const e of L){if(e.type==='tengu'||e.type==='onibi'||e.type==='yuki'||e.type==='boss')continue;if(Math.floor(e.x/T)!==p.tx||Math.floor(e.y/T)!==p.ty)continue;e.rjSlow=.3;e.calT=(e.calT||0)-dt;
-        if(e.calT<=0){e.calT=.6;hurtE(e,1+(bd.cal_dmg?1:0),0,0,'#c8d0e0','rojo');b.uses--;if(b.uses<=0){burst(cx_,cy_,'#8a90a0',8,80);p.b=null;break}}}}}
-  for(const a of RJ.arrows)a.t-=dt;RJ.arrows=RJ.arrows.filter(a=>a.t>0)}
+/* Honours: trophies and titles */
+function rjTroHave(){const R=rjR();return RJTROK.filter(k=>{try{return RJTRO[k].ok(R)}catch(e){return false}})}
+function rjTroCase(){const h=rjTroHave();return RJTROK.map(k=>h.includes(k)?k:null)}
+function rjHonours(){const R=rjR(),h=rjTroHave(),RR=rushR(),cur=RR.flair&&RR.flair.title;
+  const cells=RJTROK.map(k=>{const T_=RJTRO[k],ok=h.includes(k);return `<div class="rjcell${ok?'':' lk'}" data-tip="${esc(T_.d)}">${ok&&typeof rjTroURL==='function'?`<img src="${rjTroURL(k)}" alt="">`:'<span class="rk" style="color:#5a4a3a">?</span>'}<b>${esc(T_.n)}</b><small>${esc(T_.d)}</small></div>`}).join('');
+  const tit=Object.entries(RJTITLE).map(([id,[n,how,ok]])=>{const has=(()=>{try{return ok(R)}catch(e){return false}})();return has?btn('rjWear',cur===id?`✓ ${n}`:`Wear "${n}"`,id,'b2'):`<button class="b2" disabled data-tip="${esc(how)}">${esc(n)} 🔒</button>`}).join('');
+  overlay(`<h3>誉 Honours</h3>${rjTabs()}<p class="rjsmall">Trophies fill the Garrison's upstairs window. Titles show next to your name on the boards.</p><div class="rjgrid g4">${cells}</div>
+    <div class="menu" style="flex-wrap:wrap">${tit}${btn('mzBack','Back','','b2')}</div>`)}
+function rjWear(id){const RR=rushR();RR.flair=RR.flair||{};RR.flair.title=RR.flair.title===id?null:id;persist();try{flairPush()}catch(e){}rjHonours()}
 
-/* ---------- yōkai march on the seal unless you get in their way ---------- */
-function rjHitSeal(e,dt,boss_){const S=RJ.seal;e.rjHT=(e.rjHT||0)-dt;if(e.rjHT>0)return;e.rjHT=boss_?1.5:1.2;const dmg=boss_?8:2+Math.floor(RJ.wave/6);
-  S.hp-=dmg;S.flash=.25;nums.push({x:S.x,y:S.y-50,v:'-'+dmg,life:.8,c:'#ff7060'});sfx('hit');e.sq=.3;if(S.hp<=0)rjEnd(false)}
-function rjStep(e,dt,sp){const S=RJ.seal,ds=Math.hypot(S.x-e.x,S.y-e.y);if(ds<S.r+e.r+8){rjHitSeal(e,dt,e.type==='boss');return [0,0]}
-  const tx=Math.floor(e.x/T),ty=Math.floor(e.y/T),D=RJ.ff;let bi=-1,bv=D[ty*MW+tx]>=0?D[ty*MW+tx]:1e9;
-  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const j=(ty+dy)*MW+tx+dx,v=D[j];if(v>=0&&v<bv){bv=v;bi=j}}
-  let gx=S.x,gy=S.y;if(bi>=0){const nx=bi%MW,ny=(bi/MW)|0;const P_=RJ.spots.find(p=>p.tx===nx&&p.ty===ny&&p.b&&p.b.k==='barr');gx=(nx+.5)*T;gy=(ny+.5)*T;
-    if(P_&&Math.hypot(gx-e.x,gy-e.y)<T*1.05+e.r){e.rjHT=(e.rjHT||0)-dt;if(e.rjHT<=0){e.rjHT=1.1;const dmg=e.type==='boss'?8:2+Math.floor(RJ.wave/6);P_.b.hp-=dmg;P_.b.flash=.2;e.sq=.3;sfx('hit');if(P_.b.hp<=0)rjBreak(P_)}return [0,0]}}
-  const dx=gx-e.x,dy=gy-e.y,dl=Math.hypot(dx,dy)||1;e.fs=dx>=0?1:-1;return [dx/dl*sp,dy/dl*sp]}
-{const a0=eAI;eAI=function(e,dt,dx,dy,d){if(!RJ||!e.rj||RJ.phase==='over')return a0.apply(this,arguments);if(e.rjAgg>0){e.rjAgg-=dt;return a0.apply(this,arguments)}
-  if(d<RJAGG){e.rjAgg=2.5;return a0.apply(this,arguments)}
-  if(e.type==='kasa'){/* the umbrella hops its way to the seal */if(e.hop>0){e.hop-=dt;const k=1-e.hop/.45;e.z=Math.sin(k*Math.PI)*18;if(e.hop<=0){e.z=0;burst(e.x,e.y,'#8a6a4a',4,60)}return [e.hvx,e.hvy]}
-    e.z=0;const u=rjStep(e,dt,1);if((u[0]||u[1])&&e.cd<=0){e.cd=(.8+Math.random()*.5)*(e.chill>0?1.6:1)*(e.rjSlow>0?1.5:1);e.hop=.45;e.hvx=u[0]*80/.45;e.hvy=u[1]*80/.45;sfx('hop')}return [0,0]}
-  return rjStep(e,dt,e.spd*(e.chill>0?.5:1)*(e.rjSlow>0?.55:1)*.9)}}
-{const b0=bossAI;bossAI=function(b,dt,dx,dy,d){if(!RJ||!b.rj||RJ.phase==='over')return b0.apply(this,arguments);if(b.rjAgg>0){b.rjAgg-=dt;return b0.apply(this,arguments)}
-  if(d<170){b.rjAgg=4;return b0.apply(this,arguments)}if(b.stun>0)return [0,0];return rjStep(b,dt,Math.max(48,(b.spd||60)*.9)*(b.chill>0?.6:1))}}
-/* hit one and it turns on you */
-{const h0=hurtE;hurtE=function(e,n,kx,ky,col,src){if(RJ&&e&&e.rj&&(src==='p'||src==='c'))e.rjAgg=e.type==='boss'?4:3;return h0.apply(this,arguments)}}
-/* bosses here give no Spirit Key, no story beat, no chest or stairs */
-{const k0=killE;killE=function(e){if(RJ&&e&&e.type==='boss'&&!e.mini){e._stk=1;RJ.bosses++}return k0.apply(this,arguments)}}
-{const u0=unlockRoom;unlockRoom=function(r){if(RJ)return;return u0.apply(this,arguments)}}
-
-/* ---------- the turn of each frame ---------- */
-{const u0=update;update=function(dt){const r=u0.apply(this,arguments);try{if(RJ&&SPECIAL==='rojo'&&state==='play'&&RJ.phase!=='over'){RJ.time+=dt;RJ.seal.flash-=dt;
-  for(const p of RJ.spots)if(p.b&&p.b.flash>0)p.b.flash-=dt;for(const e of enemies)if(e.rjSlow>0)e.rjSlow-=dt;
-  if(RJ.phase==='build'){RJ.t-=dt;if(RJ.t<=0)rjWave()}
-  else if(RJ.phase==='wave'){if(RJ.queue.length){RJ.spawnT-=dt;if(RJ.spawnT<=0){rjSpawn();RJ.spawnT=Math.max(.55,1.15-RJ.wave*.03)}}
-    else if(!enemies.some(e=>e.hp>0)&&!spawnQ.length)rjWaveClear()}
-  rjBuildsTick(dt)}}catch(e){console.error(e)}rjHud();return r}}
-/* your team falls: carried back to the gate, and the seal takes the blow */
-{const d0=die;die=function(){if(!RJ)return d0.apply(this,arguments);if(RJ.phase==='over')return;
-  P.hp=Math.max(1,Math.ceil(P.max/2));P.x=RJ.seal.x-T*1.5;P.y=RJ.seal.y+T*.3;rjFree(P);P.inv=2.5;P.kx=P.ky=0;state='play';
-  RJ.seal.hp-=15;RJ.seal.flash=.4;banner={text:'守 Carried back to the gate · the seal takes the blow',t:2.4};shake=8;if(RJ.seal.hp<=0)rjEnd(false)}}
-{const d0=descend;descend=function(){if(RJ)return;return d0.apply(this,arguments)}}
-{const a0=autosave;autosave=function(){if(RJ||SPECIAL==='rojo')return;return a0.apply(this,arguments)}}
-{const p0=pauseScreen;pauseScreen=function(...a){const r=p0.apply(this,a);try{if(RJ&&ovBox){const p=ovBox.querySelector('h3+p');if(p)p.textContent=`守 Rōjō · ${RJMAPS[RJ.map].n} · wave ${RJ.wave}${RJ.endless?'':' of '+RJWAVES} · seal ${Math.ceil(RJ.seal.hp)}/${RJ.seal.max}`;
-  const sq=ovBox.querySelector('[data-a="saveQuit"]');if(sq)sq.remove();const q=ovBox.querySelector('[data-a="quit"]');if(q)q.textContent='Abandon the defence'}}catch(e){}return r}}
-
-/* ---------- Garrison orders after a boss: a relic, paired with a boost for one kind of build ---------- */
-let RJORD=null;
-function rjOrders(){state='menu';const keys=shuffle(Object.keys(RJBOOST).filter(k=>!RJ.boost[k]||k==='seal')).slice(0,3),rel=relicRolls(3,{min:'rare',leg:20});
-  RJORD=keys.map((k,i)=>({k,r:rel[i]}));
-  const card=(o,i)=>o.r?`<button class="rcard" style="--tc:#ffd27a" data-a="rjOrder" data-v="${i}"><span class="rk">${o.r.k||'令'}</span><b>${esc(o.r.name)}</b><i>ORDER</i><small>${esc(o.r.desc||'')}<br><br><b style="color:#ffd27a">${esc(RJBOOST[o.k])}</b></small></button>`:'';
-  overlay(`<h3>令 A Garrison order</h3><p>The boss is down. Take one order: a relic for you, and a boost for one kind of build.</p><div class="rcards">${RJORD.map(card).join('')}</div>`)}
-function rjOrder(i){const o=RJORD&&RJORD[i];RJORD=null;if(!o||!RJ)return;if(o.r){grantRelic(o.r)}RJ.boost[o.k]=1;
-  if(o.k==='barr_hp')for(const p of RJ.spots)if(p.b&&p.b.k==='barr'){p.b.max=rjBarrMax();p.b.hp=p.b.max}
-  if(o.k==='seal'){RJ.seal.max+=30;RJ.seal.hp=RJ.seal.max;RJ.boost.seal=0}
-  sfx('relic');hudS='';closeOv();state='play';rjCap()}
-function rjCap(){try{if(rlHeld().length<=RLCAP)return;const sp=SPECIAL;SPECIAL=null;try{capScreen()}finally{SPECIAL=sp}}catch(e){console.error(e)}}
-
-/* ---------- the end: rewards, results, the board ---------- */
-function rjEnd(win){if(!RJ||RJ.phase==='over')return;const X=RJ,R=rjR();X.phase='over';state='menu';const held=X.cleared,seal=Math.max(0,Math.ceil(X.seal.hp)),un=[];
-  const B0=R.best[X.map],better=held>0&&(!B0||held>B0.w||(held===B0.w&&seal>B0.s));if(better)R.best[X.map]={w:held,s:seal,t:Math.round(X.time),at:Date.now()};
-  if(held>=RJWAVES&&!R.full[X.map]){R.full[X.map]=1;SAVE.gkeys=(SAVE.gkeys||0)+1;X.keys++;un.push('鍵 First time holding this gate: a Spirit Key')}
-  persist();RJLAST={map:X.map,held,seal,t:Math.round(X.time),win,better,mon:X.mon,keys:X.keys,un,team:X.team.slice(0,3),endless:X.endless};
-  if(win){sfx('gong');rjVictory()}else{sfx('dim');RJ=null;if(typeof DTIER!=='undefined')DTIER=X.dt0;rjResults();rjPost()}}
-function rjVictory(){const L=RJLAST;state='menu';
-  overlay(`<h3>守 The gate held</h3><p>All ${RJWAVES} waves held on ${esc(RJMAPS[L.map].n)}, with the seal at <b>${L.seal}</b>. Time ${rjTime(L.t)}.</p>
-    <p class="rrew">Earned <b>${L.mon}</b> mon${L.keys?` · <b>鍵 ${L.keys}</b> Spirit Key`:''}</p>${L.un.length?`<p class="rrew" style="color:#ffd27a">${L.un.map(esc).join(' · ')}</p>`:''}
-    <p class="dimp">Keep holding for an endless score, or leave as the victor. Your board score is the waves held.</p>
-    <div class="menu">${btn('rjEndless','Keep holding (endless)')}${btn('rjLeave','Leave as the victor','','b2')}</div>`)}
-function rjEndless(){if(!RJ)return;RJ.endless=true;RJ.phase='build';RJ.t=20;closeOv();state='play';banner={text:'守 Endless · hold as long as you can',t:2.4}}
-function rjLeave(){const X=RJ;if(X){RJLAST.held=X.cleared;RJ=null;if(typeof DTIER!=='undefined')DTIER=X.dt0}rjResults();rjPost()}
-function rjResults(){const L=RJLAST;if(!L)return;state='menu';const M=RJMAPS[L.map];
+/* ================= the end of a defence: rewards ================= */
+const RJGEM={phys:'iwa',fire:'homura',water:'mizu',frost:'kori',volt:'ikazuchi',wind:'kaze',oil:'homura'};
+function rjEnd(win){if(!RJ||RJ.phase==='over'||RJ.phase==='won')return;if(win){RJ.phase='won';state='menu';sfx('gong');rjVictory();return}RJ.phase='over';sfx('dim');rjFinish()}
+function rjVictory(){state='menu';const X=RJ;overlay(`<h3>守 The gate held</h3><p>All ${RJN} waves held on ${esc(RJMAPS[X.map].n)} (${RJDIFF[X.diff].n}), seal at <b>${rjSealNow()}/${X.sealMax}</b>.</p>
+  <p class="rjsmall">Keep holding for an endless score (boards rank by waves held), or leave as the victor. Your rewards are counted when you leave.</p>
+  <div class="menu">${btn('rjEndless','Keep holding (endless)')}${btn('rjLeave','Leave as the victor','','b2')}</div>`)}
+function rjFinish(){const X=RJ;if(!X)return;const R=rjR(),m=X.map,d=X.diff,D=RJDIFF[d],held=X.cleared|0,won=held>=RJN,un=[],seal=rjSealNow();
+  const tro0=rjTroHave(),tit0=Object.keys(RJTITLE).filter(id=>{try{return RJTITLE[id][2](R)}catch(e){return false}});
+  let merit=Math.floor(held*.6*D.merit)+(won?Math.round(4*D.merit):0)+(won&&X.stats.lost===0?2:0),keys=0,pay=0,gem=null;
+  for(let w=1;w<=held;w++)pay+=Math.round((20+4*w)*D.pay);
+  if(won){const tally={};for(const b of X.builds){const el=RJB[b.k].el||'phys';tally[el]=(tally[el]||0)+(b.dmgDone||0)}const top=Object.entries(tally).sort((a,c)=>c[1]-a[1])[0];const g=RJGEM[top?top[0]:'phys']||'iwa';
+    const fk=m+':'+d;if(!R.first[fk]){R.first[fk]=1;merit+=5;gem=[g,d+1]}else if(Math.random()<[.25,.6,1][d])gem=[g,d===2?2:1];
+    if(gem){try{kAdd(gem[0],gem[1])}catch(e){}const K=KAMI[gem[0]];un.push(`石 Kami-ishi: ${K?K.jp+' '+K.n:gem[0]} ${KTIER[gem[1]]}`)}
+    if(R.clr[m]<0){keys++;un.push('鍵 First hold of this gate: a Spirit Key')}if(d===2&&R.clr[m]<2){keys++;un.push('鍵 First Oni hold of this gate: a Spirit Key')}
+    R.clr[m]=Math.max(R.clr[m],d);if(X.stats.lost===0)R.flaw++;if(X.stats.maxBuilds<=8)R.frugal++;
+    if(!R.knot){R.knot=1;rjRelicsOn();un.push('結 The Elemental Knot now turns up in your runs')}if(d>=1&&!R.vang){R.vang=1;rjRelicsOn();un.push("先 The Vanguard's Banner now turns up in your runs")}}
+  if(X.endless)R.endw=Math.max(R.endw,X.wave);R.rmax=Math.max(R.rmax,X.stats.reacts);R.rtot+=X.stats.reacts;R.runs++;
+  SAVE.gkeys=(SAVE.gkeys||0)+keys;SAVE.bank+=pay;R.merit+=merit;
+  const bk=m*3+d,B0=R.best[bk],better=held>0&&(!B0||held>B0.w||(held===B0.w&&seal>B0.s));if(better)R.best[bk]={w:held,s:seal,t:Math.round(X.time)};
+  for(const k of rjTroHave())if(!tro0.includes(k))un.push(`誉 Trophy: ${RJTRO[k].n}`);
+  for(const id of Object.keys(RJTITLE)){let ok=false;try{ok=RJTITLE[id][2](R)}catch(e){}if(ok&&!tit0.includes(id))un.push(`Title earned: ${RJTITLE[id][0]}`)}
+  persist();RJLAST={map:m,diff:d,held,seal,sealMax:X.sealMax,t:Math.round(X.time),won,better,merit,pay,keys,un,team:X.team.slice(0,3),endless:X.endless,reacts:X.stats.reacts,kills:X.stats.kills,leaks:X.stats.leaks,top:Object.entries(X.stats.react).sort((a,c)=>c[1]-a[1]).slice(0,3)};
+  RJ=null;if(typeof DTIER!=='undefined')DTIER=X.dt0;enemies.length=0;boss=null;rjTipHide();rjResults();rjPost()}
+function rjResults(){const L=RJLAST;if(!L)return;state='menu';const M=RJMAPS[L.map],D=RJDIFF[L.diff];
   const net=!SAVE.acct?'Create an account to post to the board.':L.held<1?'Hold at least one wave to get on the board.':(L.net||'Posting to the board…');
-  overlay(`<h3>${L.held>=RJWAVES?'守 The gate held':'守 The seal broke'}</h3><p>${M.jp} ${esc(M.n)} · Waves held <b>${L.held}</b> · Seal <b>${L.seal}</b> · Time ${rjTime(L.t)}${L.better?' · <span style="color:#ffd27a">New personal best</span>':''}</p>
-    <p class="rrew">Earned <b>${L.mon}</b> mon${L.keys?` · <b>鍵 ${L.keys}</b> Spirit Key`:''}</p>${L.un.length&&L.held<RJWAVES?`<p class="rrew" style="color:#ffd27a">${L.un.map(esc).join(' · ')}</p>`:''}<p class="dimp" id="rjNet">${esc(net)}</p>
-    <div class="menu">${btn('rjAgain','Try again')}${btn('rjBoard','Board','res','b2')}${btn('rjHome','Back to the Gate Market','','b2')}</div>`)}
+  const rx=L.top.length?L.top.map(([k,n])=>`${RJREACT[k].k} ${RJREACT[k].n} ×${n}`).join(' · '):'none';
+  overlay(`<h3>${L.won?'守 The gate held':'守 The seal broke'}</h3><p>${M.jp} ${esc(M.n)} · <span style="color:${D.c}">${D.n}</span> · Waves held <b>${L.held}</b> · Seal <b>${L.seal}/${L.sealMax}</b> · ${Math.floor(L.t/60)}:${String(L.t%60).padStart(2,'0')}${L.better?' · <span style="color:#ffd27a">New best</span>':''}</p>
+    <p class="rjsmall">${L.kills} kills · ${L.leaks} got through · reactions ${L.reacts} (${rx})</p>
+    <p class="rrew">Pay <b>${L.pay}</b> mon · <b>功${L.merit}</b> merit${L.keys?` · <b>鍵 ${L.keys}</b>`:''}</p>${L.un.length?`<p class="rrew" style="color:#ffd27a">${L.un.map(esc).join('<br>')}</p>`:''}<p class="rjsmall" id="rjNet">${esc(net)}</p>
+    <div class="menu">${btn('rjAgain','Try again')}${btn('rjCouncilGo','War Council','','b2')}${btn('rjBoard','Board','res','b2')}${btn('rjHome','Back to the Gate Market','','b2')}</div>`)}
 function rjNet(msg){if(RJLAST)RJLAST.net=msg;const el=document.getElementById('rjNet');if(el)el.textContent=msg}
-async function rjFetch(m){const top=await (await fetch(`${RJURL}?select=name,waves,seal_hp,time_s,player_id&map=eq.${m|0}&order=waves.desc,seal_hp.desc,time_s.asc&limit=100`,{headers:mpH()})).json();
+async function rjFetch(bk){const top=await (await fetch(`${RJURL}?select=name,waves,seal_hp,time_s,player_id&map=eq.${bk|0}&order=waves.desc,seal_hp.desc,time_s.asc&limit=100`,{headers:mpH()})).json();
   if(!Array.isArray(top))throw new Error('board');try{if(typeof flairFetch==='function')await flairFetch(top.slice(0,10).map(r=>r.player_id))}catch(e){}return top}
 const rjMyRank=top=>{const i=SAVE.acct?top.findIndex(r=>r.player_id===SAVE.acct.id):-1;return i>=0?i+1:0};
-function rjPost(){const L=RJLAST;if(!L||!SAVE.acct||L.held<1)return;const a={...mpAuth(),p_map:L.map,p_waves:L.held,p_seal:L.seal,p_time:Math.max(L.t,L.held*15),p_team:L.team};
-  rpc('post_rojo_run',a).then(v=>rjFetch(L.map).then(top=>{const rk=rjMyRank(top),at=rk?` · #${rk} on the board`:'';rjNet(v==='kept'?`Your best on the board still stands${at}`:v==='best'?`New best on the board${at}`:`Posted to the board${at}`)}).catch(()=>rjNet('Posted to the board')))
-    .catch(e=>{if(e.srv){rjNet('The board turned this run down.');return}SAVE.rjQ=a;persist();rjNet('Offline: the board will be updated next time you are online.')})}
-let RJFROM='monzen',RJBT=0;
-function rjBoard(from,m){state='menu';if(from)RJFROM=from;RJBT=m!=null?m:RJFROM==='res'&&RJLAST?RJLAST.map:rjR().map|0;const bt=RJBT;
-  const tabs=RJMAPS.map((M,i)=>`<button class="b2${i===bt?' on':''}" data-a="rjBT" data-v="${i}">${M.jp} ${esc(M.n)}</button>`).join('');
-  overlay(`<h3>守 Rōjō board</h3><div class="rtabs">${tabs}</div><p class="dimp">Most waves held, then most seal left, then fastest.</p><div id="rjRows"><p>Loading…</p></div><div class="menu">${btn('rjBack2','Back','','b2')}</div>`);
-  const flush=SAVE.rjQ&&SAVE.acct?rpc('post_rojo_run',SAVE.rjQ).then(()=>{SAVE.rjQ=null;persist()}).catch(e=>{if(e.srv){SAVE.rjQ=null;persist()}}):Promise.resolve();
-  flush.then(()=>rjFetch(bt)).then(top=>{const el=document.getElementById('rjRows');if(!el||RJBT!==bt)return;const me=SAVE.acct?SAVE.acct.id:null,rk=rjMyRank(top);
+function rjPost(){const L=RJLAST;if(!L||!SAVE.acct||L.held<1)return;const bk=L.map*3+L.diff,a={...mpAuth(),p_map:bk,p_waves:L.held,p_seal:L.seal,p_time:Math.max(L.t,L.held*15),p_team:L.team};
+  rpc('post_rojo_run',a).then(v=>rjFetch(bk).then(top=>{const rk=rjMyRank(top),at=rk?` · #${rk} on the board`:'';rjNet(v==='kept'?`Your best on the board still stands${at}`:v==='best'?`New best on the board${at}`:`Posted to the board${at}`)}).catch(()=>rjNet('Posted to the board')))
+    .catch(e=>{if(e.srv){rjNet('The board turned this defence down.');return}SAVE.rjQ2=a;persist();rjNet('Offline: the board will be updated next time you are online.')})}
+let RJFROM='talk',RJBM=0,RJBDF=0;
+function rjBoard(from,m,d){state='menu';if(from)RJFROM=from;const R=rjR();if(m!=null)RJBM=m;else if(from)RJBM=from==='res'&&RJLAST?RJLAST.map:R.map;if(d!=null)RJBDF=d;else if(from)RJBDF=from==='res'&&RJLAST?RJLAST.diff:R.diff;
+  const bk=RJBM*3+RJBDF;const tabs=RJMAPS.map((M,i)=>`<button class="b2${i===RJBM?' on':''}" data-a="rjBT" data-v="${i}">${M.jp} ${esc(M.n)}</button>`).join(''),dt=RJDIFF.map((q,i)=>`<button class="b2${i===RJBDF?' on':''}" data-a="rjBD" data-v="${i}"><span style="color:${q.c}">${q.jp}</span> ${q.n}</button>`).join('');
+  overlay(`<h3>守 Rōjō board</h3>${RJFROM==='talk'?rjTabs():''}<div class="rjtabs">${tabs}</div><div class="rjtabs">${dt}</div><p class="rjsmall">Most waves held, then most seal left, then fastest.</p><div id="rjRows"><p>Loading…</p></div><div class="menu">${btn('rjBack2','Back','','b2')}</div>`);
+  const flush=SAVE.rjQ2&&SAVE.acct?rpc('post_rojo_run',SAVE.rjQ2).then(()=>{SAVE.rjQ2=null;persist()}).catch(e=>{if(e.srv){SAVE.rjQ2=null;persist()}}):Promise.resolve();
+  flush.then(()=>rjFetch(bk)).then(top=>{const el=document.getElementById('rjRows');if(!el||RJBM*3+RJBDF!==bk)return;const me=SAVE.acct?SAVE.acct.id:null,rk=rjMyRank(top);
     const nm=r=>typeof flairName==='function'?flairName(r.name,r.player_id):esc(r.name||'?');
     const row=(r,i)=>`<div class="rrow${r.player_id===me?' me':''}"><span>${i+1}. ${nm(r)}</span><span>${r.waves} wave${r.waves===1?'':'s'} · seal ${r.seal_hp}</span></div>`;
-    el.innerHTML=top.length?`<div class="rgrid">${top.slice(0,10).map(row).join('')}</div>${rk>10?`<p>You: <b>#${rk}</b> · ${top[rk-1].waves} waves · seal ${top[rk-1].seal_hp}</p>`:''}`:'<p>No one has held this gate yet.</p>';
-    if(!SAVE.acct)el.insertAdjacentHTML('beforeend','<p class="dimp">Create an account to post your own holds.</p>')})
-    .catch(()=>{const el=document.getElementById('rjRows');const b=rjR().best[bt];if(el)el.innerHTML=`<p>Couldn't reach the board.${b?` Your best on this device: ${b.w} waves, seal ${b.s}.`:''}</p>`})}
-function rjHome(){closeOv();dojoGo(()=>{RJ=null;SPECIAL='monzen';newGame();SPECIAL='monzen';build();const g_=SPX&&SPX.acts.find(q=>q.id==='mz_garrison');P.x=(g_?g_.x:26.5)*T;P.y=((g_?g_.y:14.4)+1)*T;P.face={x:0,y:-1};camX=P.x;camY=P.y;specCam();banner=null;toasts.length=0})}
+    el.innerHTML=top.length?`<div class="rgrid">${top.slice(0,10).map(row).join('')}</div>${rk>10?`<p>You: <b>#${rk}</b> · ${top[rk-1].waves} waves · seal ${top[rk-1].seal_hp}</p>`:''}`:'<p>No one has held this gate on this difficulty yet.</p>';
+    if(!SAVE.acct)el.insertAdjacentHTML('beforeend','<p class="rjsmall">Create an account to post your own holds.</p>')})
+    .catch(()=>{const el=document.getElementById('rjRows');const b=R.best[bk];if(el)el.innerHTML=`<p>Couldn't reach the board.${b?` Your best on this device: ${b.w} waves, seal ${b.s}.`:''}</p>`})}
+function rjHome(){closeOv();rjTipHide();dojoGo(()=>{RJ=null;SPECIAL='monzen';newGame();SPECIAL='monzen';build();const g_=SPX&&SPX.acts.find(q=>q.id==='mz_garrison');P.x=(g_?g_.x:26.5)*T;P.y=((g_?g_.y:14.4)+1)*T;P.face={x:0,y:-1};camX=P.x;camY=P.y;specCam();banner=null;toasts.length=0})}
 
-/* ---------- drawing ---------- */
-const rjTX=tx=>tx*16-CX,rjTY=ty=>ty*16-CY;
-function rjGround(){if(!RJ)return;const t=floorT;
-  for(const sp of RJ.spawns){const X=Math.round(sp.x*A)-CX,Y=Math.round(sp.y*A)-CY,p=.5+.5*Math.sin(t*3);pr(X-7,Y-7,14,14,`rgba(200,40,40,${.12+.1*p})`);pr(X-5,Y-5,10,10,`rgba(255,90,70,${.12+.08*p})`)}
-  for(const p of RJ.spots){const X=rjTX(p.tx),Y=rjTY(p.ty);
-    if(!p.b||p.b.k==='cal'){pr(X+1,Y+3,15,13,'rgba(0,0,0,.35)');pr(X+1,Y+2,14,13,'#24202a');pr(X+2,Y+3,12,8,'#6e6876');pr(X+2,Y+3,12,1,'#948e9c');pr(X+2,Y+11,12,3,'#4a4552');
-      pr(X+5,Y+5,6,4,'#5a5462');pr(X+6,Y+6,4,2,'#77717f');
-      if(!p.b&&RJ.phase==='build'){const a=.45+.35*Math.sin(t*4+p.tx);s.strokeStyle=`rgba(255,210,122,${a})`;s.lineWidth=1;s.strokeRect(X+1.5,Y+1.5,13,13)}}
-    if(p.b&&p.b.k==='cal'){const u=p.b.uses/(RJ.boost.cal_dmg?60:30);[[4,4],[9,3],[11,8],[5,9],[8,11],[3,7],[12,12]].forEach(([a,b],k)=>{if(k/7<u+.1){pr(X+a,Y+b,2,2,'#2a2a30');pr(X+a,Y+b,1,1,'#c8d0e0')}})}
-    if(p.b&&p.b.k==='bell'&&p.b.ring>0){const R_=(3+(RJ.boost.bell_rad?1:0))*16,cx_=X+8,cy_=Y+8;s.strokeStyle=`rgba(255,220,150,${p.b.ring*.6})`;s.lineWidth=1;s.beginPath();s.arc(cx_,cy_,R_*(1-p.b.ring*.6),0,TAU);s.stroke()}}}
-function rjDrawBarr(p){const X=rjTX(p.tx),Y=rjTY(p.ty),f=p.b.flash>0;const W='#7a5432',L='#a87a4a',D='#3a2414';
-  pr(X-1,Y+12,18,3,'rgba(0,0,0,.35)');for(const x of [1,7,13]){pr(X+x-1,Y-3,4,17,D);pr(X+x,Y-2,2,15,f?'#fff':W);pr(X+x,Y-2,1,15,f?'#fff':L);pr(X+x,Y-4,2,2,D)}
-  pr(X-1,Y+1,18,3,D);pr(X,Y+2,16,1,f?'#fff':L);pr(X-1,Y+8,18,3,D);pr(X,Y+9,16,1,f?'#fff':W);
-  if(p.b.hp<p.b.max){pr(X,Y-8,16,3,'#140c10');pr(X+1,Y-7,Math.max(0,Math.round(14*p.b.hp/p.b.max)),1,'#e0a040')}}
-function rjDrawArch(p){const X=rjTX(p.tx),Y=rjTY(p.ty);const D='#2a1a10',W='#6a4a2c',L='#9a6e40';
-  pr(X,Y+12,16,3,'rgba(0,0,0,.35)');pr(X+1,Y-14,2,28,D);pr(X+13,Y-14,2,28,D);pr(X+2,Y-13,1,26,W);pr(X+13,Y-13,1,26,W);
-  for(let k=0;k<3;k++)pline(X+3,Y-8+k*8,X+12,Y-4+k*8,'#4a3020');
-  pr(X-1,Y-17,18,4,D);pr(X,Y-16,16,2,L);pr(X-3,Y-22,22,4,D);pr(X-2,Y-21,20,2,'#3a3446');pr(X+2,Y-24,12,2,D);
-  pr(X+6,Y-15,4,3,'#e8c070')}
-function rjDrawBell(p){const X=rjTX(p.tx),Y=rjTY(p.ty),sw=Math.round(Math.sin(floorT*3+p.tx)*(p.b.ring>0?1.5:.5));const D='#2a1a10';
-  pr(X,Y+12,16,3,'rgba(0,0,0,.35)');pr(X+1,Y-16,2,30,D);pr(X+13,Y-16,2,30,D);pr(X-1,Y-18,18,3,D);pr(X,Y-17,16,1,'#8a5a32');
-  pr(X+7+sw,Y-15,2,3,D);pr(X+4+sw,Y-12,8,10,D);pr(X+5+sw,Y-11,6,8,'#b07a30');pr(X+5+sw,Y-11,2,8,'#e0b060');pr(X+4+sw,Y-3,8,2,'#7a4a1c')}
-function rjDrawSeal(){const S=RJ.seal,X=rjTX(S.tx),Y=rjTY(S.ty),f=S.flash>0,k=S.hp/S.max,gl=.55+.25*Math.sin(floorT*2.4);
-  const D='#140a08',R_='#9a2a22',Rl='#c8443a';pr(X-14,Y+13,44,4,'rgba(0,0,0,.4)');
-  pr(X-13,Y-30,5,44,D);pr(X+24,Y-30,5,44,D);pr(X-12,Y-29,3,42,R_);pr(X+25,Y-29,3,42,R_);pr(X-12,Y-29,1,42,Rl);pr(X+25,Y-29,1,42,Rl);
-  pr(X-18,Y-36,52,5,D);pr(X-17,Y-35,50,3,R_);pr(X-17,Y-35,50,1,Rl);pr(X-14,Y-27,44,3,D);pr(X-13,Y-26,42,1,R_);
-  const c=f?'#ffffff':k>.5?`rgba(255,232,170,${gl})`:k>.25?`rgba(255,180,110,${gl})`:`rgba(255,110,90,${gl})`;
-  pr(X-8,Y-22,32,32,'rgba(255,220,150,.06)');pr(X+2,Y-22,12,30,D);pr(X+3,Y-21,10,28,f?'#fff':'#efe4c8');pr(X+3,Y-21,10,2,c);pr(X+3,Y+5,10,2,c);
-  for(let i=0;i<5;i++)pr(X+5+((i*3)%6),Y-17+i*5,4+(i%2),1,'#8a1e1a');pr(X+7,Y-12,2,9,'#2a1a14');
-  if(k<.6)pline(X+4,Y-18,X+9,Y-8,'#5a4030');if(k<.35)pline(X+11,Y-6,X+6,Y+4,'#5a4030')}
-{const g0=drawSpecialGround;drawSpecialGround=function(){if(SPECIAL==='rojo'&&SPX){rjGround();return}return g0()}}
-{const t0=drawSpecialTop;drawSpecialTop=function(){if(SPECIAL==='rojo'&&SPX){if(RJ){for(const a of RJ.arrows){const x0=Math.round(a.x0*A)-CX,y0=Math.round(a.y0*A)-CY,x1=Math.round(a.x1*A)-CX,y1=Math.round(a.y1*A)-CY;pline(x0,y0,x1,y1,'#ffe8b0')}}actMarker&&actMarker();return}return t0()}}
-{const e0=specEnts;specEnts=function(){const E=e0();if(SPECIAL!=='rojo'||!SPX||!RJ)return E;const lo={ra:.001,noShadow:1};
-  E.push({x:RJ.seal.x,y:RJ.seal.y+T*.4,sw:80,sh:90,sprFn:rjDrawSeal,lo});
-  for(const p of RJ.spots){if(!p.b||p.b.k==='cal')continue;const fn=p.b.k==='barr'?rjDrawBarr:p.b.k==='arch'?rjDrawArch:rjDrawBell;E.push({x:(p.tx+.5)*T,y:(p.ty+.9)*T,sw:40,sh:60,sprFn:()=>p.b&&fn(p),lo})}return E}}
-{const a0=sceneAmb;sceneAmb=function(){return SPECIAL==='rojo'?[58,50,64]:a0()}}
-{const a0=specLightAmb;specLightAmb=function(){return SPECIAL==='rojo'?80-Math.max(10,24-floor):a0()}}
-{const l0=specLights;specLights=function(){const L=l0();if(SPECIAL!=='rojo'||!RJ)return L;const S=RJ.seal,k=S.hp/S.max;
-  L.push({x:S.x,y:S.y-30,r:170,c:k>.4?'255,214,150':'255,120,90',i:.85+(S.flash>0?.4:0)});for(const sp of RJ.spawns)L.push({x:sp.x,y:sp.y,r:90,c:'255,80,60',i:.5});
-  for(const p of RJ.spots)if(p.b&&(p.b.k==='arch'||p.b.k==='bell'))L.push({x:(p.tx+.5)*T,y:(p.ty-.3)*T,r:70,c:'255,200,130',i:.45});
-  L.push({x:P.x,y:P.y-10,r:110,c:'255,226,190',i:.35});return L}}
-{const s0=stepSurf;stepSurf=function(){return SPECIAL==='rojo'&&P?'stone':s0()}}
-{const p0=specPost;specPost=function(){if(SPECIAL!=='rojo')return p0.apply(this,arguments);SPDONE={};if(SPX.view){camX=P.x;camY=P.y;specCam()}}}
+/* ================= relics the Garrison adds to your runs ================= */
+const RJKNOT={id:'rknot',k:'結',name:'Elemental Knot',desc:'Hits on a yōkai that is burning, chilled or shocked deal 20% more damage, or 50% more if it has two of them.'};
+const RJVANG={id:'rvang',k:'先',name:"Vanguard's Banner",desc:'Your first hit on each yōkai deals double damage.'};
+function rjRelicsOn(){const R=rjR();if(R.knot&&!RELICS.some(r=>r.id==='rknot')){RELICS.push(RJKNOT);RTIER.rknot='rare'}if(R.vang&&!RELICS.some(r=>r.id==='rvang')){RELICS.push(RJVANG);RTIER.rvang='legendary'}}
+try{rjRelicsOn()}catch(e){}
+{const he=hurtE;hurtE=function(e,n,kx,ky,col,src){try{if(e&&(src==='p'||src==='c')&&n>0){if(relics.rknot){const c=(e.burn>0)+(e.chill>0)+(e.shock>0);if(c)arguments[1]=n*=(c>=2?1.5:1.2)+.1*(RLV('rknot')-1)}
+  if(relics.rvang&&!e.vgHit&&e.hp>0){e.vgHit=1;arguments[1]=n*2}}}catch(x){}return he.apply(this,arguments)}}
 
-/* ---------- the HUD: the seal's health under the boss bar; on desktop "Floor" becomes the wave and "Mon" the coin ---------- */
-let RJHUDS='';
-function rjHud(){try{const fl=flEl.parentNode.firstChild,gd=gdEl.parentNode.firstChild;
-  if(RJ){const t=`${RJ.wave}|${gold}`;if(t===RJHUDS)return;RJHUDS=t;fl.textContent='Wave ';flEl.textContent=RJ.endless?`${RJ.wave}`:`${RJ.wave} / ${RJWAVES}`;gd.textContent='Coin ';gdEl.textContent=gold}
-  else if(RJHUDS){RJHUDS='';fl.textContent='Floor ';gd.textContent='Mon ';hudS=''}}catch(e){}}
-{const h0=hud;hud=function(){const k0=hudS,r=h0.apply(this,arguments);if(hudS!==k0)RJHUDS='';rjHud();return r}}
-{const b0=blit;blit=function(){const r=b0.apply(this,arguments);try{if(RJ&&SPECIAL==='rojo'&&(state==='play'||state==='pause')){const z=DPR,S=RJ.seal,w=Math.min(300,cv.width/z*.4),x=cv.width/2-w*z/2,y=(boss?62:14)*z;
-  cx.save();cx.fillStyle='rgba(16,8,4,.75)';cx.fillRect(x-3*z,y-3*z,w*z+6*z,30*z);cx.fillStyle='#3a1410';cx.fillRect(x,y+12*z,w*z,7*z);
-  const k=Math.max(0,S.hp/S.max);cx.fillStyle=k>.5?'#e8b860':k>.25?'#e08040':'#e04838';cx.fillRect(x,y+12*z,w*z*k,7*z);
-  cx.font=`${11*z}px DotGothic16,monospace`;cx.textBaseline='top';cx.textAlign='left';cx.fillStyle='#ffe0a0';cx.fillText(`封 Seal ${Math.ceil(S.hp)}/${S.max}`,x,y);
-  cx.textAlign='right';cx.fillStyle='#f4ead8';const ph=RJ.phase==='build'?`Build · wave ${RJ.wave+1} in ${Math.ceil(RJ.t)}s`:RJ.phase==='wave'?`Wave ${RJ.wave}${RJ.endless?'':' / '+RJWAVES} · ${RJ.queue.length+enemies.filter(e=>e.hp>0).length} left`:'';cx.fillText(ph,x+w*z,y);cx.restore()}}catch(e){}return r}}
-
-setTimeout(()=>{ACT.rjMap=v=>{rjR().map=+v;persist();rjTalk()};ACT.rjTeam=()=>rjTeam();ACT.rjTeamDone=()=>rjTeamDone();ACT.rjGo=()=>rjStart();ACT.rjAgain=()=>rjStart();
-  ACT.rjBack=()=>{closeOv();state='play'};ACT.rjBuild=v=>rjBuild(v);ACT.rjSell=()=>rjSell();ACT.rjRepair=()=>rjRepair();ACT.rjOrder=v=>rjOrder(+v);
-  ACT.rjEndless=()=>rjEndless();ACT.rjLeave=()=>rjLeave();ACT.rjHome=()=>rjHome();ACT.rjBoard=v=>rjBoard(v);ACT.rjBT=v=>rjBoard(null,+v);ACT.rjBack2=()=>{if(RJFROM==='res')rjResults();else rjTalk()};
-  const q=ACT.quit;ACT.quit=function(...a){if(RJ){closeOv();if(RJ.phase!=='over')rjEnd(false);return}return q.apply(this,a)}},0);
+/* ================= wiring ================= */
+setTimeout(()=>{Object.assign(ACT,{rjTab:v=>{if(v==='help'){rjHelp(0,'talk');return}rjTalk(v)},rjMap:v=>{rjR().map=+v;persist();rjTalk()},rjDiff:v=>{if(!rjDiffOpen(rjR().map,+v))return;rjR().diff=+v;persist();rjTalk()},
+  rjTeam:()=>rjTeam(),rjTeamDone:()=>rjTeamDone(),rjGo:()=>rjStart(),rjAgain:()=>rjStart(),rjBack:()=>{closeOv();state='play';if(RJSEL&&!RJSEL.t)RJSEL=null},
+  rjPlace:v=>rjPlace(v),rjUpg:()=>rjUpg(),rjSell:()=>rjSell(),rjAim:()=>rjAim(),rjHelp:v=>rjHelp(+v),rjHelpDone:()=>{if(RJHFROM==='play'&&RJ){closeOv();state='play'}else rjTalk()},
+  rjCou:v=>rjCou(v),rjCouBuy:v=>rjCouBuy(v),rjGlb:v=>rjGlb(v),rjWear:v=>rjWear(v),rjCouncilGo:()=>{RJTAB='council';closeOv();dojoGo(()=>{RJ=null;SPECIAL='monzen';newGame();SPECIAL='monzen';build();const g_=SPX&&SPX.acts.find(q=>q.id==='mz_garrison');P.x=(g_?g_.x:26.5)*T;P.y=((g_?g_.y:14.4)+1)*T;camX=P.x;camY=P.y;specCam();const go=()=>{if(DJF.t>0||DJF.fn){setTimeout(go,80);return}rjTalk('council')};setTimeout(go,80)})},
+  rjEndless:()=>{if(!RJ)return;RJ.endless=true;RJ.phase='build';closeOv();state='play';banner={text:'守 Endless · hold as long as you can',t:2.4}},rjLeave:()=>rjFinish(),rjHome:()=>rjHome(),
+  rjBoard:v=>rjBoard(v),rjBT:v=>rjBoard(null,+v),rjBD:v=>rjBoard(null,null,+v),rjBack2:()=>{if(RJFROM==='res')rjResults();else{RJTAB='defend';rjTalk()}}});
+  const q=ACT.quit;ACT.quit=function(...a){if(RJ){closeOv();if(RJ.phase!=='over'){RJ.phase='over';rjFinish()}return}return q.apply(this,a)}},0);
+/* returning from a fade with RJSEL lingering: let the "just placed" range ring fade */
+{const b0=blit;blit=function(){const r=b0.apply(this,arguments);if(RJSEL&&RJSEL.t){RJSEL.t-=1/60;if(RJSEL.t<=0)RJSEL=null}return r}}
+/* bosses on the road keep walking: no entrance cut-ins, no second forms */
+{const f0=bossIntro;bossIntro=function(b){if(RJ&&SPECIAL==='rojo')return;return f0.apply(this,arguments)}}
+{const f0=bossP2Start;bossP2Start=function(b){if(RJ&&SPECIAL==='rojo'&&b){b.p2=1;if(P2N[b.kind])banner={text:P2N[b.kind],t:1.6};sfx('roar');return}return f0.apply(this,arguments)}}
+{const f0=p3Start;p3Start=function(b){if(RJ&&SPECIAL==='rojo'&&b){b.p2=1;b.p3=1;return}return f0.apply(this,arguments)}}
 
 /* ================= after every sprite override: rebuild cached faces so every menu and the team column use the new art ================= */
 for(const k in FACES)delete FACES[k];
