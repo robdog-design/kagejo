@@ -12786,7 +12786,7 @@ const TSAFE=document.createElement('div');TSAFE.style.cssText='position:fixed;le
 let TSV={l:0,r:0,b:0,t:0},TSVt=-9;function tSafe(){const n=performance.now();if(n-TSVt>500){TSVt=n;try{const c=getComputedStyle(TSAFE);TSV={l:parseFloat(c.paddingLeft)||0,r:parseFloat(c.paddingRight)||0,b:parseFloat(c.paddingBottom)||0,t:parseFloat(c.paddingTop)||0}}catch(e){}}return TSV}
 function tLay(){const W_=cv.clientWidth,H_=cv.clientHeight,SV=tSafe(),sl=Math.max(0,SV.l-40),sr=Math.max(0,SV.r-40),sb=Math.max(0,SV.b-14),k=Math.max(.8,Math.min(1.25,Math.min(W_/844,H_/390)))*([.85,1,1.15][SAVE.set.tsize??1]||1);
   const ax=W_-154*k-sr,ay=H_-90*k-sb,b=(dx,dy,r)=>({x:ax+dx*k,y:ay+dy*k,r:r*k});
-  return {W:W_,H:H_,R:W_-sr,sl,sr,sb,k,joy:{x:152*k+sl,y:H_-104*k-sb,r:60*k,t:46*k},atk:b(0,0,44),dash:b(-108,0,27),q:b(-92,-57,27),e:b(-47,-97,27),par:b(11,-107,27),ult:b(-120,-134,32),cancel:b(-58,-206,32),use:{x:W_/2,y:H_-(SPECIAL?102:134)},pause:{x:W_-66-sr,y:34,r:22}}}
+  return {W:W_,H:H_,R:W_-sr,sl,sr,sb,k,joy:{x:152*k+sl,y:H_-104*k-sb,r:60*k,t:46*k},atk:b(0,0,44),dash:b(-108,0,27),q:b(-92,-57,27),e:b(-47,-97,27),par:b(11,-107,27),ult:b(-120,-134,32),cancel:b(-58,-206,32),use:{x:W_/2,y:H_-(SPECIAL?102:134)},pause:typeof RJ!=='undefined'&&RJ&&SPECIAL==='rojo'&&H_<480?{x:W_-26-sr,y:17,r:15}:{x:W_-66-sr,y:34,r:22}}}
 const tIn=(p,b,pad=6)=>b&&Math.hypot(p.x-b.x,p.y-b.y)<=b.r+pad;
 const tScr=(wx,wy)=>({x:(wx*A-CX)*PS/DPR,y:(wy*A-CY)*PS/DPR});
 function tExecMark(e){const x=(e.x*A-CX)*PS,y=(e.y*A-CY)*PS-(e.r*A*2+(e.type==='boss'?30:14))*PS;return {x:x/DPR,y:y/DPR-6,r:22}}
@@ -15802,22 +15802,44 @@ function rjDrawEnemyStatus(){
 
 /* ================= HUD (canvas, for both PC and touch) ================= */
 let RJUI=[];
+/* ---------- the HUD's look: dark lacquer panels with a gold rim, drawn pixel-crisp (CSS px in, device px out) ---------- */
+const RJC={ink:'#0a0503',lac:'rgba(24,12,7,.94)',gold:'#c99a2e',gold2:'#ffd27a',txt:'#f4ead8',mute:'#c8b8a0',dim:'#8a7a66',bad:'#ff8a7a',good:'#9fe88a',cool:'#9fd8ff'};
+const rjFont=px=>`${Math.max(8,Math.round(px))*DPR}px DotGothic16,monospace`;
+function rjFrame(X,Y,W_,H_,u){cx.fillRect(X,Y,W_,u);cx.fillRect(X,Y+H_-u,W_,u);cx.fillRect(X,Y+u,u,H_-2*u);cx.fillRect(X+W_-u,Y+u,u,H_-2*u)}
+/* a panel: o.fill, o.rim, o.head (height of a red-lacquer title band, CSS px), o.studs (gold corner studs, default on), o.shadow */
+function rjPanel(x,y,w,h,o={}){const z=DPR,u=Math.max(1,Math.round(z)),X=Math.round(x*z),Y=Math.round(y*z),W_=Math.round(w*z),H_=Math.round(h*z);
+  if(o.shadow!==false){cx.fillStyle='rgba(0,0,0,.42)';cx.fillRect(X+u,Y+2*u,W_,H_)}
+  cx.fillStyle=o.fill||RJC.lac;cx.fillRect(X,Y,W_,H_);
+  if(o.head){const hh=Math.round(o.head*z);cx.fillStyle=o.headFill||'rgba(112,26,18,.62)';cx.fillRect(X+u,Y+u,W_-2*u,hh);cx.fillStyle='rgba(201,154,46,.5)';cx.fillRect(X+3*u,Y+u+hh,W_-6*u,u)}
+  cx.fillStyle=RJC.ink;rjFrame(X,Y,W_,H_,u);cx.fillStyle=o.rim||RJC.gold;rjFrame(X+u,Y+u,W_-2*u,H_-2*u,u);
+  cx.fillStyle='rgba(255,236,190,.13)';cx.fillRect(X+2*u,Y+2*u,W_-4*u,u);
+  if(o.studs!==false&&w>=24&&h>=16){cx.fillStyle=o.stud||RJC.gold2;const s2=2*u;for(const [a,b] of [[X+u,Y+u],[X+W_-u-s2,Y+u],[X+u,Y+H_-u-s2],[X+W_-u-s2,Y+H_-u-s2]])cx.fillRect(a,b,s2,s2)}}
+/* text that fits: cuts it with … to maxW (device px, current font) */
+function rjFit(t,maxW){t=String(t);if(cx.measureText(t).width<=maxW)return t;while(t.length>1&&cx.measureText(t+'…').width>maxW)t=t.slice(0,-1);return t+'…'}
 /* a canvas button, in CSS px. o: fill, rim, col, px (font size), sub (small text under), ic (an icon drawn before the label:
-   'tick' 'cross' 'mirror' 'up' 'more' 'lock'), dis (greyed out; tapping it shows o.why), tip (html shown on mouse hover), id */
-function rjBtn(x,y,w,h,label,fn,o={}){const z=DPR;cx.save();if(o.dis)cx.globalAlpha=.5;cx.fillStyle=o.fill||'rgba(16,8,4,.78)';cx.fillRect(x*z,y*z,w*z,h*z);cx.strokeStyle=o.rim||'rgba(255,214,140,.7)';cx.lineWidth=2*z;cx.strokeRect(x*z+z,y*z+z,w*z-2*z,h*z-2*z);
-  const px=o.px||14;cx.font=`${px*z}px DotGothic16,monospace`;cx.textAlign='center';cx.textBaseline='middle';const ty=(y+h/2+1)*z;let tx=(x+w/2)*z;
-  if(o.ic){const tw=label?cx.measureText(label).width:0,is=px*.95*z,gap=label?5*z:0,x0=tx-(tw+is+gap)/2;rjIcon(o.ic,x0+is/2,ty-z*.5,is,o.col||'#f4ead8');tx=x0+is+gap+tw/2}
-  if(label){cx.fillStyle=o.col||'#f4ead8';cx.fillText(label,tx,ty)}
-  if(o.sub){cx.font=`${10*z}px DotGothic16,monospace`;cx.fillStyle='#c8b8a0';cx.fillText(o.sub,(x+w/2)*z,(y+h-7)*z)}cx.restore();
+   'tick' 'cross' 'mirror' 'turn' 'up' 'more' 'lock' 'play' 'coin'), dis (greyed out; tapping it shows o.why), tip (html shown on mouse hover), id,
+   bare (no frame: just the icon/label) */
+function rjBtn(x,y,w,h,label,fn,o={}){const z=DPR,u=Math.max(1,Math.round(z)),hov=!o.dis&&o.id&&RJ&&RJ.mhov===o.id&&!TOUCHON;cx.save();if(o.dis)cx.globalAlpha*=.5;
+  if(!o.bare){const X=Math.round(x*z),Y=Math.round(y*z),W_=Math.round(w*z),H_=Math.round(h*z);
+    cx.fillStyle=o.fill||'rgba(26,13,8,.92)';cx.fillRect(X,Y,W_,H_);cx.fillStyle=hov?'rgba(255,236,190,.16)':'rgba(255,236,190,.08)';cx.fillRect(X+u,Y+u,W_-2*u,Math.round(H_*.45));
+    cx.fillStyle='rgba(0,0,0,.3)';cx.fillRect(X+2*u,Y+H_-3*u,W_-4*u,u);cx.fillStyle=RJC.ink;rjFrame(X,Y,W_,H_,u);cx.fillStyle=hov?'#ffe6a8':(o.rim||'rgba(214,170,90,.85)');rjFrame(X+u,Y+u,W_-2*u,H_-2*u,u)}
+  const px=o.px||14;cx.font=rjFont(px);cx.textAlign='center';cx.textBaseline='middle';const ty=(y+(o.sub?h/2-3:h/2)+1)*z;let tx=(x+w/2)*z;
+  if(o.ic){const tw=label?cx.measureText(label).width:0,is=px*.95*z,gap=label?5*z:0,x0=tx-(tw+is+gap)/2;rjIcon(o.ic,x0+is/2,ty-z*.5,is,o.icol||o.col||RJC.txt);tx=x0+is+gap+tw/2}
+  if(label){cx.fillStyle=o.col||RJC.txt;cx.fillText(label,tx,ty)}
+  if(o.sub){cx.font=rjFont(Math.min(10,px*.7));cx.fillStyle=RJC.mute;cx.fillText(o.sub,(x+w/2)*z,(y+h-6)*z)}cx.restore();
   if(fn||o.dis||o.tip)RJUI.push({x,y,w,h,fn:o.dis?()=>{if(o.why)rjToast(o.why);sfx('dim')}:fn||(()=>{}),tip:o.tip,dis:!!o.dis,id:o.id})}
 /* small vector icons for buttons (fonts on phones don't all have ✓ ✕ ↻) */
 function rjIcon(kind,x,y,sz,col){const u=sz/2;cx.save();cx.strokeStyle=col;cx.fillStyle=col;cx.lineWidth=Math.max(1.5,sz*.16);cx.lineCap='round';cx.lineJoin='round';cx.beginPath();
   if(kind==='tick'){cx.moveTo(x-u*.75,y+u*.05);cx.lineTo(x-u*.2,y+u*.6);cx.lineTo(x+u*.8,y-u*.6);cx.stroke()}
   else if(kind==='cross'){cx.moveTo(x-u*.6,y-u*.6);cx.lineTo(x+u*.6,y+u*.6);cx.moveTo(x+u*.6,y-u*.6);cx.lineTo(x-u*.6,y+u*.6);cx.stroke()}
   else if(kind==='mirror'){cx.setLineDash([sz*.12,sz*.12]);cx.moveTo(x,y-u*.9);cx.lineTo(x,y+u*.9);cx.stroke();cx.setLineDash([]);cx.beginPath();cx.moveTo(x-u*.25,y-u*.5);cx.lineTo(x-u*.95,y);cx.lineTo(x-u*.25,y+u*.5);cx.closePath();cx.fill();cx.beginPath();cx.moveTo(x+u*.25,y-u*.5);cx.lineTo(x+u*.95,y);cx.lineTo(x+u*.25,y+u*.5);cx.closePath();cx.stroke()}
+  else if(kind==='turn'){cx.arc(x,y+u*.1,u*.62,-Math.PI*.9,Math.PI*.55);cx.stroke();cx.beginPath();const ex=x+Math.cos(-Math.PI*.9)*u*.62,ey=y+u*.1+Math.sin(-Math.PI*.9)*u*.62;cx.moveTo(ex-u*.45,ey-u*.05);cx.lineTo(ex+u*.05,ey+u*.45);cx.lineTo(ex+u*.3,ey-u*.3);cx.closePath();cx.fill()}
   else if(kind==='up'){cx.moveTo(x,y-u*.7);cx.lineTo(x+u*.75,y+u*.55);cx.lineTo(x-u*.75,y+u*.55);cx.closePath();cx.fill()}
+  else if(kind==='play'){cx.moveTo(x-u*.5,y-u*.7);cx.lineTo(x+u*.7,y);cx.lineTo(x-u*.5,y+u*.7);cx.closePath();cx.fill()}
   else if(kind==='more'){for(const d of [-1,0,1]){cx.beginPath();cx.arc(x+d*u*.6,y,sz*.1,0,TAU);cx.fill()}}
   else if(kind==='lock'){cx.lineWidth=Math.max(1,sz*.12);cx.arc(x,y-u*.15,u*.38,Math.PI,0);cx.stroke();cx.fillRect(x-u*.55,y-u*.15,u*1.1,u*.85)}
+  else if(kind==='coin'){cx.arc(x,y,u*.7,0,TAU);cx.fill();cx.fillStyle='rgba(20,10,4,.85)';const h=Math.max(1,u*.26);cx.fillRect(x-h,y-h,2*h,2*h)}
+  else if(kind==='ban'){cx.arc(x,y,u*.72,0,TAU);cx.stroke();cx.beginPath();cx.moveTo(x-u*.5,y+u*.5);cx.lineTo(x+u*.5,y-u*.5);cx.stroke()}
   cx.restore()}
 const rjToast=t=>{if(toasts.some(o=>o.t===t&&o.life>.8))return;toasts.push({t,life:1.8})};
 /* the topmost HUD element under a point (CSS px) */
@@ -15825,56 +15847,87 @@ function rjUIAt(x,y){for(let i=RJUI.length-1;i>=0;i--){const r=RJUI[i];if(x>=r.x
 function rjWrap(t,maxW){const words=String(t).split(' '),L=[];let cur='';for(const w of words){const n=cur?cur+' '+w:w;if(cx.measureText(n).width>maxW&&cur){L.push(cur);cur=w}else cur=n}if(cur)L.push(cur);return L}
 const rjXC=(f,a)=>{if(typeof f!=='function')return;try{f(...(a||[]))}catch(e){console.error(e)}};
 function rjHud(){RJUI=[];if(!RJ||SPECIAL!=='rojo'||!(state==='play'||state==='pause'))return;const z=DPR,Wc=cv.width/z,Hc=cv.height/z,k=Math.max(.85,Math.min(1.2,Math.min(Wc/844,Hc/390)));
-  cx.save();cx.setTransform(1,0,0,1,0,0);cx.textBaseline='middle';
-  /* HUD zones: top-left = seal/wave/mon panel (rjHudTop), then the next-wave preview on narrow screens, then the end-of-wave summary
-     (rjHudSummary); top-right = pause on touch, then RJ.info card below it; bottom-right = wave/speed/help buttons and the auto-start
-     toggle above them (rjHudButtons); bottom-centre = the build bar (rjHudBar), with the placing strip above it on PC (rjHudPlace);
-     bottom-left = next-wave preview when there is room (rjHudPreview); top-centre under the boss bar = coach (rjHudCoach);
-     right edge, middle = reserved for team skill buttons (z_rojo_play). The selection card (rjHudCard) and, on touch, the placing
-     strip float beside the tile or build they belong to. World-space marks (hover, ghost, ranges) are drawn first (rjDrawPlaceOverlay). */
-  const a=[z,Wc,Hc,k];RJ.hudTB=0;if(state==='play')rjXC(typeof rjDrawPlaceOverlay==='function'?rjDrawPlaceOverlay:null,a);
+  RJ.cmp=Hc<480;cx.save();cx.setTransform(1,0,0,1,0,0);cx.textBaseline='middle';
+  /* HUD zones. PC: top-left = seal/wave/mon panel (rjHudTop), the next-wave preview under it or bottom-left, then the end-of-wave summary
+     (rjHudSummary); bottom-right = wave/speed/help buttons with the auto-start toggle above them (rjHudButtons); bottom-centre = the
+     build bar, grouped (rjHudBar), with the placing strip above it (rjHudPlace). Phone (RJ.cmp, short screens): everything sits on the
+     castle wall's top and bottom rows so no road or buildable tile is hidden: a slim strip top-left (seal, wave, mon) with an info slot to
+     its right (RJ.hudIX/IY/IW/IH: next wave, or weather during a wave), pause top-right, and a bottom strip of buttons (Build, ?, auto,
+     speed, wave); the Build button opens the build tray. Both: top-centre = coach (rjHudCoach); right edge, middle = team skills
+     (z_rojo_play); RJ.info card top-right. The selection card (rjHudCard) and, on touch, the placing panel float beside what they belong
+     to. World-space marks (hover, ghost, ranges) are drawn first (rjDrawPlaceOverlay); the tray, details and prompts last (rjHudModal).
+     RJ.hudTB = bottom of the top HUD, RJ.hudBot = top of the bottom HUD: floating cards stay between them. */
+  const a=[z,Wc,Hc,k];RJ.hudTB=0;RJ.hudIX=null;RJ.hudBot=Hc;if(state==='play')rjXC(typeof rjDrawPlaceOverlay==='function'?rjDrawPlaceOverlay:null,a);
   rjHudTop(...a);rjHudButtons(...a);rjXC(typeof rjHudBar==='function'?rjHudBar:null,a);rjHudPreview(...a);rjHudCoach(...a);rjHudInfo(...a);
   for(const f of [typeof rjHudSummary==='function'&&rjHudSummary,typeof rjHudCard==='function'&&rjHudCard,typeof rjHudPlace==='function'&&rjHudPlace])rjXC(f,a);
   for(const f of RJHUDX)try{f(...a)}catch(e){console.error(e)}
+  if(state==='play')rjXC(typeof rjHudModal==='function'?rjHudModal:null,a);
   cx.restore()}
 const RJHUDX=[];  /* extra HUD painters from other modules: f(z, Wc, Hc, k), CSS px; push hit areas into RJUI via rjBtn */
 const rjSafe=()=>TOUCHON&&typeof tSafe==='function'?tSafe():{l:0,r:0,b:0,t:0};
-function rjHudTop(z,Wc,Hc,k){const sl=Math.max(0,rjSafe().l-40);
-  {const x=8+sl,y=6,w=226*k,h=38*k,v=rjSealNow(),m=RJ.sealMax;cx.fillStyle='rgba(16,8,4,.72)';cx.fillRect(x*z,y*z,w*z,h*z);cx.strokeStyle='rgba(201,154,46,.7)';cx.lineWidth=z;cx.strokeRect(x*z+.5,y*z+.5,w*z-1,h*z-1);
-    cx.font=`${13*k*z}px DotGothic16,monospace`;cx.textAlign='left';cx.fillStyle=RJ.seal.flash>0?'#ff8070':'#ffd27a';cx.fillText(`封 Seal ${v}/${m}`,(x+8)*z,(y+10*k)*z);
-    const bx=x+8,by=y+17*k,bw=w-16,bh=4*k;cx.fillStyle='#3a1410';cx.fillRect(bx*z,by*z,bw*z,bh*z);cx.fillStyle=v/m>.5?'#e8b860':v/m>.25?'#e08040':'#e04838';cx.fillRect(bx*z,by*z,bw*z*v/m,bh*z);
-    cx.fillStyle='#f4ead8';cx.fillText(`Wave ${RJ.wave}${RJ.endless?'':' / '+RJN}`,(x+8)*z,(y+29*k)*z);cx.textAlign='right';cx.fillStyle='#ffd27a';cx.fillText(`銭 ${RJ.mon} mon`,(x+w-8)*z,(y+29*k)*z);
+/* a seal bar: dark track, the fill, a highlight; flashes red when something gets through */
+function rjSealBar(x,y,w,h,f,fl){const z=DPR,u=Math.max(1,Math.round(z)),X=Math.round(x*z),Y=Math.round(y*z),W_=Math.round(w*z),H_=Math.max(2*u,Math.round(h*z));
+  cx.fillStyle=RJC.ink;cx.fillRect(X-u,Y-u,W_+2*u,H_+2*u);cx.fillStyle='#3a1410';cx.fillRect(X,Y,W_,H_);cx.fillStyle=fl?'#ff6050':f>.5?'#e8b860':f>.25?'#e08040':'#e04838';cx.fillRect(X,Y,Math.round(W_*f),H_);
+  cx.fillStyle='rgba(255,244,210,.4)';cx.fillRect(X,Y,Math.round(W_*f),u)}
+function rjHudTop(z,Wc,Hc,k){const sv=rjSafe(),sl=Math.max(0,sv.l-40),v=rjSealNow(),m=RJ.sealMax,f=Math.max(0,Math.min(1,v/m)),fl=RJ.seal.flash>0;
+  if(RJ.cmp){/* phone: one slim strip over the top row of the castle wall */
+    const x=6+sl,y=3,h=Math.round(26*k),pad=8*k,bw=54*k;cx.font=rjFont(12*k);const mw=t=>cx.measureText(t).width/z;
+    const sv_=`${v}/${m}`,wv=`Wave ${RJ.wave}${RJ.endless?'':'/'+RJN}`,mn=String(RJ.mon),w=pad+mw('封')+5*k+bw+5*k+mw(sv_)+12*k+mw(wv)+12*k+12*k+mw(mn)+pad;
+    rjPanel(x,y,w,h,{studs:false});const ty=(y+h/2+.5)*z;let cxx=x+pad;cx.textAlign='left';
+    cx.fillStyle=fl?'#ff8070':RJC.gold2;cx.fillText('封',cxx*z,ty);cxx+=mw('封')+5*k;rjSealBar(cxx,y+h/2-2.5*k,bw,5*k,f,fl);cxx+=bw+5*k;cx.fillStyle=fl?'#ff8070':RJC.txt;cx.fillText(sv_,cxx*z,ty);cxx+=mw(sv_)+12*k;
+    cx.fillStyle=RJC.txt;cx.fillText(wv,cxx*z,ty);cxx+=mw(wv)+12*k;rjIcon('coin',(cxx+4*k)*z,ty,9*k*z,RJC.gold2);cxx+=12*k;cx.fillStyle=RJC.gold2;cx.fillText(mn,cxx*z,ty);
+    RJ.hudTB=y+h;RJ.hudTL=x;RJ.hudTR=x+w;
+    RJ.hudIX=x+w+6;RJ.hudIY=y;RJ.hudIH=h;RJ.hudIW=Math.max(0,Wc-(TOUCHON?Math.max(0,sv.r-40)+52:12)-RJ.hudIX);
+    if(!TOUCHON)RJUI.push({x,y,w,h,fn:()=>{},tip:`<b>封 The seal</b> ${v}/${m}: each yōkai that reaches it weakens it.<br>Wave ${RJ.wave}${RJ.endless?'':' of '+RJN} · <b>${RJ.mon}</b> mon to spend`});return}
+  {const x=8+sl,y=6,w=Math.round(232*k),h=Math.round(46*k),pad=9*k;rjPanel(x,y,w,h);
+    cx.font=rjFont(13*k);cx.textAlign='left';cx.fillStyle=fl?'#ff8070':RJC.gold2;cx.fillText('封 Seal',(x+pad)*z,(y+12*k)*z);cx.textAlign='right';cx.fillStyle=fl?'#ff8070':RJC.txt;cx.fillText(`${v}/${m}`,(x+w-pad)*z,(y+12*k)*z);
+    const tw=cx.measureText('封 Seal').width/z,vw=cx.measureText(`${v}/${m}`).width/z;rjSealBar(x+pad+tw+8*k,y+10*k,w-2*pad-tw-vw-16*k,5*k,f,fl);
+    cx.textAlign='left';cx.fillStyle=RJC.txt;cx.fillText(`Wave ${RJ.wave}${RJ.endless?'':' / '+RJN}`,(x+pad)*z,(y+32*k)*z);
+    cx.textAlign='right';cx.fillStyle=RJC.gold2;cx.fillText(`${RJ.mon} mon`,(x+w-pad)*z,(y+32*k)*z);const mw=cx.measureText(`${RJ.mon} mon`).width/z;rjIcon('coin',(x+w-pad-mw-8*k)*z,(y+32*k)*z,10*k*z,RJC.gold2);
     RJ.hudTB=y+h;RJ.hudTL=x;RJ.hudTR=x+w}
 }
-function rjHudButtons(z,Wc,Hc,k){const sv=rjSafe(),sb=Math.max(0,sv.b-14);
+function rjHudButtons(z,Wc,Hc,k){const sv=rjSafe(),sb=Math.max(0,sv.b-14),bp=RJ.phase==='build',cd=bp&&RJ.auto&&RJ.autoT!=null&&RJ.wave>0?` · ${Math.max(1,Math.ceil(RJ.autoT))}`:'',left=RJ.q.length+enemies.filter(e=>e.rj&&e.hp>0).length;
+  const autoTip=TOUCHON?null:'<b>Auto-start</b><br>When a wave is held, the next one starts by itself after a few seconds.',spd=RJ.speed|0||1;
+  if(RJ.cmp){/* phone: a strip of buttons on the bottom row of the castle wall */
+    const bh=Math.round(30*k),by=Hc-bh-3-sb,g=5*k;let x=Wc-6-Math.max(0,sv.r-40);
+    const ww=Math.round(122*k);x-=ww;if(bp)rjBtn(x,by,ww,bh,`Wave ${RJ.wave+1}${cd}`,()=>rjWave(),{ic:'play',fill:'rgba(150,30,36,.94)',rim:'#ffd0b0',px:(cd?13:14)*k,id:'wave'});
+    else rjBtn(x,by,ww,bh,`${left} yōkai left`,null,{px:12*k,col:RJC.mute});
+    x-=g+44*k;rjBtn(x,by,44*k,bh,'×'+spd,()=>rjSpeedCycle(),{px:14*k,col:spd>1?RJC.gold2:RJC.txt,id:'speed'});
+    x-=g+64*k;rjBtn(x,by,64*k,bh,`Auto ${RJ.auto?'on':'off'}`,()=>rjAutoToggle(),{px:11*k,col:RJ.auto?RJC.gold2:RJC.mute,fill:RJ.auto?'rgba(90,60,10,.9)':null,id:'auto',tip:autoTip});
+    x-=g+32*k;rjBtn(x,by,32*k,bh,'?',()=>rjHelp(0,'play'),{px:15*k,id:'help'});
+    RJ.hudBX=x-6;RJ.hudBY=by;RJ.hudBot=by;return}
   const bw=(TOUCHON?128:150)*k,bh=(TOUCHON?32:38)*k,by=Hc-bh-6-sb,bx=Wc-bw-(TOUCHON?Math.max(8,sv.r)+8:12);
-  if(RJ.phase==='build'){const cd=RJ.auto&&RJ.autoT!=null&&RJ.wave>0?` · ${Math.max(1,Math.ceil(RJ.autoT))}`:'';rjBtn(bx,by,bw,bh,`▶ Wave ${RJ.wave+1}${cd}`,()=>rjWave(),{fill:'rgba(150,30,36,.88)',rim:'#ffd0b0',px:(cd?14:16)*k,sub:TOUCHON?'':'Space',id:'wave'})}
-  else{const left=RJ.q.length+enemies.filter(e=>e.rj&&e.hp>0).length;rjBtn(bx,by,bw,bh,`${left} yōkai left`,null,{px:13*k})}
-  rjBtn(bx-54*k,by,48*k,bh,'×'+(RJ.speed|0||1),()=>rjSpeedCycle(),{px:15*k,col:RJ.speed>1?'#ffd27a':'#f4ead8',sub:TOUCHON?'':'Tab',id:'speed',tip:TOUCHON?null:'<b>Game speed</b><br>×1, ×2 or ×3 · <b>Tab</b>'});
-  rjBtn(bx-94*k,by,34*k,bh,'?',()=>rjHelp(0,'play'),{px:16*k,sub:TOUCHON?'':'H',id:'help'});
+  if(bp)rjBtn(bx,by,bw,bh,`Wave ${RJ.wave+1}${cd}`,()=>rjWave(),{ic:'play',fill:'rgba(150,30,36,.94)',rim:'#ffd0b0',px:(cd?14:16)*k,sub:TOUCHON?'':'Space',id:'wave'});
+  else rjBtn(bx,by,bw,bh,`${left} yōkai left`,null,{px:13*k,col:RJC.mute});
+  rjBtn(bx-54*k,by,48*k,bh,'×'+spd,()=>rjSpeedCycle(),{px:15*k,col:spd>1?RJC.gold2:RJC.txt,sub:TOUCHON?'':'Tab',id:'speed',tip:TOUCHON?null:'<b>Game speed</b><br>×1, ×2 or ×3 · <b>Tab</b>'});
+  rjBtn(bx-94*k,by,34*k,bh,'?',()=>rjHelp(0,'play'),{px:16*k,sub:TOUCHON?'':'H',id:'help',tip:TOUCHON?null:'<b>How to play</b> · H'});
   /* auto-start toggle, just above the wave button */
-  const ah=20*k;rjBtn(bx,by-ah-4*k,bw,ah,`Auto-start: ${RJ.auto?'on':'off'}`,()=>rjAutoToggle(),{px:11*k,col:RJ.auto?'#ffd27a':'#c8b8a0',fill:RJ.auto?'rgba(90,60,10,.85)':'rgba(16,8,4,.7)',rim:RJ.auto?'#ffd27a':'rgba(255,214,140,.4)',id:'auto',
-    tip:TOUCHON?null:'<b>Auto-start</b><br>When a wave is held, the next one starts by itself after a few seconds.'});
-  RJ.hudBX=bx-100*k;RJ.hudBY=by-ah-4*k}
+  const ah=20*k;rjBtn(bx,by-ah-4*k,bw,ah,`Auto-start: ${RJ.auto?'on':'off'}`,()=>rjAutoToggle(),{px:11*k,col:RJ.auto?RJC.gold2:RJC.mute,fill:RJ.auto?'rgba(90,60,10,.9)':'rgba(16,8,4,.8)',rim:RJ.auto?RJC.gold2:'rgba(214,170,90,.5)',id:'auto',tip:autoTip});
+  RJ.hudBX=bx-100*k;RJ.hudBY=by-ah-4*k;RJ.hudBot=Math.min(RJ.hudBot,RJ.hudBY)}
 function rjSpeedCycle(){if(!RJ)return;RJ.speed=(RJ.speed|0)>=3?1:(RJ.speed|0)+1;sfx('click')}
 function rjAutoToggle(){if(!RJ)return;RJ.auto=!RJ.auto;const R=rjR();R.auto=RJ.auto?1:0;persist();RJ.autoT=RJ.auto&&RJ.phase==='build'&&RJ.wave>0?5:null;sfx('click')}
-function rjHudPreview(z,Wc,Hc,k){if(RJ.phase!=='build')return;const t='Next: '+rjWaveText(RJ.map,RJ.wave+1);cx.font=`${11*k*z}px DotGothic16,monospace`;cx.textAlign='left';
+function rjHudPreview(z,Wc,Hc,k){if(RJ.phase!=='build')return;const t='Next: '+rjWaveText(RJ.map,RJ.wave+1);cx.font=rjFont(11*k);cx.textAlign='left';
+  if(RJ.cmp&&RJ.hudIX!=null){/* phone: in the info slot of the top strip, cut to fit; a tap shows all of it */
+    const maxW=Math.min(RJ.hudIW,420*k);if(maxW<90)return;const s_=rjFit(t,(maxW-16*k)*z),w=cx.measureText(s_).width/z+16*k,x=RJ.hudIX,h=RJ.hudIH-6*k,y=RJ.hudIY+3*k;
+    rjPanel(x,y,w,h,{studs:false,fill:'rgba(16,8,4,.8)',rim:'rgba(201,154,46,.6)',shadow:false});cx.fillStyle='#e8dcc8';cx.fillText(s_,(x+8*k)*z,(y+h/2+.5)*z);
+    RJUI.push({x,y,w,h,fn:()=>{cx.font=rjFont(12*k);RJ.info={t:6,lines:['Next wave',...rjWrap(rjWaveText(RJ.map,RJ.wave+1),(Math.min(280,Wc-20)-16)*z).slice(0,4)]}},tip:TOUCHON?null:esc(t),id:'preview'});return}
   const room=(RJ.barX!=null?RJ.barX:Wc/2)-24;
-  if(room>=170){const L=rjWrap(t,(room-12)*z).slice(0,3);L.forEach((l,i)=>{const y=Hc-12-(L.length-1-i)*14*k;cx.fillStyle='rgba(16,8,4,.65)';cx.fillRect(10*z,(y-7*k)*z,cx.measureText(l).width+12*z,14*k*z);cx.fillStyle='#f4ead8';cx.fillText(l,16*z,y*z)})}
-  else{/* narrow screen: under the seal panel */const x=RJ.hudTL||8,w=(RJ.hudTR||234)-x,L=rjWrap(t,(w-12)*z).slice(0,2),y0=(RJ.hudTB||44)+3;cx.fillStyle='rgba(16,8,4,.62)';cx.fillRect(x*z,y0*z,w*z,(L.length*13*k+6)*z);
-    cx.fillStyle='#e8dcc8';L.forEach((l,i)=>cx.fillText(l,(x+6)*z,(y0+3+6.5*k+i*13*k)*z));RJ.hudTB=y0+L.length*13*k+6}}
+  if(room>=170){const L=rjWrap(t,(room-12)*z).slice(0,3);L.forEach((l,i)=>{const y=Hc-12-(L.length-1-i)*14*k;cx.fillStyle='rgba(16,8,4,.72)';cx.fillRect(10*z,(y-7*k)*z,cx.measureText(l).width+12*z,14*k*z);cx.fillStyle=RJC.txt;cx.fillText(l,16*z,y*z)})}
+  else{/* narrow screen: under the seal panel */const x=RJ.hudTL||8,w=(RJ.hudTR||234)-x,L=rjWrap(t,(w-14)*z).slice(0,2),y0=(RJ.hudTB||44)+3,h=L.length*13*k+8;rjPanel(x,y0,w,h,{studs:false,fill:'rgba(16,8,4,.78)',rim:'rgba(201,154,46,.55)',shadow:false});
+    cx.fillStyle='#e8dcc8';L.forEach((l,i)=>cx.fillText(l,(x+7)*z,(y0+4+6.5*k+i*13*k)*z));RJ.hudTB=y0+h}}
 function rjHudCoach(z,Wc,Hc,k){
-  if(RJ.tip){cx.font=`${12*k*z}px DotGothic16,monospace`;const side=(RJ.hudTR||240)+8,w=Math.max(260,Math.min(460,Wc-2*side)),L=rjWrap(RJ.tip.text,(w-20)*z),h=(L.length*15+12)*k,x=Math.max((Wc-w)/2,Math.min(side,Wc-w-8)),y=60*k;
-    cx.fillStyle='rgba(20,10,6,.9)';cx.fillRect(x*z,y*z,w*z,h*z);cx.strokeStyle='#c99a2e';cx.lineWidth=2*z;cx.strokeRect(x*z+z,y*z+z,w*z-2*z,h*z-2*z);cx.fillStyle='#f4ead8';cx.textAlign='center';
-    L.forEach((l,i)=>cx.fillText(l,(x+w/2)*z,(y+(12+i*15)*k)*z));RJ.hudCB=y+h}
+  if(RJ.tip){cx.font=rjFont(12*k);const side=(RJ.hudTR||240)+8,w=Math.max(260,Math.min(460,Wc-2*side)),L=rjWrap(RJ.tip.text,(w-24)*z),h=(L.length*15+14)*k,x=Math.max((Wc-w)/2,Math.min(side,Wc-w-8)),y=RJ.cmp?(RJ.hudTB||30)+6:60*k;
+    rjPanel(x,y,w,h,{fill:'rgba(28,14,8,.95)'});cx.fillStyle=RJC.txt;cx.textAlign='center';
+    L.forEach((l,i)=>cx.fillText(l,(x+w/2)*z,(y+(14+i*15)*k)*z));RJ.hudCB=y+h}
 }
 function rjHudInfo(z,Wc,Hc,k){
-  if(RJ.info&&RJ.info.t>0){cx.font=`${12*k*z}px DotGothic16,monospace`;const L=RJ.info.lines,w=Math.min(TOUCHON?280:320,Wc-20),h=(L.length*15+10)*k,x=Wc-w-(TOUCHON?Math.max(8,rjSafe().r)+8:12),y=TOUCHON?62:8;cx.fillStyle='rgba(20,10,6,.88)';cx.fillRect(x*z,y*z,w*z,h*z);cx.strokeStyle='#c99a2e';cx.lineWidth=z;cx.strokeRect(x*z,y*z,w*z,h*z);
-    cx.textAlign='left';L.forEach((l,i)=>{cx.fillStyle=i?'#f4ead8':'#ffd27a';cx.fillText(l,(x+8)*z,(y+(11+i*15)*k)*z)})}}
+  if(RJ.info&&RJ.info.t>0){cx.font=rjFont(12*k);const L=RJ.info.lines,w=Math.min(TOUCHON?280:320,Wc-20),h=(L.length*15+12)*k,x=Wc-w-(TOUCHON?Math.max(8,rjSafe().r)+8:12),y=RJ.cmp?(RJ.hudTB||30)+6:TOUCHON?62:8;
+    rjPanel(x,y,w,h,{fill:'rgba(28,14,8,.94)'});cx.textAlign='left';L.forEach((l,i)=>{cx.fillStyle=i?RJC.txt:RJC.gold2;cx.fillText(rjFit(l,(w-18)*z),(x+9)*z,(y+(12+i*15)*k)*z)})}}
 {const b0=blit;blit=function(){const r=b0.apply(this,arguments);try{document.body.classList.toggle('rjmode',!!(RJ&&SPECIAL==='rojo'));if(RJ&&SPECIAL==='rojo'){if(RJ.info)RJ.info.t-=1/60;if(!TOUCHON)rjHud()}else if(RJUI.length)RJUI=[]}catch(e){console.error(e)}return r}}
 /* touch: the game's buttons step aside; only pause stays, and the Rōjō buttons are drawn instead (z_touch calls this) */
-function rjTouchDraw(L,S){rjHud();const z=DPR;cx.save();cx.setTransform(1,0,0,1,0,0);cx.fillStyle='rgba(16,8,4,.62)';cx.fillRect(S(L.pause.x-22),S(L.pause.y-22),S(44),S(44));cx.strokeStyle='rgba(255,236,210,.55)';cx.lineWidth=S(2);cx.strokeRect(S(L.pause.x-22),S(L.pause.y-22),S(44),S(44));
-  cx.fillStyle='#f4ead8';cx.fillRect(S(L.pause.x-5),S(L.pause.y-6),S(3),S(12));cx.fillRect(S(L.pause.x+2),S(L.pause.y-6),S(3),S(12));
+function rjTouchDraw(L,S){rjHud();const z=DPR,pw=L.pause.r>=20?44:Math.round(L.pause.r*2.6),ph=L.pause.r>=20?44:Math.round(L.pause.r*1.9);cx.save();cx.setTransform(1,0,0,1,0,0);
+  rjPanel(L.pause.x-pw/2,L.pause.y-ph/2,pw,ph,{studs:false,fill:'rgba(20,10,6,.82)',rim:'rgba(255,236,210,.6)'});
+  cx.fillStyle=RJC.txt;cx.fillRect(S(L.pause.x-5),S(L.pause.y-6),S(3),S(12));cx.fillRect(S(L.pause.x+2),S(L.pause.y-6),S(3),S(12));
   if(typeof rjDrawJoy==='function')try{rjDrawJoy(S)}catch(e){console.error(e)}cx.restore()}
 /* a tap (touch) or click (mouse) at CSS point p: a HUD button, or the field (z_touch calls this for taps; drags are handled there) */
 function rjTap(p,touch=true){if(!RJ||SPECIAL!=='rojo'||state!=='play')return false;const u=rjUIAt(p.x,p.y);if(u){if(!u.dis)sfx('click');u.fn();return true}
@@ -16435,7 +16488,7 @@ function rjWorldInit(){const G=RJ.G,ox=RJ.ox,oy=RJ.oy,M=RJMAPS[RJ.map];
       if(straight){P1.push(b);F1.push(fan[k]);continue}P1.push({x:b.x+(a.x-b.x)*.25,y:b.y+(a.y-b.y)*.25},{x:b.x+(c.x-b.x)*.25,y:b.y+(c.y-b.y)*.25});F1.push(fan[k],fan[k])}
     P1.push(P0[P0.length-1]);F1.push(fan[fan.length-1]);
     const seg=[0];for(let k=1;k<P1.length;k++)seg.push(seg[k-1]+Math.hypot(P1[k].x-P1[k-1].x,P1[k].y-P1[k-1].y));R_.pts=P1;R_.seg=seg;R_.len=seg[seg.length-1];R_.fan=F1}
-  RJW_={map:RJ.map,G,ox,oy,look:M.look,cache:null,props:[],lights:[],koi:[],flies:[],arrows:null,t:0};rjWorldScenery()}
+  RJW_={map:RJ.map,G,ox,oy,look:M.look,cache:null,props:[],lights:[],koi:[],flies:[],arrows:null,t:0};RJW_.gates=rjGateList();rjWorldScenery()}
 /* inside a plaza yōkai spread across its width (their lane offset grows from about a fifth of a tile to nearly a full tile) */
 {const p0=rjPos;rjPos=function(R_,pd,lo){const p=p0(R_,pd,lo);if(!R_.fan||!lo)return p;const s=R_.seg;let k=1;while(k<s.length-1&&s[k]<pd)k++;
   const L=s[k]-s[k-1]||1,f=Math.max(0,Math.min(1,(pd-s[k-1])/L)),w=R_.fan[k-1]*(1-f)+R_.fan[k]*f;if(w<=0)return p;const m=w*4.2;p.x+=-p.dy*lo*m;p.y+=p.dx*lo*m;return p}}
@@ -16629,13 +16682,27 @@ const rjMix=(a,b,k)=>a.map((v,i)=>Math.round(v+(b[i]-v)*k));
 const RJRISE=[0,0,0,0,0,0,0,0,0,1,1,1,2,2,2,3,3,3,3,4,4,4,4,4,5,5,5,5,5,5,5,6,6,6,6,6,6,6,6,6];
 /* how far the drum bridge lifts whatever stands at world (wx, wy), in world units */
 function rjLift(wx,wy){const W_=RJW_;if(!W_||!W_.br||!RJ)return 0;const B=W_.br,mx=Math.round(wx*A)-RJ.ox*16,my=wy*A-RJ.oy*16;if(mx<B.x0||mx>=B.x1||my<B.row*16-6||my>B.row*16+22)return 0;const i=mx-B.x0;return (i<40?RJRISE[i]:RJRISE[79-i])/A}
+/* ---------- the commander on the drum bridge: he rises and falls with the deck and keeps to the planks ----------
+   litSprite is wrapped for his draw call only (o.self==='P'): his sprite, his ground shadow, his cast shadow, his dash ghosts and
+   the flow cords all ride up with the deck. Walking, he is held between the rails (rjCmdMove from z_rojo_place is wrapped):
+   his feet never drop below the front rail's top, so he is never drawn under the deck. */
+{const ls=litSprite;litSprite=function(fx,fy,w,h,fn,o){if(!(o&&o.self==='P')||SPECIAL!=='rojo'||!RJ||!RJW_||!RJW_.br||!P)return ls.apply(this,arguments);
+  const L=rjLift(P.x,P.y),G_=P.gh||[],gl=G_.map(g=>rjLift(g.x,g.y));if(!L&&!gl.some(v=>v))return ls.apply(this,arguments);
+  const d=Math.round(L*A);P.y-=L;G_.forEach((g,i)=>g.y-=gl[i]);
+  try{return ls.call(this,fx,fy-d,w,h,fn,d&&o.sfy!==undefined?Object.assign({},o,{sfy:o.sfy-d}):o)}finally{P.y+=L;G_.forEach((g,i)=>g.y+=gl[i])}}}
+/* the lowest his feet may be (map px) at map-px column mx while on the bridge row: a tile's band on land, the front rail's top on the deck */
+function rjBridgeMaxY(mx){const B=RJW_&&RJW_.br;if(!B||mx<B.x0||mx>=B.x1)return 99999;const t=Math.min(mx-B.x0,B.x1-1-mx);return B.row*16+(t<=3?15:t>=9?6:15-9*(t-3)/6)}
+/* true while his feet are on the planks (past the end posts): then he is drawn after the front rail, never behind it */
+function rjOnDeck(){const B=RJW_&&RJW_.br;if(!B||!P||!RJ||SPECIAL!=='rojo')return false;const mx=P.x*A-RJ.ox*16,my=P.y*A-RJ.oy*16;return my>=B.row*16&&my<B.row*16+16&&Math.min(mx-B.x0,B.x1-1-mx)>=6}
+if(typeof rjCmdMove==='function'){const m0=rjCmdMove;rjCmdMove=function(dx,dy){const r=m0.apply(this,arguments);try{const B=RJW_&&RJW_.br;
+  if(B&&RJ&&P&&SPECIAL==='rojo'){const mx=P.x*A-RJ.ox*16,my=P.y*A-RJ.oy*16;if(my>=B.row*16&&my<B.row*16+16){const lim=rjBridgeMaxY(mx);if(my>lim)P.y=(RJ.oy*16+lim)/A}}}catch(e){}return r}}
 {const d0=drawEnemy;drawEnemy=function(e,emit){const L=e&&e.rj&&SPECIAL==='rojo'?rjLift(e.x,e.y):0;if(!L)return d0.apply(this,arguments);e.y-=L;try{return d0.apply(this,arguments)}finally{e.y+=L}}}
 {const d0=rjDrawEnemyStatus;rjDrawEnemyStatus=function(){const moved=[];for(const e of enemies)if(e.rj&&e.hp>0){const L=rjLift(e.x,e.y);if(L){e.y-=L;moved.push([e,L])}}try{return d0.apply(this,arguments)}finally{for(const [e,L] of moved)e.y+=L}}}
 /* tall scenery and the bridge's front rail are sorted with the yōkai and the builds */
 {const e0=specEnts;specEnts=function(){const E=e0.apply(this,arguments);if(SPECIAL!=='rojo'||!RJ||!RJW_||RJW_.G!==RJ.G)return E;const W_=RJW_,lo={ra:.001,noShadow:1};
   for(const p of W_.props){if(!p.ent)continue;const a=rjWArt(p.k==='nobori'&&Math.floor(floorT*2.2+p.h)%2?'nobori1':p.k);if(!a)continue;
     E.push({x:(RJ.ox+p.x+.5)*T,y:(RJ.oy+p.y+.9)*T,sw:30,sh:34,sprFn:()=>s.drawImage(a.c,rjSX((RJ.ox+p.x)*T)+8-a.ax+p.dx,rjSY((RJ.oy+p.y)*T)+15-a.ay),lo})}
-  if(W_.br){const B=W_.br,a=rjWArt('bridgeF');if(a)E.push({x:(RJ.ox+(B.x0+40)/16)*T,y:(RJ.oy+B.row+1.02)*T,sw:84,sh:20,sprFn:()=>s.drawImage(a.c,rjSX((RJ.ox*16+B.x0)/A),rjSY((RJ.oy*16+B.y+19)/A)),lo})}
+  if(W_.br){const B=W_.br,a=rjWArt('bridgeF'),fy=(RJ.oy+B.row+1.02)*T;if(a)E.push({x:(RJ.ox+(B.x0+40)/16)*T,y:rjOnDeck()?Math.min(fy,P.y-1):fy,sw:84,sh:20,sprFn:()=>s.drawImage(a.c,rjSX((RJ.ox*16+B.x0)/A),rjSY((RJ.oy*16+B.y+19)/A)),lo})}
   return E}}
 /* water that moves: drifting glints, the bridge's reflection, koi */
 function rjDrawWater(){const W_=RJW_;if(!W_.rip||!W_.rip.length)return;const X0=rjSX(RJ.ox*T),Y0=rjSY(RJ.oy*T),t=floorT;
@@ -16741,11 +16808,11 @@ function rjpWeather(m,w){const ds=RJ&&RJ.daily?RJ.daily.seed:0,storm=RJ&&RJ.dail
 
 /* ---------------- 6. Daily Rōjō: one map, one seed and one rule a day ---------------- */
 const RJPRULES=[
-  {id:'firewater',n:'Fire and water only',d:'Only fire braziers, water pumps, oil jars, banners and stalls can be built.',ban:['arch','cannon','frost','volt','wind','bell','cal']},
+  {id:'firewater',n:'Fire and water only',d:'Only fire braziers, water pumps, oil jars, banners and stalls can be built.',only:['fire','water','oil','banner','stall']},
   {id:'fast',n:'Swift yōkai',d:'Every yōkai moves 25% faster.',spd:1.25},
-  {id:'notraps',n:'No traps',d:'Caltrops and oil jars are not allowed.',ban:['cal','oil']},
+  {id:'notraps',n:'No traps',d:'Nothing can be set on the road: no caltrops or oil jars.',banGrp:['trap']},
   {id:'halfmon',n:'Lean bounty',d:'Kills pay half the usual mon. Wave bonuses are unchanged.',kill:.5},
-  {id:'icestorm',n:'Ice and storm',d:'Only snow lanterns, thunder drums, water pumps, banners, bells and stalls can be built.',ban:['arch','cannon','fire','wind','cal','oil']},
+  {id:'icestorm',n:'Ice and storm',d:'Only snow lanterns, thunder drums, water pumps, banners, bells and stalls can be built.',only:['frost','volt','water','banner','bell','stall']},
   {id:'storm',n:'Stormy season',d:'Every wave brings weather, even the first. Never a clear sky.'},
   {id:'glass',n:'Glass seal',d:'The seal has only 10 strength, but wave bonuses pay 50% more.',seal:10,bonus:1.5},
   {id:'elite',n:'Elite march',d:'From wave 3, one yōkai in four is an elite.'},
@@ -16758,7 +16825,9 @@ function rjpDaily(day){day=day||(typeof dayKey==='function'?dayKey():new Date().
   const seed=(g()*2147483647)|0,map=Math.floor(g()*RJMAPS.length)%RJMAPS.length,rule=RJPRULES[Math.floor(g()*RJPRULES.length)%RJPRULES.length].id;return {day,seed,map,rule}}
 const rjpRule=()=>RJ&&RJ.daily?RJPRULES.find(r=>r.id===RJ.daily.rule)||null:null;
 /* builds banned by today's rule are capped at 0 and costs scaled, as data, so any build menu or bar respects them; undone when the defence ends */
-function rjpDailyPatch(rule){rjpDailyRestore();RJPDP={cap:{},cost:{}};for(const k of rule.ban||[])if(RJB[k]){RJPDP.cap[k]=RJB[k].cap;RJB[k].cap=0}
+/* a rule names what it bans (ban: kinds, banGrp: RJGRP groups) or the only kinds it allows (only), so builds added later follow the rule too */
+const rjpBanned=(rule,k)=>!!rule&&!!RJB[k]&&(!!(rule.ban&&rule.ban.includes(k))||!!(rule.only&&!rule.only.includes(k))||!!(rule.banGrp&&rule.banGrp.includes(RJB[k].grp)));
+function rjpDailyPatch(rule){rjpDailyRestore();RJPDP={cap:{},cost:{}};for(const k in RJB)if(rjpBanned(rule,k)){RJPDP.cap[k]=RJB[k].cap;RJB[k].cap=0}
   if(rule.cost)for(const k in RJB){RJPDP.cost[k]=RJB[k].cost;RJB[k].cost=RJB[k].cost.map(c=>Math.round(c*rule.cost))}}
 function rjpDailyRestore(){if(!RJPDP)return;for(const k in RJPDP.cap)RJB[k].cap=RJPDP.cap[k];for(const k in RJPDP.cost)RJB[k].cost=RJPDP.cost[k];RJPDP=null}
 /* in a daily defence everyone has the same builds: all unlocked, War Council upgrades set aside (a read-through view of the save) */
@@ -17263,7 +17332,7 @@ rjOn('start',R=>{RJPDR=null;if(RJPD_GO&&R.map===RJPD_GO.map){R.daily=RJPD_GO;RJP
   else{RJPD_GO=null;rjpDailyRestore()}R.px=null;rjpInit()});
 rjOn('end',()=>{rjpDailyRestore();RJPDR=null});
 /* today's rule: banned builds and the build limit say so in plain words */
-{const f0=rjPlaceWhy;rjPlaceWhy=function(k){const rule=rjpRule();if(rule&&RJ){if((rule.ban||[]).includes(k))return 'Not allowed by today\'s rule';if(rule.maxb&&RJ.builds.length>=rule.maxb)return `Today's rule allows ${rule.maxb} builds`}return f0.apply(this,arguments)}}
+{const f0=rjPlaceWhy;rjPlaceWhy=function(k){const rule=rjpRule();if(rule&&RJ){if(rjpBanned(rule,k))return 'Not allowed by today\'s rule';if(rule.maxb&&RJ.builds.length>=rule.maxb)return `Today's rule allows ${rule.maxb} builds`}return f0.apply(this,arguments)}}
 {const f0=rjFinish;rjFinish=function(){if(RJ&&RJ.daily)return rjpDailyFinish();return f0.apply(this,arguments)}}
 function rjpDailyFinish(){const X=RJ,R=rjRReal(),Dy=X.daily,held=X.cleared|0,seal=rjSealNow(),won=held>=RJN,first=R.dlast!==Dy.day;R.dlast=Dy.day;R.dbest=R.dbest||{};
   for(const k of Object.keys(R.dbest).sort().slice(0,-7))delete R.dbest[k];
@@ -17278,7 +17347,7 @@ function rjpDailyFinish(){const X=RJ,R=rjRReal(),Dy=X.daily,held=X.cleared|0,sea
   const rx=L.top.length?L.top.map(([k,n])=>`${RJREACT[k].k} ${RJREACT[k].n} ×${n}`).join(' · '):'none';
   overlay(`<h3>日 Daily Rōjō · ${L.won?'the gate held':'the seal broke'}</h3><p>${L.daily.day} · ${M.jp} ${esc(M.n)} · ${esc(rule?rule.n:'')}<br>Waves held <b>${L.held}</b> · Seal <b>${L.seal}/${L.sealMax}</b> · ${Math.floor(L.t/60)}:${String(L.t%60).padStart(2,'0')}${L.better?' · <span style="color:#ffd27a">Your best today</span>':''}</p>
     <p class="rjsmall">${L.kills} kills · ${L.leaks} got through · reactions ${L.reacts} (${rx})</p>
-    <p class="rrew">Pay <b>${L.pay}</b> mon${L.merit?` · <b>功${L.merit}</b> merit`:''}</p>${L.first?'':'<p class="rjsmall">Merit comes from your first daily defence each day, so this one paid mon only.</p>'}<p class="rjsmall" id="rjNet">${esc(net)}</p>
+    <p class="rrew">Pay <b>${L.pay}</b> mon${L.merit?` · <b>功${L.merit}</b> merit`:''}</p>${L.un&&L.un.length?`<p class="rrew" style="color:#ffd27a">${L.un.slice(0,3).map(esc).join('<br>')}</p>`:''}${L.first?'':'<p class="rjsmall">Merit comes from your first daily defence each day, so this one paid mon only.</p>'}<p class="rjsmall" id="rjNet">${esc(net)}</p>
     <div class="menu">${btn('rjpDGo','Try again')}${btn('rjpDBoard','Daily board','res','b2')}${btn('rjHome','Back to the Gate Market','','b2')}</div>`)}}
 function rjpDailyPost(){const L=RJLAST;if(!L||!L.daily||!SAVE.acct||L.held<1)return;const a={...mpAuth(),p_day:L.daily.day,p_map:L.map,p_rule:L.daily.rule,p_waves:L.held,p_seal:L.seal,p_time:Math.max(L.t,L.held*15),p_team:L.team};
   rpc('post_rojo_daily',a).then(v=>rjpDFetch(L.daily.day).then(top=>{const rk=rjMyRank(top),at=rk?` · #${rk} today`:'';rjNet(v==='kept'?`Your best today still stands${at}`:v==='best'?`New best today${at}`:`Posted to the daily board${at}`)}).catch(()=>rjNet('Posted to the daily board')))
@@ -17297,6 +17366,18 @@ RJHELP.push(['Skills, paths and weather',()=>`<p class="rjsmall"><b style="color
 /* after a defence ends (results on screen, RJ already cleared) the field must not fall through to the Gate Market's painter, which
    threw "SPX.barrels is not iterable" every frame until you left */
 {const g0=drawSpecialGround;drawSpecialGround=function(){if(SPECIAL==='rojo'&&!RJ)return;return g0.apply(this,arguments)}}
+
+/* ================= 15. fixes found in the round-3 review ================= */
+/* when the last leak breaks the seal, rjFinish clears RJ in the middle of rjTick, and the rest of that frame (builds, shots, effects)
+   used to throw. The defence is over by then, so that one frame's error is dropped */
+{const f0=rjTick;rjTick=function(){const R0=RJ;try{return f0.apply(this,arguments)}catch(e){if(R0&&!RJ)return;throw e}}}
+
+/* ================= 16. balance with everything in (round 3): plain data, read once at load ================= */
+/* With every old build now 1×1 they pack tighter, so the open gates (bridge, outer gate) were easy: their yōkai get tougher.
+   The keep stays the tightest map. hpk multiplies yōkai health on that map (the engine reads RJMAPS[m].hpk). */
+const RJPBAL={hpk:{bridge:1,gate:1,keep:.85},diffHp:[1.08,1.6,1.75]};
+for(const M of RJMAPS)if(RJPBAL.hpk[M.id]!=null)M.hpk=RJPBAL.hpk[M.id];
+RJPBAL.diffHp.forEach((v,i)=>{if(RJDIFF[i]&&v!=null)RJDIFF[i].hp=v});
 
 
 /* ================= 守 Rōjō save: a defence survives the page closing =================
