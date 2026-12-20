@@ -16141,6 +16141,313 @@ setTimeout(()=>{Object.assign(ACT,{rjTab:v=>{if(v==='help'){rjHelp(0,'talk');ret
 {const f0=bossP2Start;bossP2Start=function(b){if(RJ&&SPECIAL==='rojo'&&b){b.p2=1;if(P2N[b.kind])banner={text:P2N[b.kind],t:1.6};sfx('roar');return}return f0.apply(this,arguments)}}
 {const f0=p3Start;p3Start=function(b){if(RJ&&SPECIAL==='rojo'&&b){b.p2=1;b.p3=1;return}return f0.apply(this,arguments)}}
 
+/* ================= 守 Rōjō · new builds: four big builds whose art fills their footprint =================
+   足軽長屋 Ashigaru barracks (2×1, blocker) · 稲荷社 Inari shrine (2×2, charm) · 棚田 Flooded paddy (3×3, terrain) · 隅櫓 Corner rampart (L of 3, line fire, turnable).
+   Nothing in another file is edited: this is data (RJB, RJORDER, RJMR, RJPAIRX, RJART, RJLVART) plus wraps of the seams.
+   Seams used: rjOn('start'|'waveStart'|'waveClear'|'react'|'resume'); wrapped: rjRefreshBuild (keeps b.v for fpr builds), rjCanPlace, rjStats, rjStatLine,
+   rjBuildTip, rjBuildsTick, rjHit, rjEnemyLines, rjSprite (the rampart's turn), rjDrawBuild, rjDrawRange, rjDrawTraps, rjDrawFx, rjDrawEnemyStatus, specEnts,
+   specLights, rjBuildMenu. Once every module has loaded (rjnLate): RJPSPEC / RJPST / RJPRULES from z_rojo_play, rjFieldTap (choosing a rally tile), and,
+   only while z_rojo_place has no turning of its own, rjPlStart / rjPlMirror / rjHudPlace (F or the button turns the rampart).
+   Runtime state sits in fields that start with '_' (b._sol soldiers, b._t timers, b._lane, b._fl, e.rjn) so z_rojo_save skips it;
+   b.v (the rampart's turn, 0..3) and b.rally ([x,y] local road tile) are plain data and are saved. */
+const RJNK=new Set(['barr','inari','paddy','ramp']);
+let RJN_TURN=0;   /* 1 while this module supplies the rampart's turning (z_rojo_place has none of its own) */
+Object.assign(RJB,{
+  barr:{k:'長',n:'Ashigaru barracks',grp:'grounds',role:'Blocker',el:'phys',slot:'tower',fp:[[0,0],[1,0]],cap:2,cost:[90,80,120],lock:1,
+    lv:[{dmg:3,cd:.8,rng:2.5,men:2,hp:34},{dmg:4,cd:.75,rng:2.5,men:3,hp:46},{dmg:6,cd:.7,rng:2.8,men:3,hp:60}],
+    d:'Sends spearmen to a rally point on the road. Each one holds a yōkai in place while they fight. Flying yōkai pass over, and a boss takes two of them and is only slowed. Their spears pick up the element of the nearest elemental build.'},
+  inari:{k:'狐',n:'Inari shrine',grp:'grounds',role:'Control',el:null,slot:'tower',fp:[[0,0],[1,0],[0,1],[1,1]],cap:2,cost:[100,90,135],lock:1,air:1,
+    lv:[{dmg:5,cd:7,rng:3,charm:2.5},{dmg:8,cd:6.5,rng:3.2,charm:3},{dmg:12,cd:6,rng:3.4,charm:3.5}],
+    d:'Fox-fire bewitches the strongest yōkai in reach (never a boss). It turns round and walks back up the road, bumping into the yōkai behind it, hurting them and passing on whatever element it carries.'},
+  paddy:{k:'田',n:'Flooded paddy',grp:'grounds',role:'Terrain',el:'water',slot:'tower',fp:[[0,0],[1,0],[2,0],[0,1],[1,1],[2,1],[0,2],[1,2],[2,2]],cap:2,cost:[100,85,120],lock:1,
+    lv:[{slow:.2,ext:0,frz:1},{slow:.25,ext:1,frz:1.2},{slow:.3,ext:2,frz:1.4}],
+    d:'Floods the road it touches: yōkai there are Wet and slower. A freeze on the flood freezes the whole flooded stretch, and thunder on the flood shocks every yōkai standing in it. Must touch the road.'},
+  ramp:{k:'櫓',n:'Corner rampart',grp:'grounds',role:'Damage',el:'phys',slot:'tower',fp:[[0,0],[0,1],[1,1]],fpr:1,cap:2,cost:[120,100,150],lock:1,air:1,
+    lv:[{dmg:6,cd:1.7,len:5},{dmg:9,cd:1.6,len:5},{dmg:13,cd:1.5,len:6}],
+    d:'An L of wall with archers on it. Build it inside a bend of the road: every volley pierces every yōkai in two straight lanes along the outside of the wall. Turn it (F) to choose which bend it covers.'}});
+Object.assign(RJMR,{barr:['+15% damage','Soldiers have 30% more health','Soldiers get back up 2s sooner'],
+  inari:['+15% bump damage','The charm lasts 0.5s longer','Charms 15% more often'],
+  paddy:['The flood spreads 1 tile further','Yōkai in the flood are 10% slower','The frozen stretch lasts 0.5s longer'],
+  ramp:['+15% damage','Lanes reach 1 tile further','Volleys 15% faster']});
+Object.assign(RJPAIRX,{barr:'Pairs with any elemental build near its rally point: the spears carry that element',
+  inari:'Pairs with elements: a charmed yōkai passes its element on, so yōkai react with each other',
+  paddy:'Pairs with Snow lantern (the whole flood freezes) and Thunder drum (the whole flood is shocked)',
+  ramp:'Pairs with Oil jars (Fire Arrows path) and slows: the longer yōkai stay in a lane, the more volleys they take'});
+const RJNDIP={fire:1,water:1,frost:1,volt:1,oil:1};      /* elements a soldier's spear can carry */
+const rjnST=()=>typeof RJPST!=='undefined'?RJPST:null;    /* z_rojo_play's statuses (read at run time: it loads after this module) */
+const rjnOK=e=>e&&e.rj&&e.hp>0&&(typeof rjpCanTarget!=='function'||rjpCanTarget(e));
+const rjnTW=(x,y)=>({x:(RJ.ox+x+.5)*T,y:(RJ.oy+y+.5)*T});  /* a local tile's centre, world units */
+
+/* ---------- footprints: the rampart keeps its turn (b.v 0..3: └ ┌ ┐ ┘) ---------- */
+{const f0=rjRefreshBuild;rjRefreshBuild=function(b,quiet){if(!RJ||!b||!RJB[b.k]||!RJB[b.k].fpr||RJB[b.k].fpm)return f0.apply(this,arguments);
+  b.v=(b.v|0)&3;const f=rjFP(b.k,b.v),[fw,fh]=rjFPWH(b.k,b.v);b.tx=RJ.ox+b.x;b.ty=RJ.oy+b.y;b.fw=fw;b.fh=fh;b.cells=f.map(([dx,dy])=>[b.x+dx,b.y+dy]);
+  b.cx=(b.tx+fw/2)*T;b.cy=(b.ty+fh/2)*T;if(!quiet)RJ._cb=null;return b}}
+/* ---------- the map, as the new builds see it ---------- */
+/* road tiles a soldier may stand on: road or bridge, not a gate */
+function rjnRoadOK(x,y){const c=RJ.G[y]&&RJ.G[y][x];if(c!=='='&&c!=='b')return false;for(const R_ of RJ.routes){const p=R_.tiles[0];if(p[0]===x&&p[1]===y)return false}return true}
+/* how many road tiles are left after each tile (the smallest over the routes through it): lower = nearer the seal */
+function rjnRem(){if(RJ._rem&&RJ._remR===RJ.routes)return RJ._rem;const M=new Map();for(const R_ of RJ.routes){const n=R_.tiles.length;R_.tiles.forEach(([x,y],i)=>{const k=y*RJW+x,r=n-1-i;if(!M.has(k)||M.get(k)>r)M.set(k,r)})}
+  RJ._rem=M;RJ._remR=RJ.routes;return M}
+/* rally tiles for a barracks at (lx,ly): road within reach of its centre */
+function rjnRallyCands(k,lx,ly,v,rng){const [fw,fh]=rjFPWH(k,v),cx_=lx+fw/2,cy_=ly+fh/2,R=rng+.01,L=[];
+  for(let y=Math.floor(cy_-R);y<=cy_+R;y++)for(let x=Math.floor(cx_-R);x<=cx_+R;x++){if(x<0||y<0||x>=RJW||y>=RJH)continue;if(Math.hypot(x+.5-cx_,y+.5-cy_)>R)continue;if(rjnRoadOK(x,y))L.push([x,y])}return L}
+function rjnAutoRally(k,lx,ly,v,rng){const L=rjnRallyCands(k,lx,ly,v,rng),M=rjnRem();let best=null,bv=1e9;
+  for(const [x,y] of L){const r=M.get(y*RJW+x);const s=(r==null?500:r)+Math.hypot(x+.5-lx-1,y+.5-ly-.5)*.01;if(s<bv){bv=s;best=[x,y]}}return best}
+function rjnRally(b){const S=rjStats(b);const ok=b.rally&&rjnRoadOK(b.rally[0],b.rally[1])&&Math.hypot(b.rally[0]+.5-(b.x+b.fw/2),b.rally[1]+.5-(b.y+b.fh/2))<=S.rng+.01;
+  if(!ok)b.rally=rjnAutoRally(b.k,b.x,b.y,b.v|0,S.rng);return b.rally}
+/* the paddy's flood: road it touches, then S.ext more road tiles along the road */
+function rjnFloodTiles(lx,ly,ext){const cells=[];for(let j=0;j<3;j++)for(let i=0;i<3;i++)cells.push([lx+i,ly+j]);const isR=(x,y)=>{const c=RJ.G[y]&&RJ.G[y][x];return c==='='&&rjnRoadOK(x,y)};
+  const seen=new Set(),out=[];let fr=[];for(const [x,y] of cells)for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,k=ny*RJW+nx;if(!seen.has(k)&&isR(nx,ny)){seen.add(k);out.push([nx,ny]);fr.push([nx,ny])}}
+  for(let s_=0;s_<ext;s_++){const nf=[];for(const [x,y] of fr)for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,k=ny*RJW+nx;if(!seen.has(k)&&isR(nx,ny)){seen.add(k);out.push([nx,ny]);nf.push([nx,ny])}}fr=nf}
+  return {set:seen,tiles:out}}
+function rjnFlood(b){const S=rjStats(b),key=b.x+','+b.y+','+S.ext;if(b._fl&&b._fl.key===key)return b._fl;const f=rjnFloodTiles(b.x,b.y,S.ext);f.key=key;return b._fl=f}
+/* every flooded tile -> its paddy, rebuilt when the paddies change */
+function rjnFloodMap(){const P=RJ.builds.filter(b=>b.k==='paddy');let sig='';for(const b of P)sig+=b.x+','+b.y+','+b.lv+','+b.spec+'|';
+  if(RJ._flm&&RJ._flsig===sig)return RJ._flm;const M=new Map();for(const b of P)for(const k of rjnFlood(b).set)if(!M.has(k))M.set(k,b);RJ._flm=M;RJ._flsig=sig;return M}
+const rjnFloodAt=e=>{if(!RJ._flm||!RJ._flm.size)return null;const t=rjTileAt(e.x,e.y);return t?RJ._flm.get(t.i)||null:null};
+/* the rampart: its corner, its two lanes (tiles along the outside of each arm and on), the tiles right beside its wall */
+function rjnLaneTiles(k,lx,ly,v,len){const cells=rjFP(k,v).map(([dx,dy])=>[lx+dx,ly+dy]),has=(x,y)=>cells.some(c=>c[0]===x&&c[1]===y);
+  let C=cells[0];for(const c of cells){let n=0;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]])if(has(c[0]+dx,c[1]+dy))n++;if(n===2)C=c}
+  const arms=cells.filter(c=>c!==C).map(c=>[c[0]-C[0],c[1]-C[1]]),lanes=[],set=new Set();
+  for(let a=0;a<2;a++){const d=arms[a],o=arms[1-a],L=[];for(let i=-1;i<=len-2;i++){const x=C[0]-o[0]+i*d[0],y=C[1]-o[1]+i*d[1];if(x<0||y<0||x>=RJW||y>=RJH)break;const c=RJ.G[y][x];if(c==='#'&&i>=0)break;L.push([x,y]);set.add(y*RJW+x)}lanes.push({d,o,L})}
+  const side=new Set();for(const [x,y] of cells)for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(!has(nx,ny)&&nx>=0&&ny>=0&&nx<RJW&&ny<RJH)side.add(ny*RJW+nx)}
+  return {C,lanes,set,side}}
+function rjnLanes(b){const S=rjStats(b),key=b.x+','+b.y+','+(b.v|0)+','+S.len;if(b._lane&&b._lane.key===key)return b._lane;const l=rjnLaneTiles(b.k,b.x,b.y,b.v|0,S.len);l.key=key;return b._lane=l}
+const rjnLaneRoad=l=>{let n=0;for(const k of l.set){const x=k%RJW,y=(k/RJW)|0;if(RJ.road&&RJ.road.has(k)&&RJ.G[y][x]!=='g')n++}return n};
+
+/* ---------- where they may stand ---------- */
+{const f0=rjCanPlace;rjCanPlace=function(k,lx,ly,v){const r=f0.apply(this,arguments);if(!r||!r.ok||!RJNK.has(k)||!RJ||!RJ.G)return r;let why='';
+  if(k==='paddy'){if(!rjnFloodTiles(lx,ly,0).tiles.length)why='The paddy must touch the road'}
+  else if(k==='barr'){if(!rjnRallyCands(k,lx,ly,v|0,RJB.barr.lv[0].rng).length)why='Too far from the road for the soldiers'}
+  else if(k==='ramp'){if(rjnLaneRoad(rjnLaneTiles(k,lx,ly,v|0,RJB.ramp.lv[0].len))<2)why='No road in its lanes: build it inside a bend (F turns it)'}
+  return why?{ok:false,why,cells:r.cells}:r}}
+
+/* ---------- stats: merit upgrades ---------- */
+{const f0=rjStats;rjStats=function(b){const s=f0.apply(this,arguments);if(!b||!RJNK.has(b.k))return s;const k=b.k;
+  if(k==='barr'){s.hold=1;s.up=7;if(rjUp(k,1))s.hp*=1.3;if(rjUp(k,2))s.up-=2}
+  else if(k==='inari'){if(rjUp(k,1))s.charm+=.5;if(rjUp(k,2))s.cd*=.85}
+  else if(k==='paddy'){if(rjUp(k,0))s.ext+=1;if(rjUp(k,1))s.slow+=.1;if(rjUp(k,2))s.frz+=.5}
+  else if(k==='ramp'){if(rjUp(k,1))s.len+=1;if(rjUp(k,2))s.cd*=.85}
+  return s}}
+{const f0=rjStatLine;rjStatLine=function(k,S){const o=f0.apply(this,arguments);if(!S||!RJNK.has(k))return o;
+  if(k==='barr'){o.push(`Soldiers ${S.men}${S.hold>1?' (each holds 2)':''}`,`Health ${Math.round(S.hp)}`)}
+  else if(k==='inari'){o.push(`Charm ${(+S.charm).toFixed(1)}s${S.two?' ×2':''}`)}
+  else if(k==='paddy'){o.push(`Flood ${S.ext?'+'+S.ext+' tile'+(S.ext>1?'s':'')+' each way':'the road it touches'}`,`Freeze ${(+S.frz).toFixed(1)}s`)}
+  else if(k==='ramp'){o.push(`Lanes ${S.len} tiles`)}
+  return o}}
+{const f0=rjBuildTip;rjBuildTip=function(b){let h=f0.apply(this,arguments);if(!b||!RJNK.has(b.k)||!RJ)return h;h=h.replace(/<br>Aims at: [^<]*(<span[^>]*>[^<]*<\/span>)*/,'');
+  if(b.k==='barr'){const L=b._sol||[],up=L.filter(q=>!(q.down>0)).length;h+=`<br>Soldiers standing: ${up}/${rjStats(b).men}${b._dip?` · spears carry <span style="color:${RJEL[b._dip].c}">${RJEL[b._dip].n}</span>`:''}`}
+  else if(b.k==='paddy'){h+=`<br>Floods ${rjnFlood(b).tiles.length} road tiles`}
+  else if(b.k==='ramp'){h+=`<br>Road tiles in its lanes: ${rjnLaneRoad(rjnLanes(b))}`}
+  return h}}
+/* the build card: no aim modes for these four; the barracks can move its rally point */
+{const f0=rjBuildMenu;rjBuildMenu=function(b){const r=f0.apply(this,arguments);try{if(b&&RJNK.has(b.k)&&ovBox){const a=ovBox.querySelector('[data-a=rjAim]');if(a)a.remove();
+    if(b.k==='barr'){const m=ovBox.querySelector('.menu');if(m)m.insertAdjacentHTML('afterbegin',btn('rjnRally','Move rally point','','b2'))}}}catch(e){console.error(e)}return r}}
+ACT.rjnRally=()=>{const b=RJSEL&&RJSEL.b;if(!b||!RJ||b.k!=='barr')return;closeOv();state='play';RJ._rlB=b;RJSEL={b,card:1,tm:performance.now()};
+  rjToast(TOUCHON?'Tap a road tile inside the circle':'Click a road tile inside the circle')};
+function rjnRallyPick(wx,wy){const b=RJ._rlB;RJ._rlB=null;if(!b||!RJ.builds.includes(b))return;const t=rjTileAt(wx,wy);
+  if(t&&rjnRallyCands(b.k,b.x,b.y,b.v|0,rjStats(b).rng).some(([x,y])=>x===t.x&&y===t.y)){b.rally=[t.x,t.y];for(const q of b._sol||[])q.e=q.e2=null;sfx('click');rjToast('Rally point moved')}
+  else{rjToast('Rally point unchanged');sfx('dim')}}
+
+/* ---------- at work, every tick ---------- */
+{const f0=rjBuildsTick;rjBuildsTick=function(dt){if(!RJ)return f0.apply(this,arguments);for(const b of RJ.builds)if(RJNK.has(b.k))b.cd=1e9;/* the core loop leaves them alone */
+  const r=f0.apply(this,arguments);try{rjnTick(dt)}catch(e){console.error(e)}return r}}
+function rjnTick(dt){if(!RJ||!RJ.G)return;const wave=RJ.phase==='wave';if(!RJ._nfx)RJ._nfx=[];rjnFloodMap();
+  /* who is held, by how many soldiers (all barracks together) */
+  const H=RJ._hold||(RJ._hold=new Map());H.clear();for(const b of RJ.builds)if(b.k==='barr'&&b._sol)for(const q of b._sol)if(!(q.down>0)){if(q.e)H.set(q.e,(H.get(q.e)||0)+1);if(q.e2)H.set(q.e2,(H.get(q.e2)||0)+1)}
+  for(const b of RJ.builds){if(!RJNK.has(b.k))continue;try{if(b.k==='barr')rjnBarr(b,dt,wave,H);else if(b.k==='paddy')rjnPaddy(b,dt,wave);else if(wave&&!(b.rjpWeb>0)){if(b.k==='inari')rjnInari(b,dt);else rjnRamp(b,dt)}}catch(e){console.error(e)}}
+  if(wave)rjnCharmTick(dt);rjnFxTick(dt)}
+
+/* ----- 足軽 the soldiers ----- */
+const RJNPOST=[[-9,-6],[9,6],[9,-7],[-9,7]];
+function rjnSol(b,S){let L=b._sol;if(!L){L=b._sol=[];const c=rjBC(b);b._door={x:c.x,y:c.y+T*.3}}const d=b._door||rjBC(b);
+  while(L.length<S.men)L.push({x:d.x,y:d.y,hp:S.hp,mh:S.hp,e:null,e2:null,pk:.2+L.length*.17,th:0,f:1,down:0,vet:0,i:L.length});if(L.length>S.men)L.length=S.men;
+  for(const q of L){if(q.mh!==S.hp){q.hp=Math.min(S.hp,q.hp+(S.hp-q.mh));q.mh=S.hp}}return L}
+/* how hard a yōkai hits back */
+function rjnBite(e){const d=e.rjd||{},w=RJ.wave||1,base=e.type==='boss'?14:(2.4+1.8*Math.max(0,(d.l||1)-1))*(e.rjElite?1.6:1);return base*(1+.07*(w-1))*RJDIFF[RJ.diff].hp}
+function rjnBarr(b,dt,wave,H){const S=rjStats(b),L=rjnSol(b,S),rt=rjnRally(b);if(!rt)return;const R=rjnTW(rt[0],rt[1]),ST=rjnST();
+  /* the element on the spears: the nearest elemental build to the rally point */
+  b._dipT=(b._dipT||0)-dt;if(b._dipT<=0){b._dipT=1;let best=null,bd=3.01*T;for(const o of RJ.builds){const el=RJB[o.k].el;if(o===b||!RJNDIP[el])continue;const c=rjBC(o),dd=Math.hypot(c.x-R.x,c.y-R.y);if(dd<bd){bd=dd;best=el}}b._dip=best}
+  let C=null;if(wave){C=[];const r2=(.95*T)**2;for(const e of enemies){if(!rjnOK(e)||(e.rjd&&e.rjd.fly))continue;const dx=e.x-R.x,dy=e.y-R.y;if(dx*dx+dy*dy<=r2)C.push(e)}}
+  const free=e=>{const n=H.get(e)||0;return e.type==='boss'?n<2:n<1},take=(q,k,e)=>{q[k]=e;H.set(e,(H.get(e)||0)+1)},drop=(q,k)=>{const e=q[k];if(e){H.set(e,Math.max(0,(H.get(e)||1)-1));q[k]=null}};
+  const sp=3.4*T*dt;
+  L.forEach((q,i)=>{q.th=Math.max(0,q.th-dt);
+    if(q.down>0){q.down-=dt;if(q.down<=0){q.down=0;q.hp=S.hp}return}
+    for(const k of ['e','e2']){const e=q[k];if(e&&(!wave||e.hp<=0||!e.rj||(e.rjd&&e.rjd.fly)||(e.rjp&&e.rjp.under)||Math.hypot(e.x-R.x,e.y-R.y)>1.7*T))drop(q,k)}
+    if(!q.e&&q.e2){q.e=q.e2;q.e2=null}
+    if(wave&&C&&C.length){const want=(q.e&&q.e.type==='boss')?1:S.hold||1;
+      for(let n=(q.e?1:0)+(q.e2?1:0);n<want;n++){let best=null,bd=1e9;for(const e of C){if(e===q.e||e===q.e2||!free(e))continue;if(n>0&&e.type==='boss')continue;const dd=Math.hypot(e.x-q.x,e.y-q.y)+((H.get(e)||0)?40:0);if(dd<bd){bd=dd;best=e}}
+        if(!best)break;take(q,q.e?'e2':'e',best)}}
+    const tg=q.e;let gx,gy;
+    if(tg){const side=(q.i%2?1:-1);gx=tg.x+side*11;gy=tg.y+2+(q.i>1?-5:3);q.f=tg.x>=q.x?1:-1}else{const o=RJNPOST[i%4];gx=R.x+o[0];gy=R.y+o[1]}
+    const dx=gx-q.x,dy=gy-q.y,dd=Math.hypot(dx,dy);if(dd>1){const st=Math.min(dd,sp);q.x+=dx/dd*st;q.y+=dy/dd*st;if(!tg&&Math.abs(dx)>2)q.f=dx>0?1:-1}
+    if(!tg){if(!wave)q.hp=Math.min(S.hp,q.hp+S.hp*.25*dt);return}
+    /* holding: a soldier stops one yōkai (two on the Spear Wall); a boss needs two soldiers and is only slowed */
+    for(const e of [q.e,q.e2]){if(!e)continue;if(e.type==='boss'){if((H.get(e)||0)>=2&&ST)ST.slow(e,.5,.25)}else if(ST)ST.stop(e,.25);
+      /* it fights back */
+      if(!(e.rjs&&e.rjs.frz>0)&&!(e.rjn&&e.rjn.ch>0))q.hp-=rjnBite(e)*dt/Math.max(1,H.get(e)||1)}
+    q.pk-=dt;if(q.pk<=0&&dd<14){q.pk=S.cd;q.th=.16;for(const e of [q.e,q.e2])if(e&&e.hp>0)rjnPoke(e,S.dmg,b._dip,b)}
+    if(q.hp<=0){if(S.vet&&!q.vet){q.vet=1;q.hp=S.hp;RJ._nfx.push({k:'rise',x:q.x,y:q.y,t:0,life:.6})}
+      else{q.down=S.up;q.hp=0;drop(q,'e');drop(q,'e2');burst(q.x,q.y-8,'#c8b8a0',5,70)}}})}
+function rjnPoke(e,dmg,el,b){if(el==='oil'){rjHit(e,dmg,'phys',b);if(e.hp>0)rjApplyEl(e,'oil',null,0)}else rjHit(e,dmg,el||'phys',b)}
+rjOn('waveStart',()=>{if(!RJ)return;for(const b of RJ.builds)if(b._sol)for(const q of b._sol)q.vet=0});
+rjOn('waveClear',()=>{if(!RJ)return;for(const b of RJ.builds){if(b._sol)for(const q of b._sol){q.down=0;q.hp=q.mh||q.hp;q.e=q.e2=null}if(b.k==='inari')b._t=null}});
+
+/* ----- 狐 the shrine's charm ----- */
+function rjnInari(b,dt){const S=rjStats(b);if(b._t==null)b._t=1.2;b._t-=dt;if(b._t>0)return;
+  const L=rjTargets(b,S,1).filter(e=>e.type!=='boss'&&!(e.rjn&&e.rjn.ch>0)&&!(e.rjn&&e.rjn.aim>RJ.time));if(!L.length){b._t=.25;return}
+  L.sort((a,c)=>c.hp-a.hp);const c=rjBC(b);for(const e of L.slice(0,S.two?2:1)){(e.rjn=e.rjn||{}).aim=RJ.time+2;RJ._nfx.push({k:'wisp',x:c.x,y:c.y-T*.9,tgt:e,b,t:0,life:3,dur:S.charm,dmg:S.dmg,pyre:!!S.pyre})}
+  b._t=S.cd;b.fire=.18;sfx('summon')}
+function rjnCharm(e,f){const ST=rjnST();if(!rjnOK(e)||e.type==='boss')return;const n=e.rjn=e.rjn||{};n.ch=f.dur;n.dur=f.dur;n.by=f.b;n.dmg=f.dmg;n.pyre=f.pyre;if(ST)ST.back(e,f.dur);
+  RJ._nfx.push({k:'ring',x:e.x,y:e.y-10,t:0,life:.4,c:'170,210,255'})}
+function rjnCharmTick(dt){const els=[['fire','fire'],['wet','water'],['frost','frost'],['volt','volt'],['oil','oil']];
+  for(const e of enemies){const n=e.rjn;if(!n||!(n.ch>0))continue;if(!e.rj||e.hp<=0){n.ch=0;continue}n.ch-=dt;const fly=!!(e.rjd&&e.rjd.fly),b=RJ.builds.includes(n.by)?n.by:null;
+    /* bumping: the yōkai it walks into take a knock and catch what it carries */
+    for(const o of enemies){if(o===e||!rjnOK(o)||!!(o.rjd&&o.rjd.fly)!==fly||(o.rjn&&o.rjn.ch>0))continue;if(Math.abs(o.x-e.x)>.55*T||Math.abs(o.y-e.y)>.55*T)continue;const on=o.rjn=o.rjn||{};if(on.bu>RJ.time)continue;on.bu=RJ.time+.6;
+      let m=1;for(const [s_,el] of els)if(e.rjs[s_]>0&&o.hp>0){if(el==='oil')rjApplyEl(o,'oil',null,0);else m*=rjApplyEl(o,el,b,n.dmg,true)||1}
+      if(o.hp>0)rjHit(o,n.dmg*m,null,b,{phys:1,noEl:1});RJ._nfx.push({k:'bump',x:(o.x+e.x)/2,y:(o.y+e.y)/2-8,t:0,life:.3})}
+    if(n.ch<=0){n.ch=0;if(n.pyre&&e.hp>0){const d=n.dmg*2;RJ._nfx.push({k:'pyre',x:e.x,y:e.y,t:0,life:.5,r:1.2*T});sfx('fire');
+        rjHit(e,d+e.maxhp*.08,'fire',b);for(const o of enemies)if(o!==e&&rjnOK(o)&&Math.hypot(o.x-e.x,o.y-e.y)<1.2*T)rjHit(o,d,'fire',b)}}}}
+
+/* ----- 田 the paddy ----- */
+function rjnPaddy(b,dt,wave){const S=rjStats(b);b._ice=Math.max(0,(b._ice||0)-dt);b._icd=Math.max(0,(b._icd||0)-dt);b._ccd=Math.max(0,(b._ccd||0)-dt);if(!wave)return;
+  const F=rjnFlood(b),ST=rjnST();if(!F.tiles.length)return;b._ct=(b._ct||0)-dt;const coat=b._ct<=0;if(coat)b._ct=.3;
+  for(const e of enemies){if(!e.rj||e.hp<=0||(e.rjp&&e.rjp.under))continue;if(e.rjd&&e.rjd.fly&&!S.air)continue;const t=rjTileAt(e.x,e.y);if(!t||!F.set.has(t.i))continue;
+    if(ST){ST.slow(e,S.slow,.2);if(coat)ST.coat(e,'water',1.2)}else if(coat)rjApplyEl(e,'water',null,0)}}
+/* reactions on the flood: a freeze freezes the stretch, thunder shocks everyone in it */
+rjOn('react',(e,k,b)=>{if(!RJ||!e||(k!=='freeze'&&k!=='conduct'))return;const P=rjnFloodAt(e);if(!P)return;const S=rjStats(P),F=rjnFlood(P),on=o=>{if(o===e||!o.rj||o.hp<=0||(o.rjp&&o.rjp.under))return false;if(o.rjd&&o.rjd.fly&&!S.air)return false;const t=rjTileAt(o.x,o.y);return !!t&&F.set.has(t.i)};
+  if(k==='freeze'){if(P._icd>0)return;P._icd=4;P._ice=S.frz;let n=0;for(const o of enemies){if(!on(o))continue;const s=o.rjs;s.wet=0;if(o.type==='boss'){s.frost=Math.max(s.frost||0,3);continue}if(s.fzI>0||rjImm(o,'frost'))continue;s.frz=Math.max(s.frz||0,S.frz);n++}
+    const c=rjBC(P);nums.push({x:c.x,y:c.y-30,v:'氷 Ice',life:1,c:'#cfefff',big:true});sfx('ice');if(n)RJ.stats.react.freeze=(RJ.stats.react.freeze||0)+n}
+  else{if(P._ccd>0)return;P._ccd=.8;const d=(b&&RJ.builds.includes(b)&&rjStats(b).dmg||4)*(1+rjCmd('react'));for(const o of enemies){if(!on(o)||rjImm(o,'volt'))continue;RJ.fx.push({k:'bolt',x1:e.x,y1:e.y-8,x2:o.x,y2:o.y-8,t:0,life:.2});rjHit(o,d,null,b,{noEl:1})}}});
+/* Ice Field: frozen yōkai in the flood take much more physical damage */
+{const f0=rjHit;rjHit=function(e,dmg,el,b,o){if(RJ&&e&&e.rjs&&e.rjs.frz>0&&(el==='phys'||(o&&o.phys))&&RJ._flm&&RJ._flm.size){const P=rjnFloodAt(e);if(P&&P.spec==='icefield'&&P.lv>=2)dmg*=1.6}return f0.apply(this,arguments)}}
+
+/* ----- 櫓 the rampart's volleys ----- */
+function rjnRamp(b,dt){const S=rjStats(b);if(b._t==null)b._t=.5;b._t-=dt;if(b._t>0)return;const l=rjnLanes(b),hit=[];
+  for(const e of enemies){if(!rjnOK(e))continue;const t=rjTileAt(e.x,e.y);if(t&&l.set.has(t.i))hit.push(e)}
+  if(!hit.length){b._t=.15;return}b._t=S.cd;b.fire=.18;
+  for(const e of hit){rjHit(e,S.dmg,'phys',b);if(S.fire&&e.hp>0)rjApplyEl(e,'fire',b,S.dmg*.5)}
+  if(S.stones){const ST=rjnST();for(const e of enemies){if(!rjnOK(e)||(e.rjd&&e.rjd.fly))continue;const t=rjTileAt(e.x,e.y);if(t&&l.side.has(t.i)){rjHit(e,S.dmg*1.5,'phys',b);if(ST&&e.hp>0)ST.stop(e,.4);RJ._nfx.push({k:'stone',x:e.x,y:e.y,t:0,life:.35})}}}
+  for(const ln of l.lanes){const a=ln.L[0],z=ln.L[ln.L.length-1];if(!a)continue;const A_=rjnTW(a[0],a[1]),Z=rjnTW(z[0],z[1]);RJ._nfx.push({k:'volley',x1:A_.x,y1:A_.y,x2:Z.x,y2:Z.y,t:0,life:.4,fire:!!S.fire})}
+  sfx('swing')}
+
+/* ----- effects that move: fox-fire wisps, volleys, bumps ----- */
+function rjnFxTick(dt){const L=RJ._nfx;for(const f of L){f.t+=dt;if(f.k==='wisp'){const e=f.tgt;if(!e||e.hp<=0||!e.rj){f.t=f.life;continue}const tx=e.x,ty=e.y-12,dx=tx-f.x,dy=ty-f.y,d=Math.hypot(dx,dy),st=5*T*dt;
+    if(d<=st+3){rjnCharm(e,f);f.t=f.life}else{f.x+=dx/d*st;f.y+=dy/d*st}}}
+  RJ._nfx=L.filter(f=>f.t<f.life)}
+rjOn('start',()=>{if(RJ){RJ._nfx=[];RJ._flm=null;RJ._rlB=null}});
+rjOn('resume',()=>{if(RJ){RJ._nfx=[];RJ._flm=null;RJ._rlB=null;for(const b of RJ.builds)if(RJNK.has(b.k)){b._sol=null;b._t=null}}});
+rjOn('sell',b=>{if(RJ&&RJ._rlB===b)RJ._rlB=null});
+
+/* ---------- yōkai info ---------- */
+{const f0=rjEnemyLines;rjEnemyLines=function(e){const L=f0.apply(this,arguments);try{if(e&&e.rjn&&e.rjn.ch>0&&L.length){const i=L.length-1;L[i]=(L[i]==='no elements on it'?'':L[i]+', ')+'bewitched by fox-fire'}}catch(er){}return L}}
+
+/* ================= drawing ================= */
+const RJNART={};   /* small hand-drawn sprites that are not builds: the soldier's frames and the fox mask (same format as RJART) */
+const RJNSPR={};
+/* ---- art: copied unchanged from the hand-made grids in builds/art/new_art.py (tojs.py) ---- */
+RJART["barr"]={pal:{"J": "#a6a2ae", "L": "#985e2e", "M": "#7e88a2", "N": "#3a3e50", "P": "#e4dac0", "S": "#625e6a", "T": "#b0acb6", "W": "#6a3e1e", "d": "#2e2410", "k": "#1c100a", "l": "#c08a50", "m": "#58607a", "n": "#22242e", "s": "#3e3a44", "t": "#88848e", "w": "#3e2412", "z": "rgba(0,0,0,0.33)"},ax:17,ay:24,rows:["...........................k..k...", "..........................kTkkTk..", "..........................kTkkTk..", "......kkkkkkkkkkkkkkkkkkkkkJkkJk..", ".....kTMMMMMMMMMMMMMMMMMMTkLk.Lk..", "....kMNNmNNmNNmNNmNNmNNmNNmLk.Lk..", "...kmnnnnnnnnnnnnnnnnnnnnnnLk.Lk..", "..kMmNNmNNmNNmNNmNNmNNmNNmNLkkLk..", ".kmnnnnnnnnnnnnnnnnnnnnnnnnLknLk..", "kMmmmmmmmmmmmmmmmmmmmmmmmmmLkmLkmk", "knnnnnnnnnnnnnnnnnnnnnnnnnnLknLknk", ".kwwwwwwwwwwwwwwwwwwwwwwwwwLkwLkk.", ".kLPPPPPPPwPwwwwwwwwPwPPPPPLkPLkk.", ".kLwwwwwwwwPwlLLkLWwPwwwwwPLkPLkk.", ".kLdLdLdLdwPwlLLkLWwPwdLdLWLkWLkk.", ".kLwwwwwwwwPwlLLkLWwPwwwwwPLkPLkk.", ".kLwwwwwwwwwwlLLkLWwwwwwwwwLkwLkk.", ".kLLLLLLLLwLwlLLkLWwLwLLLLLLkLLkk.", ".kLWWWWWWWwWwlLLkLWwWwWWWWwLkwLkk.", ".kLLLLLLLLwLwlLLkLWwLwLLLLLLkLLkk.", ".kLWWWWWWWwWwlLLkLWwWwWWWWWLkWLkk.", ".kTTTTtTTTTtTTTTtTTTTtTTTTtTTTTtk.", ".ksssSssssSssssSssssSssssSssssSsk.", ".zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz."]};
+RJNART["ashi0"]={pal:{"4": "#eab070", "J": "#a6a2ae", "L": "#985e2e", "M": "#7e88a2", "N": "#3a3e50", "R": "#a8261e", "T": "#b0acb6", "k": "#1c100a", "m": "#58607a", "n": "#22242e", "w": "#3e2412", "z": "rgba(0,0,0,0.33)"},ax:5,ay:16,rows:["..........k.....", ".........kTk....", "...kkk...kTk....", "..kMNNk..kJk....", ".kMNNNNk..L.....", "kmmmmmmmk.L.....", ".kw444k...L.....", ".kw4k4k...L.....", "..kNNNkk44k.....", ".kNRNNNk44k.....", ".kNRNNnk.L......", ".kmNNNNk.L......", "..kNnNk..L......", "..kwkwk..L......", ".kkk.kkk.L......", "..zzzzzz........"]};
+RJNART["ashi1"]={pal:{"4": "#eab070", "L": "#985e2e", "M": "#7e88a2", "N": "#3a3e50", "R": "#a8261e", "T": "#b0acb6", "k": "#1c100a", "m": "#58607a", "n": "#22242e", "w": "#3e2412"},ax:5,ay:16,rows:["................", "................", "................", "....kkk.........", "...kMNNk........", "..kMNNNNk.......", ".kmmmmmmmk......", "..kw444k........", "..kw4k4k.....k..", "kLLkNNkk44LLkTTk", ".kNRNNNNk44..k..", ".kNRNNnk........", ".kmNNNNk........", "..kNnNkk........", ".kwk.kwk........", "kkk...kkk......."]};
+RJNART["ashi2"]={pal:{"4": "#eab070", "L": "#985e2e", "M": "#7e88a2", "N": "#3a3e50", "R": "#a8261e", "T": "#b0acb6", "k": "#1c100a", "m": "#58607a", "w": "#3e2412", "z": "rgba(0,0,0,0.33)"},ax:5,ay:16,rows:["................", "................", "................", "................", "................", "................", "................", "................", "...........kkk..", "..........kMNNk.", "...kk....kmmmmk.", "..k44kkkkk......", ".kw4k4NRNNkwwk..", "kLLLLLLLLLLLLTTk", ".kkkkkkkkkkkkkk.", "..zzzzzzzzzzz..."]};
+RJNART["foxm"]={pal:{"O": "#e0f0f8", "R": "#a8261e", "h": "#d84a36", "k": "#1c100a"},ax:3,ay:7,rows:["k.....k", "khk.khk", "kOOOOOk", "kRkOkRk", ".kOOOk.", "..kRk..", "...k..."]};
+/* ---- end of art ---- */
+/* a new build joins the build bar and the War Council only once its art is drawn and it has been played (RJNON) */
+const RJNON=['barr'],RJNNEED={barr:['barr','ashi0','ashi1','ashi2'],inari:['inari','foxm'],paddy:['paddy'],ramp:['ramp','ramp1']};
+for(const k of RJNON)if(RJNNEED[k].every(a=>RJART[a]||RJNART[a]))RJORDER.push(k);
+function rjnSpr(k,mir){const key=k+(mir?':m':'');if(RJNSPR[key]!==undefined)return RJNSPR[key];const G=RJNART[k];if(!G)return RJNSPR[key]=null;let c=rjGrid(G),ax=G.ax;
+  if(mir){const m=document.createElement('canvas');m.width=c.width;m.height=c.height;const g=m.getContext('2d');g.translate(c.width,0);g.scale(-1,1);g.drawImage(c,0,0);c=m;ax=c.width-ax}
+  return RJNSPR[key]={c,ax,ay:G.ay}}
+/* the rampart: two hand-drawn turns (└ and ┌), the other two are their mirror images */
+{const f0=rjSprite;rjSprite=function(k,lv,b){if(k!=='ramp'||!b||!(b.v&3))return f0.apply(this,arguments);const v=b.v&3,key='ramp:'+(lv|0)+':v'+v;if(RJSPRC[key]!==undefined)return RJSPRC[key];
+  const src=v===1||v===2?'ramp1':'ramp';let im=f0.call(this,src,lv);if(!im)return RJSPRC[key]=null;
+  if(v===2||v===3){const c=document.createElement('canvas');c.width=im.c.width;c.height=im.c.height;const g=c.getContext('2d');g.translate(c.width,0);g.scale(-1,1);g.drawImage(im.c,0,0);im={c,ax:c.width-im.ax,ay:im.ay}}
+  return RJSPRC[key]=im}}
+/* the paddy lies flat: it is drawn with the ground, never over a yōkai */
+let RJNGND=0;
+{const f0=rjDrawBuild;rjDrawBuild=function(b,X,Y){if(b&&b.k==='paddy'&&!RJNGND&&!b.ghost)return;return f0.apply(this,arguments)}}
+{const f0=rjDrawTraps;rjDrawTraps=function(){try{rjnDrawFloods()}catch(e){console.error(e)}const r=f0.apply(this,arguments);
+  try{RJNGND=1;for(const b of RJ.builds)if(b.k==='paddy')rjDrawBuild(b,rjSX(b.tx*T),rjSY(b.ty*T))}catch(e){console.error(e)}finally{RJNGND=0}return r}}
+{const f0=rjBuildFx;rjBuildFx=function(b,X,Y){const r=f0.apply(this,arguments);try{if(b&&RJNK.has(b.k))rjnBuildFx(b,X,Y)}catch(e){}return r}}
+/* living touches: glints on the paddy water, fox-fire at the shrine, a flag over the rampart's turret when it looses */
+function rjnBuildFx(b,X,Y){const t=floorT+((b.x*7+b.y*13)%10);
+  if(b.k==='paddy'){const x0=X-16,y0=Y-32;for(let i=0;i<3;i++){const h=rjHash(b.x*3+i,Math.floor(t*.7+i*.37)),k=(t*.7+i*.37)%1;if(k>.45)continue;s.globalAlpha=.75-k*1.5;pr(x0+6+(h%34),y0+5+i*15+((h>>5)%7),2,1,'#e8f6ff');s.globalAlpha=1}}
+  else if(b.k==='inari'){const k=(t*.9)%1;s.globalAlpha=.55+.35*Math.sin(t*5);pr(X-6+Math.round(Math.sin(t*2)*2),Y-22-Math.round(k*3),2,2,'#9fd0ff');pr(X+20+Math.round(Math.cos(t*2.3)*2),Y-22-Math.round(((t*.9+.5)%1)*3),2,2,'#9fd0ff');s.globalAlpha=1}}
+/* the flood: a thin, clean water sheen on the road with a few rings, and ice while the stretch is frozen */
+function rjnDrawFloods(){if(!RJ||!RJ.builds.some(b=>b.k==='paddy'))return;const t=floorT;
+  for(const b of RJ.builds){if(b.k!=='paddy')continue;const F=rjnFlood(b),ice=(b._ice||0)>0;
+    for(const [x,y] of F.tiles){const X=rjSX((RJ.ox+x)*T),Y=rjSY((RJ.oy+y)*T);if(X<-16||Y<-16||X>AW||Y>AH)continue;
+      if(ice){s.fillStyle='rgba(214,240,255,.42)';s.fillRect(X+1,Y+1,14,14);pr(X+1,Y+1,14,1,'rgba(255,255,255,.55)');const h=rjHash(x,y);pr(X+3+(h%5),Y+5+((h>>4)%5),5,1,'rgba(255,255,255,.6)');pr(X+8+((h>>8)%4),Y+9,1,4,'rgba(255,255,255,.45)')}
+      else{s.fillStyle='rgba(78,150,210,.22)';s.fillRect(X+1,Y+1,14,14);pr(X+1,Y+1,14,1,'rgba(190,230,255,.28)');
+        const h=rjHash(x*5,y*3),k=((t*.6+(h%100)/100)%1);if(k<.6){const r=1+k*5;s.globalAlpha=(.6-k)*.9;s.strokeStyle='#cfeaff';s.lineWidth=1;s.beginPath();s.ellipse(X+4+(h%8)+.5,Y+5+((h>>6)%7)+.5,r,r*.5,0,0,TAU);s.stroke();s.globalAlpha=1}}}}}
+/* what a selected build (or the one being placed) covers: lanes, the flood, the rally point */
+function rjnOverlay(k,lx,ly,v,lv,b,ok){const col=ok===false?'255,130,110':'255,226,160';
+  if(k==='ramp'){const S=b?rjStats(b):rjStats({k,lv,x:lx,y:ly,v,tx:RJ.ox+lx,ty:RJ.oy+ly}),l=b?rjnLanes(b):rjnLaneTiles(k,lx,ly,v,S.len);
+    for(const ln of l.lanes)ln.L.forEach(([x,y],i)=>{const X=rjSX((RJ.ox+x)*T),Y=rjSY((RJ.oy+y)*T),rd=RJ.road.has(y*RJW+x);s.fillStyle=`rgba(${col},${rd?.2:.08})`;s.fillRect(X+1,Y+1,14,14);
+      /* a chevron pointing down the lane */
+      const cx_=X+8,cy_=Y+8,dx=ln.d[0],dy=ln.d[1];s.fillStyle=`rgba(${col},${rd?.75:.4})`;for(let j=-2;j<=2;j++){const px=cx_+dx*(1-Math.abs(j))*2+(dy?j:0)*1,py=cy_+dy*(1-Math.abs(j))*2+(dx?j:0)*1;s.fillRect(Math.round(px),Math.round(py),1,1)}})}
+  else if(k==='paddy'){const S=b?rjStats(b):rjStats({k,lv,x:lx,y:ly,tx:RJ.ox+lx,ty:RJ.oy+ly}),F=b?rjnFlood(b):rjnFloodTiles(lx,ly,S.ext);
+    for(const [x,y] of F.tiles){const X=rjSX((RJ.ox+x)*T),Y=rjSY((RJ.oy+y)*T);s.fillStyle=ok===false?'rgba(255,130,110,.25)':'rgba(120,200,255,.32)';s.fillRect(X+1,Y+1,14,14);s.strokeStyle=ok===false?'rgba(255,150,130,.7)':'rgba(170,225,255,.8)';s.lineWidth=1;s.strokeRect(X+1.5,Y+1.5,13,13)}}
+  else if(k==='barr'){const S=b?rjStats(b):rjStats({k,lv,x:lx,y:ly,tx:RJ.ox+lx,ty:RJ.oy+ly}),rt=b?rjnRally(b):rjnAutoRally(k,lx,ly,v,S.rng),pick=b&&RJ._rlB===b;
+    if(pick)for(const [x,y] of rjnRallyCands(k,b.x,b.y,v,S.rng)){const X=rjSX((RJ.ox+x)*T),Y=rjSY((RJ.oy+y)*T);s.fillStyle=`rgba(255,226,160,${.12+.08*Math.sin(floorT*6)})`;s.fillRect(X+1,Y+1,14,14)}
+    if(rt){const X=rjSX((RJ.ox+rt[0])*T),Y=rjSY((RJ.oy+rt[1])*T);s.strokeStyle=`rgba(${col},.85)`;s.lineWidth=1;s.setLineDash([2,2]);s.strokeRect(X+1.5,Y+1.5,13,13);s.setLineDash([]);
+      /* a little rally flag */pr(X+7,Y+2,1,11,'#3e2412');pr(X+8,Y+2,5,3,'#c8302a');pr(X+8,Y+2,5,1,'#e8604a');pr(X+5,Y+12,5,1,'rgba(0,0,0,.35)')}}}
+{const f0=rjDrawRange;rjDrawRange=function(){const r=f0.apply(this,arguments);try{if(!RJ||!RJ.G)return r;const p=RJ.pl;
+    if(p&&!p.hide&&RJNK.has(p.k)){const c=rjCanPlace(p.k,p.ax,p.ay,p.v);rjnOverlay(p.k,p.ax,p.ay,p.v|0,0,null,c.ok)}
+    else if(!p){const H=RJHOV,b=RJSEL&&RJSEL.b||RJ._rlB||(H&&rjBuildAt(H.x,H.y));if(b&&RJNK.has(b.k)&&RJ.builds.includes(b))rjnOverlay(b.k,b.x,b.y,b.v|0,b.lv,b)}}catch(e){console.error(e)}return r}}
+/* soldiers walk among the yōkai, so they are sorted with them */
+function rjnDrawSol(q,b){const fr=q.down>0?'ashi2':q.th>0?'ashi1':'ashi0',im=rjnSpr(fr,q.f<0);if(!im)return;const lift=typeof rjLift==='function'?rjLift(q.x,q.y):0;
+  const X=rjSX(q.x),Y=rjSY(q.y-lift);s.drawImage(im.c,X-im.ax,Y-im.ay);
+  if(!(q.down>0)){const el=b._dip&&RJEL[b._dip];if(el){const tx=q.th>0?X+q.f*11:X+q.f*5,ty=q.th>0?Y-8:Y-15;pr(tx,ty,1,2,el.c)}
+    if(q.hp<q.mh){const w=8;pr(X-w/2-1,Y-19,w+2,3,'#140a08');pr(X-w/2,Y-18,Math.max(1,Math.round(w*q.hp/q.mh)),1,'#8ad070')}}}
+{const e0=specEnts;specEnts=function(){const E=e0.apply(this,arguments);if(SPECIAL!=='rojo'||!SPX||!RJ||!RJ.builds)return E;const lo={ra:.001,noShadow:1};
+  for(const b of RJ.builds)if(b.k==='barr'&&b._sol)for(const q of b._sol)E.push({x:q.x,y:q.y+(q.down>0?-6:0),sw:28,sh:30,sprFn:()=>rjnDrawSol(q,b),lo});return E}}
+{const l0=specLights;specLights=function(){const L=l0.apply(this,arguments);if(SPECIAL!=='rojo'||!RJ||!RJ.builds)return L;
+  for(const b of RJ.builds)if(b.k==='inari'){const c=rjBC(b);L.push({x:c.x,y:c.y-T*.8,r:56,c:'150,190,255',i:.45+(b.fire>0?.4:0)})}return L}}
+/* top layer: wisps, volleys, bumps, fox masks */
+{const f0=rjDrawFx;rjDrawFx=function(){const r=f0.apply(this,arguments);try{if(RJ&&RJ._nfx)rjnDrawFx()}catch(e){console.error(e)}return r}}
+function rjnDrawFx(){for(const f of RJ._nfx){const k=f.t/f.life;
+  if(f.k==='wisp'){const X=rjSX(f.x),Y=rjSY(f.y),w=Math.sin(f.t*30)>0;s.globalAlpha=.35;pr(X-3,Y-3,6,6,'#7ab0ff');s.globalAlpha=1;pr(X-1,Y-2,3,4,'#cfe6ff');pr(X,Y-3-(w?1:0),1,1,'#ffffff');pr(X-2+(w?0:3),Y+1,1,1,'#9fd0ff')}
+  else if(f.k==='volley'){const x1=rjSX(f.x1),y1=rjSY(f.y1),x2=rjSX(f.x2),y2=rjSY(f.y2),dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L;
+    for(let i=0;i<4;i++){const q=Math.min(1,k*1.6+i*.12-.12);if(q<0)continue;const px=x1+dx*q+(-uy)*((i%2)*4-2),py=y1+dy*q+ux*((i%2)*4-2)-4;s.globalAlpha=1-k;pline(px-ux*5,py-uy*5,px,py,f.fire?'#ffb050':'#e8dcc0');pr(Math.round(px),Math.round(py),1,1,f.fire?'#fff0a0':'#ffffff')}s.globalAlpha=1}
+  else if(f.k==='bump'){s.globalAlpha=1-k;const X=rjSX(f.x),Y=rjSY(f.y)-k*4;pr(X-2,Y,1,1,'#fff');pr(X+2,Y,1,1,'#fff');pr(X,Y-2,1,1,'#fff');pr(X,Y+2,1,1,'#fff');s.globalAlpha=1}
+  else if(f.k==='ring'){s.strokeStyle=`rgba(${f.c},${1-k})`;s.lineWidth=1;s.beginPath();s.ellipse(rjSX(f.x),rjSY(f.y),4+k*10,2+k*5,0,0,TAU);s.stroke()}
+  else if(f.k==='pyre'){s.fillStyle=`rgba(120,170,255,${(1-k)*.5})`;s.beginPath();s.arc(rjSX(f.x),rjSY(f.y)-4,f.r*A*(.35+k*.65),0,TAU);s.fill();for(let i=0;i<6;i++){const a=i*1.05+k*2,R=f.r*A*k;pr(rjSX(f.x)+Math.cos(a)*R,rjSY(f.y)-4+Math.sin(a)*R*.6-k*6,2,2,i%2?'#cfe6ff':'#7ab0ff')}}
+  else if(f.k==='stone'){s.globalAlpha=1-k;const X=rjSX(f.x),Y=rjSY(f.y)-12+k*12;pr(X-2,Y-2,4,3,'#88848e');pr(X-2,Y-2,4,1,'#b0acb6');s.globalAlpha=1}
+  else if(f.k==='rise'){s.globalAlpha=1-k;const X=rjSX(f.x),Y=rjSY(f.y)-8-k*10;pr(X-1,Y,3,1,'#ffd23f');pr(X,Y-1,1,3,'#ffd23f');s.globalAlpha=1}}}
+/* a bewitched yōkai wears a fox mask, with fox-fire circling it */
+{const f0=rjDrawEnemyStatus;rjDrawEnemyStatus=function(){const r=f0.apply(this,arguments);try{if(RJ)rjnDrawCharm()}catch(e){console.error(e)}return r}}
+function rjnDrawCharm(){const im=rjnSpr('foxm');for(const e of enemies){const n=e.rjn;if(!n||!(n.ch>0)||!e.rj||e.hp<=0)continue;const X=rjSX(e.x),Y=rjSY(e.y)-Math.round((e.r||10)*A*2)-(e.type==='boss'?14:0);
+  if(im)s.drawImage(im.c,X-im.ax,Y-im.ay-10);const t=floorT*4;for(let i=0;i<2;i++){const a=t+i*Math.PI,px=X+Math.cos(a)*9,py=Y+4+Math.sin(a)*3;s.globalAlpha=.85;pr(Math.round(px)-1,Math.round(py)-1,2,3,'#9fd0ff');pr(Math.round(px),Math.round(py)-2,1,1,'#ffffff');s.globalAlpha=1}}}
+
+/* ================= once every module has loaded ================= */
+function rjnLate(){
+  /* level-3 paths (z_rojo_play reads RJPSPEC: picker, card, bots) */
+  if(typeof RJPSPEC!=='undefined'){
+    RJPSPEC.barr=[{id:'spearwall',k:'衾',n:'Spear Wall',s:'four soldiers, each holds two',d:'Four soldiers, and each one holds two yōkai at once.',st:S=>{S.men=4;S.hold=2}},
+      {id:'veteran',k:'古',n:'Veterans',s:'double damage, quick to rise',d:'Soldiers deal double damage, and once a wave each one gets straight back up when knocked down.',st:S=>{S.dmg*=2;S.vet=1}}];
+    RJPSPEC.inari=[{id:'ninetails',k:'尾',n:'Nine Tails',s:'two charms, longer',d:'Bewitches two yōkai at once, and the charm lasts 1s longer.',st:S=>{S.two=1;S.charm+=1}},
+      {id:'pyre',k:'焔',n:'Foxfire Pyre',s:'charmed yōkai burst',d:'When the charm ends, the yōkai bursts in fox fire, burning itself and every yōkai close by.',st:S=>{S.pyre=1}}];
+    RJPSPEC.paddy=[{id:'lotus',k:'蓮',n:'Lotus Pond',s:'wider flood, soaks flyers',d:'The flood spreads 2 tiles further along the road, and flying yōkai over it are soaked and slowed too.',st:S=>{S.ext+=2;S.air=1}},
+      {id:'icefield',k:'氷',n:'Ice Field',s:'longer freezes, harder shattering',d:'The frozen stretch stays frozen 0.8s longer, and frozen yōkai in the flood take 60% more physical damage.',st:S=>{S.frz+=.8;S.ice=1}}];
+    RJPSPEC.ramp=[{id:'stones',k:'石',n:'Drop Stones',s:'crushes yōkai beside the wall',d:'Each volley also drops stones on yōkai right beside the wall: a heavy hit that stops them for a moment.',st:S=>{S.stones=1}},
+      {id:'firevolley',k:'火',n:'Fire Arrows',s:'volleys set yōkai alight',d:'Every arrow sets the yōkai it hits burning. Pairs with oil jars for a Blaze.',st:S=>{S.fire=1}}]}
+  /* Daily rules that list what may be built */
+  if(typeof RJPRULES!=='undefined')for(const r of RJPRULES){if(r.id==='icestorm')r.ban=[...(r.ban||[]),'barr','inari','paddy','ramp'];if(r.id==='noarch')r.ban=[...(r.ban||[]),'ramp']}
+  /* choosing a rally tile: the next tap on the field */
+  if(typeof rjFieldTap==='function'){const f0=rjFieldTap;rjFieldTap=function(wx,wy,touch){if(RJ&&RJ._rlB&&!RJ.pl){rjnRallyPick(wx,wy);return}return f0.apply(this,arguments)}}
+  /* turning the rampart, until the build bar has turning of its own */
+  let src='';try{src=String(rjPlStart)+String(rjPlMirror)+String(rjHudPlace)}catch(e){}
+  if(src&&!/fpr/.test(src)){RJN_TURN=1;
+    {const f0=rjPlStart;rjPlStart=function(k){const r=f0.apply(this,arguments);const p=RJ&&RJ.pl;if(p&&p.k===k&&RJB[k]&&RJB[k].fpr&&!RJB[k].fpm){p.v=(RJ.plv&&RJ.plv[k]|0)&3;const a=rjClampA(k,p.v,p.ax,p.ay);p.ax=a[0];p.ay=a[1]}return r}}
+    {const f0=rjPlMirror;rjPlMirror=function(){const p=RJ&&RJ.pl;if(p&&RJB[p.k]&&RJB[p.k].fpr&&!RJB[p.k].fpm){const [w0,h0]=rjFPWH(p.k,p.v),cx_=p.ax+w0/2,cy_=p.ay+h0/2;p.v=(p.v+1)&3;RJ.plv=RJ.plv||{};RJ.plv[p.k]=p.v;
+        const [w1,h1]=rjFPWH(p.k,p.v),a=rjClampA(p.k,p.v,Math.round(cx_-w1/2),Math.round(cy_-h1/2));p.ax=a[0];p.ay=a[1];sfx('click');return}return f0.apply(this,arguments)}}
+    {const f0=rjHudPlace;rjHudPlace=function(z,Wc,Hc,k){const p=RJ&&RJ.pl,D=p&&RJB[p.k];if(!D||!D.fpr||D.fpm||state!=='play')return f0.apply(this,arguments);
+      if(TOUCHON){D.fpm=1;try{return f0.apply(this,arguments)}finally{delete D.fpm}}
+      const r=f0.apply(this,arguments);if(RJ.barX==null||p.hide)return r;const h=34*k,cw=96*k,x0=RJ.barX,w=Math.max(RJ.barW,0),y=RJ.barY-h-6*k,bw=84*k,bx=x0+w-cw-5*k-bw-6*k;
+      rjBtn(bx,y+5*k,bw,h-10*k,'Turn',()=>rjPlMirror(),{ic:'mirror',px:12*k,tip:'<b>Turn</b> the rampart · F'});return r}}}}
+setTimeout(()=>{try{rjnLate()}catch(e){console.error(e)}},0);
+
 /* ================= 築 Rōjō: walking the field, placing builds, the build bar =================
    The commander walks the field (WASD / arrows, Shift dashes; on touch, drag anywhere) but never fights: walls, water and
    builds block him, and yōkai ignore him. Building: pick a build from the bar (bottom centre; keys 1–9, 0, -, = on PC), and
@@ -16446,7 +16753,7 @@ const RJWD=[
           [[0,12],[5,12],[8,10],[10,10],[13,8],[13,7],[23,7],[26,4],[29,4],[31,6],[31,9],[28,12],[28,14]]],
    scen:{l:[[10,4],[15,6],[15,8],[22,6],[22,8],[27,5],[30,10],[27,13],[6,11]],n:[[29,13],[2,4]],r:[[3,6],[24,10],[11,13],[9,1]],v:[]}},
   /* 1 The Outer Gate (medium): one long road that doubles back, a market square on the first straight */
-  {look:'moss',gate:[33,11],plaza:[[10,5,3,3]],
+  {look:'moss',gate:[33,11],plaza:[[10,5,3,3]],pave:[[8,3,7,7],[28,9,5,4]],
    roads:[[[0,4],[3,4],[5,2],[9,2],[11,4],[11,9],[13,11],[16,11],[18,9],[18,5],[20,3],[24,3],[26,5],[26,9],[28,11],[32,11]]],
    scen:{l:[[4,5],[12,3],[17,12],[19,4],[25,2],[27,10],[31,12],[9,8]],n:[[14,10],[22,4]],r:[[6,8],[30,6],[22,12]],v:[]}},
   /* 2 The Inner Keep (hard): one road from the north gate around the keep, one along the south wall; they meet only at the seal */
@@ -16532,6 +16839,14 @@ function rjBuildCache(){const W_=RJW_,G=W_.G,L=RJLOOK[W_.look],MX=RJMX,MY=RJMY,C
     for(let y=MHp-1;y>=0;y--)for(let x=MWp-1;x>=0;x--){const i=y*MWp+x;if(!d[i])continue;let m=d[i];if(x<MWp-1)m=Math.min(m,d[i+1]+1);if(y<MHp-1){m=Math.min(m,d[i+MWp]+1);if(x<MWp-1)m=Math.min(m,d[i+MWp+1]+1.41);if(x>0)m=Math.min(m,d[i+MWp-1]+1.41)}d[i]=m}return d};
   const dR=dt(RM,1),dG=dt(RM,0),dW=dt(WM,1),dB=dt(WM,0);
   const look=W_.look,sd=RJ.map*31+5,OUT=rjOutside(L,sd,MWp,MHp,cR,cK,cW,cG,cE,cRdk);
+  /* extra ground colours: slabs (keep apron), paving (moss square), moss, fallen leaves, petals */
+  const cSl=['#6e685e','#8e877a','#aaa294','#c2bbac','#b5ae9f'].map(P),cPv=['#4e563e','#5e664a','#687052','#7c8462'].map(P),cMs=(look==='keep'?['#6e7a52','#5a6a44','#7e9058']:['#3e5a2a','#4e7032','#6a8e3c']).map(P),
+    cLf=['#a8462a','#c8683a','#8a3a22'].map(P),cPt=P('#f4c8d8');
+  /* distance (px) to the keep's walls, and whether a pixel lies on the paving round a square */
+  const KW=(RJMAPS[RJ.map].walls||[]).map(([x,y,w,h])=>[x*16,y*16,x*16+w*16,y*16+h*16]);
+  const KA=(x,y)=>{let d=99;for(const [x0,y0,x1,y1] of KW){const ex=Math.max(x0-x,0,x-x1+1),ey=Math.max(y0-y,0,y-y1+1);d=Math.min(d,Math.hypot(ex,ey))}return d};
+  const PVR=(RJWD[RJ.map].pave||[]).map(([x,y,w,h])=>[x*16,y*16,x*16+w*16,y*16+h*16]);
+  const PV=(x,y)=>PVR.some(([x0,y0,x1,y1])=>{const ex=Math.max(x0-x,0,x-x1+1),ey=Math.max(y0-y,0,y-y1+1);return Math.hypot(ex,ey)+(rjVN(x,y,11,sd+115)-.5)*30<2})
   for(let py=0;py<CH;py++)for(let px=0;px<CW;px++){const mx=px-MX*16,my=py-MY*16,o=py*CW+px;
     if(mx<0||my<0||mx>=MWp||my>=MHp){D[o]=OUT(mx,my);continue}
     const i=my*MWp+mx,tx=mx>>4,ty=my>>4,c=G[ty][tx];
@@ -16549,12 +16864,36 @@ function rjBuildCache(){const W_=RJW_,G=W_.G,L=RJLOOK[W_.look],MX=RJMX,MY=RJMY,C
     /* ground */const dg=dG[i];
     if(dg<=1.01&&c!=='#'){D[o]=cEdge;continue}
     const dw=dB[i];if(dw<=3&&c!=='#'){const v=rjVor(mx,my,5,sd+41);D[o]=v.e<.9?cK[3]:(v.vx+v.vy<-1.4&&v.e<2.2)?cK[2]:cK[1];continue}
-    if(look==='keep'){/* raked gravel, rings around rocks */const sp=rjH2(mx,my,sd+51);let k=2+(sp<.12?1:sp>.9?-1:0);if(my%3===0)k=1;if(dg<=3.5)k=Math.min(k,1);if(sp<.02)k=4;D[o]=cG[k];continue}
+    const hh=rjH2(mx,my,sd+67);
+    if(look==='keep'){
+      /* a dressed-stone apron round the keep's base */
+      const ka=KA(mx,my);if(ka<=11&&dg>2.5){const row=Math.floor((my+2)/9),off=row%2?6:0,col=Math.floor((mx+off)/13),lx=mx+off-col*13,ly=my+2-row*9,st=rjH2(col,row,sd+55);
+        D[o]=lx===0||ly===0?cSl[0]:ly===1||lx===1?cSl[3]:ly===8||lx===12?cSl[1]:cSl[st<.4?2:st<.8?4:1];if(lx===0&&ly>2&&hh<.25)D[o]=cMs[0];continue}
+      /* raked gravel: the rake lines follow the roads and the keep near them, and run straight across the open ground */
+      const sp=rjH2(mx,my,sd+51);let k=2+(sp<.12?1:sp>.9?-1:0);const dd=Math.min(dg,ka);
+      if(dd<20){if(Math.round(dd)%3===0)k=1}else if(my%3===0)k=1;
+      if(dg<=3.5)k=Math.min(k,1);if(sp<.02)k=4;
+      /* damp, darker gravel in the shade of the walls, a little moss where the gravel meets stone */
+      const nn=rjVN(mx,my,12,sd+57);if(nn>.72&&k>1)k=1;
+      if((dw<=5||(dg<=3&&dg>1.5))&&hh<.18){D[o]=cMs[hh<.06?1:0];continue}
+      if(hh>.997){D[o]=cLf[(rjH2(mx,my,sd+59)*3)|0];continue}
+      D[o]=cG[k];continue}
     const n=rjVN(mx,my,10,sd+61)*.65+rjVN(mx,my,4,sd+63)*.35;let k=n<.3?0:n<.48?1:n<.66?2:n<.8?3:4;
     if(dg<=3.2)k=Math.max(0,k-1);
-    const hh=rjH2(mx,my,sd+67);
-    if(look==='moss'&&n>.62&&rjVN(mx,my,6,sd+71)>.6){D[o]=cE[(hh*2)|0];continue}
+    /* worn ground beside the roads: bare earth and flattened grass, thinning out away from the kerb */
+    if(dg<7){const w=rjVN(mx,my,4,sd+103)*.75+hh*.25;if(w>.5+dg*.07){D[o]=cE[w>.78?1:0];continue}if(dg<4.5&&w>.38+dg*.06){D[o]=cDry[hh<.5?0:1];continue}}
+    if(look==='moss'){
+      /* old paving round the market square, the moss coming up between the stones */
+      if(PV(mx,my)&&dg>2.5){const v=rjVor(mx,my,9,sd+111),miss=(v.id>>>7)%5===0;if(v.e>3&&!miss){const tt=(v.id>>>5)%3;D[o]=(v.vx+v.vy<-3&&v.e<4.2)?cPv[3]:(v.vx+v.vy>3.2&&v.e<4)?cPv[0]:cPv[1+(tt>1?1:0)];if(hh<.07)D[o]=cMs[1];continue}
+        if(v.e>2.2&&!miss){D[o]=cMs[0];continue}}
+      /* cushions of bright moss, a few bare patches */
+      const mm=rjVN(mx,my,7,sd+113);if(mm>.7&&dg>3){D[o]=hh<.3?cMs[2]:cMs[1];continue}
+      if(n>.66&&rjVN(mx,my,6,sd+71)>.66){D[o]=cE[(hh*2)|0];continue}}
     if(n<.22&&rjVN(mx,my,13,sd+73)>.55){D[o]=cDry[hh<.5?0:1];continue}
+    /* flowers grow in patches, one kind to a patch */
+    const fp=rjVN(mx,my,17,sd+105);
+    if(fp>(look==='meadow'?.66:.74)&&dg>4&&hh<(look==='meadow'?.075:.04)){D[o]=cF[(rjH2(Math.floor(mx/40),Math.floor(my/40),sd+107)*3)|0];continue}
+    if(look==='meadow'&&hh>.9965&&dg>3){D[o]=cPt;continue}
     if(hh<.006&&dg>3){D[o]=cF[(rjH2(mx,my,sd+77)*3)|0];continue}
     if(hh<.06&&my<MHp-1){D[o]=cG[Math.min(4,k+1)];continue}
     D[o]=cG[k]}
@@ -16562,6 +16901,7 @@ function rjBuildCache(){const W_=RJW_,G=W_.G,L=RJLOOK[W_.look],MX=RJMX,MY=RJMY,C
   const O={x:MX*16,y:MY*16};W_.cacheO=O;
   try{rjPaintWalls(g,O,L)}catch(e){console.error(e)}
   try{rjPaintProps(g,O)}catch(e){console.error(e)}
+  try{rjPaintLight(g,O,CW,CH)}catch(e){console.error(e)}
   W_.cache=cv_;W_.WM=WM;W_.dB=dB;return cv_}
 
 /* ---------- the castle enclosure, one design language on every map: tiled roof, plastered face, stone base ----------
@@ -16588,7 +16928,9 @@ function rjPaintWalls(g,O,L){const G=RJ.G,W_=RJW_,look=W_.look,gates=W_.gates||[
   /* beyond the north wall: the far bank's crowns and roofs, hazed by distance (seen on wide screens) */
   if(look==='meadow'){for(let x=-40,i=0;x<MWp+40;x+=30+h(i,7)%16,i++)put('w_sakura',x,-34+h(i,8)%5)}
   else if(look==='moss'){for(let x=-36,i=0;x<MWp+40;x+=30+h(i,9)%8,i++)put('w_town',x,-40+(i%2)*3)}
-  else{for(let x=-64;x<MWp+64;x+=16)put('w_roof',x,-40)}
+  else{/* the keep: a dark belt of pines on the far bank, parted where the north causeway runs */
+    const road=gates.filter(q=>q.t==='N').map(q=>q.x*16);
+    for(let x=-44,i=0;x<MWp+44;x+=13+h(i,11)%7,i++){if(road.some(rx=>x+20>rx-2&&x+4<rx+18))continue;const a=rjWArt('pine'+(h(i,13)%2));if(a)g.drawImage(a.c,O.x+x,O.y-58+h(i,12)%5)}}
   g.fillStyle='rgba(14,18,32,.3)';g.fillRect(O.x-80,O.y-130,MWp+160,look==='meadow'?98:104);
   /* north and south walls; a culvert where the inner moat runs under them */
   for(let x=0;x<RJW;x++){
@@ -16603,23 +16945,52 @@ function rjPaintWalls(g,O,L){const G=RJ.G,W_=RJW_,look=W_.look,gates=W_.gates||[
   for(const [x,y] of [[-8,-15],[MWp-24,-15],[-8,238],[MWp-24,238]])put('w_turret',x,y);
   /* gatehouses and the seal's gate */
   for(const q of gates)put(q.k,q.px,q.py);
-  /* inner keep (map walls): a stone base with a white-walled hall and a hipped roof */
-  const RO=['#2c3040','#3a3e50','#4c5268','#626a84','#7e88a2'],PL=['#d8d0c0','#e6dece','#c4bcac'],ST=['#4e4a46','#5e5a54','#706a62','#86807a','#2e2a28'],WD=['#2e1c12','#4a2e1c','#6a4428'];
-  const f=(x,y,w,h_,c)=>{g.fillStyle=c;g.fillRect(O.x+x,O.y+y,w,h_)};
-  const stoneBand=(x,y,w,h_,s_)=>{for(let j=0;j<h_;j+=4){const off=(rjHash(j+s_,y)%5);for(let i=-off;i<w;){const sw=5+rjHash(i+s_,j+y)%5,x0=Math.max(0,i),x1=Math.min(w,i+sw);if(x1>x0){f(x+x0,y+j,x1-x0,Math.min(4,h_-j),ST[1+rjHash(i,j+s_)%3]);f(x+x0,y+j,x1-x0,1,ST[3]);f(x+x0,y+j,1,Math.min(4,h_-j),ST[3]);f(x+x1-1,y+j,1,Math.min(4,h_-j),ST[0])}i+=sw}f(x,y+j+3,w,1,ST[4])}};
-  for(const [x,y,w,h_] of RJMAPS[RJ.map].walls||[]){const X=x*16,Y=y*16,Wd=w*16,Hd=h_*16;
-    f(X-2,Y+Hd-30,Wd+4,32,ST[0]);for(let j=0;j<30;j+=5){const k=j/30;stoneBand(X-1-Math.round(k*2),Y+Hd-30+j,Wd+2+Math.round(k*4),5,j*7)}f(X-3,Y+Hd+2,Wd+6,2,'rgba(0,0,0,.45)');
-    f(X+4,Y+Hd-46,Wd-8,16,PL[1]);f(X+4,Y+Hd-46,Wd-8,2,PL[2]);for(let i=14;i<Wd-14;i+=18){f(X+i,Y+Hd-41,6,6,WD[0]);f(X+i+1,Y+Hd-40,4,4,'#2a1a10');f(X+i,Y+Hd-42,6,1,WD[2])}
-    const ry=Y+2,rh=Hd-48;f(X-2,ry,Wd+4,rh,RO[1]);for(let j=0;j<rh;j+=3){const ins=Math.round((1-j/rh)*14);f(X-2+ins,ry+j,Wd+4-ins*2,1,j%6?RO[2]:RO[0]);for(let i=ins+1;i<Wd+4-ins;i+=4)f(X-2+i,ry+j+1,1,1,RO[3])}
-    f(X+14,ry,Wd-28,3,RO[0]);f(X+14,ry,Wd-28,1,RO[4]);f(X-4,ry+rh-2,Wd+8,2,RO[4]);f(X-4,ry+rh,Wd+8,1,RO[0]);
-    f(X+12,ry-3,4,4,'#e8c25a');f(X+Wd-16,ry-3,4,4,'#e8c25a');f(X+13,ry-4,1,1,'#fff0a0');f(X+Wd-15,ry-4,1,1,'#fff0a0')}}
+  /* inner keep (map walls) */
+  for(const [x,y,w,h_] of RJMAPS[RJ.map].walls||[])rjPaintKeep(g,O,x*16,y*16,w*16,h_*16)}
+/* the keep: two storeys of white plaster and black boards under tiled roofs, a gable over the door, gold shachihoko on the ridge,
+   on a battered stone base, its shadow thrown to the lower right. Code-drawn like the other big structures. */
+function rjPaintKeep(g,O,X,Y,Wd,Hd){const hw0=j=>Math.round(j*1.35)+1;
+  const RO=['#1e2230','#2c3040','#3a4052','#4c5468','#66708a','#8a96b2'],PL=['#a89e8c','#cfc6b2','#e6decb','#f4eedf'],ST=['#3a3632','#4e4a44','#5e5952','#706a62','#86807a','#9a948a','#26221f'],
+    WD=['#1e140e','#2e2018','#46301f','#6a4a2e'],BK=['#1a1816','#26231f','#34302a'],GD=['#8a6418','#c89a2c','#f0cc5a','#fff0a8'];
+  const f=(x,y,w,h_,c)=>{if(w>0&&h_>0){g.fillStyle=c;g.fillRect(O.x+x,O.y+y,w,h_)}};
+  /* shadow on the apron, to the lower right */
+  g.fillStyle='rgba(10,12,26,.24)';for(let j=0;j<Hd-10;j++){const sx=Math.round(j*.18);g.fillRect(O.x+X+Wd+2,O.y+Y+18+j,6+sx,1)}g.fillRect(O.x+X+6,O.y+Y+Hd+2,Wd+2,4);g.fillRect(O.x+X+10,O.y+Y+Hd+6,Wd+2,2);
+  /* a tiled roof: courses of tiles, ribs, hip lines at the ends, a light eave and a dark ridge */
+  const roof=(x0,x1,y0,h_,ins)=>{for(let j=0;j<h_;j++){const k=Math.round((1-j/(h_-1))*ins),a=x0+k,b=x1-k;if(b<=a)continue;
+      f(a,y0+j,b-a,1,j%3===0?RO[1]:j%3===1?RO[3]:RO[2]);if(j%3===1)for(let i=a+2+(j%6===1?0:2);i<b-1;i+=4)f(i,y0+j,1,1,RO[4]);
+      f(a,y0+j,1,1,RO[5]);f(b-1,y0+j,1,1,RO[2]);f(a+1,y0+j,1,1,RO[4])}
+    const ra=x0+ins,rb=x1-ins;f(ra-1,y0-2,rb-ra+2,2,RO[0]);f(ra,y0-2,rb-ra,1,RO[3]);
+    f(x0-1,y0+h_,x1-x0+2,1,RO[5]);f(x0-1,y0+h_+1,x1-x0+2,1,RO[0])};
+  /* a plastered storey with lattice windows; black boards below on the lower one */
+  const wall=(x0,x1,y0,h_,nwin,boards)=>{f(x0,y0,x1-x0,h_,PL[2]);f(x0,y0,x1-x0,1,PL[0]);f(x0,y0+1,x1-x0,1,PL[1]);f(x1-2,y0,2,h_,PL[1]);
+      if(boards){const by=y0+h_-boards;f(x0,by,x1-x0,boards,BK[1]);for(let j=by+2;j<y0+h_;j+=2)f(x0,j,x1-x0,1,BK[0]);f(x0,by,x1-x0,1,BK[2])}
+      const sp=(x1-x0)/(nwin+1);for(let i=1;i<=nwin;i++){const wx=Math.round(x0+sp*i-3),wy=y0+3;f(wx-1,wy-1,8,7,WD[1]);f(wx,wy,6,5,'#14100c');for(let q=1;q<6;q+=2)f(wx+q,wy,1,5,WD[3]);f(wx-1,wy+5,8,1,WD[2])}};
+  const bx0=X-2,bx1=X+Wd+2,by=Y+Hd-22;
+  /* the stone base: courses of dressed stone, battered outwards, long corner stones laid alternately */
+  for(let j=0;j<22;j++){const k=Math.round(j/21*3),a=bx0-k,b=bx1+k,row=Math.floor(j/4),ly=j%4;
+    for(let i=bx0-6;i<b;){const sw=7+((rjHash(i+row*31,row)>>3)%6),s0=Math.max(a,i),e=Math.min(b,i+sw);
+      if(e>s0){f(s0,by+j,e-s0,1,ly===3?ST[6]:ly===0?ST[4]:ST[1+((rjHash(i,row*7)>>5)%3)]);if(i>=a)f(i,by+j,1,1,ly===3?ST[6]:ST[0]);if(ly===1&&e-s0>3)f(s0+1,by+j,e-s0-3,1,ST[3])}i+=sw}
+    const cw=row%2?11:6;f(a,by+j,cw,1,ly===3?ST[6]:ly===0?ST[5]:ST[4]);f(a+cw,by+j,1,1,ST[0]);f(b-cw,by+j,cw,1,ly===3?ST[6]:ly===0?ST[5]:ST[3]);f(b-cw-1,by+j,1,1,ST[0])}
+  f(bx0-3,by+22,Wd+10,1,ST[6]);
+  /* back to front: the lower storey, the upper storey, its hipped roof, the wide roof skirt, the gable on the skirt */
+  wall(X+4,X+Wd-4,Y+Hd-35,13,7,4);
+  wall(X+22,X+Wd-22,Y+Hd-58,9,4,0);
+  roof(X+12,X+Wd-12,Y+3,Hd-63,18);
+  roof(X-4,X+Wd+4,Y+Hd-50,13,10);
+  const cx=X+(Wd>>1),gy=Y+Hd-56;for(let j=0;j<13;j++){const hw=Math.round(j*1.35)+1;f(cx-hw-2,gy+j,hw*2+4,1,j%3===2?RO[1]:RO[3]);f(cx-hw-2,gy+j,1,1,RO[5]);
+    if(j>1){f(cx-hw+1,gy+j,hw*2-2,1,j>3?PL[2]:PL[1]);f(cx-hw+1,gy+j,1,1,WD[2]);f(cx+hw-2,gy+j,1,1,WD[1])}}
+  f(cx-hw0(13),gy+13,hw0(13)*2,1,WD[2]);for(const dx of [-9,-3,3,8])f(cx+dx,gy+9,1,4,WD[1]);f(cx-1,gy+4,2,2,GD[2]);f(cx,gy+4,1,1,GD[3]);f(cx-1,gy-1,2,1,RO[0]);
+  /* gold shachihoko at both ends of the top ridge */
+  const ra=X+12+18,rb=X+Wd-12-18;for(const [sx,d] of [[ra-3,1],[rb+1,-1]]){f(sx,Y-1,2,3,GD[1]);f(sx+(d>0?0:1),Y-2,1,1,GD[2]);f(sx+(d>0?2:-1),Y-1,1,2,GD[0]);f(sx,Y+2,2,1,GD[0]);f(sx+(d>0?0:1),Y-1,1,1,GD[3])}
+  /* the door under the gable: dark, with iron studs */
+  f(cx-6,Y+Hd-32,12,10,WD[0]);f(cx-5,Y+Hd-31,10,9,WD[1]);f(cx,Y+Hd-31,1,9,WD[0]);for(const dx of [-3,2])for(const dy of [2,6])f(cx+dx,Y+Hd-31+dy,1,1,GD[0]);f(cx-7,Y+Hd-33,14,1,WD[3])}
 
 /* ---------- beyond the walls (painted per pixel into the cache): stone glacis, the moat all round, an earth causeway out of
    every gate, and the far bank to the north ---------- */
 const RJMOAT={meadow:['#163844','#1c4652','#255862','#3a7480','#8cc0c8'],moss:['#13302c','#193c38','#224a44','#36625a','#86b0a4'],keep:['#131c2e','#1a283e','#22344c','#344a66','#8aa0bc']};
 function rjOutside(L,sd,MWp,MHp,cR,cK,cW,cG,cE,cRdk){const gates=RJW_.gates||[],P=rjC32,look=RJW_.look,WC=(RJMOAT[look]||RJMOAT.meadow).map(P);
   const SB=-16,FB=-26,SG=269,GW=7;
-  const farG=L.ground.map(P),cDk=P('#0c1016');
+  const farG=(look==='keep'?['#26321f','#2e3b26','#36442c']:L.ground).map(P),cDk=P('#0c1016');
   return (mx,my)=>{
     /* causeways: earth between kerbs, their shade on the water beside them */
     for(const q of gates){let u=-1,v=0;
@@ -16636,7 +17007,9 @@ function rjOutside(L,sd,MWp,MHp,cR,cK,cW,cG,cE,cRdk){const gates=RJW_.gates||[],
     if((mx<0&&mx>=-GW||mx>=MWp&&mx<MWp+GW)&&my>=0&&my<SG+GW){const c=rjVor(mx,my,4,sd+83),d=mx<0?-mx:mx-MWp+1;return c.e<.9?cK[3]:d>5?cK[0]:(c.vx+c.vy<-1.3&&c.e<2.2)?cK[2]:cK[1]}
     if(my>=MHp&&my<SG+GW&&inX){if(my<SG)return cK[0];const j=my-SG,c=rjH2((mx+(j>3?3:0))>>3,j>3?1:0,sd+85);return j===3||((mx+(j>3?3:0))&7)===0?cK[3]:j===0||j===4?cK[2]:c<.5?cK[1]:cK[0]}
     /* the moat: shallow and foamy at the stone, deep further out, ripples in bands */
-    let d=99;if(mx<-GW)d=Math.min(d,-GW-1-mx);if(mx>=MWp+GW)d=Math.min(d,mx-MWp-GW);if(my>=SG+GW)d=Math.min(d,my-SG-GW);if(my<SB&&my>=FB)d=Math.min(d,SB-1-my,my-FB);
+    /* distance to the glacis (a rectangle, rounded at its corners) and to the far bank */
+    const ex=mx<-GW?-GW-1-mx:mx>=MWp+GW?mx-MWp-GW:-1,ey=my<SB?SB-1-my:my>=SG+GW?my-SG-GW:-1;
+    let d=ex<0?ey:ey<0?ex:Math.hypot(ex,ey);if(my>=FB)d=Math.min(d,my-FB);
     if(d<1)return rjH2(mx>>1,my,sd+87)<.55?WC[4]:WC[3];if(d<3)return WC[3];if(d<6)return WC[2];
     const n=rjVN(mx,my*2.2,10,sd+89);return n>.68&&((mx+my*3)%7===0)?WC[2]:n<.42?WC[0]:WC[1]}}
 
@@ -16659,17 +17032,34 @@ function rjPaintProps(g,O){const W_=RJW_;
   if(W_.br){for(let k=0;k<9;k++){const h=rjHash(k*17+3,RJ.map*5+1),x=W_.wx0+4+h%(W_.wx1-W_.wx0-10),y=18+(h>>>8)%(RJH*16-36);if(Math.abs(y-W_.br.y-12)<30)continue;
     const a=rjWArt(k%3?'lily0':'lily1');if(a)g.drawImage(a.c,O.x+x,O.y+y)}}
   if(W_.br)g.drawImage(rjWArt('bridge').c,O.x+W_.br.x,O.y+W_.br.y);
+  /* soft shadows on the ground, thrown to the lower right (the light comes from the upper left), under every prop */
+  const ell=(cx,cy,rx,ry,a)=>{g.fillStyle=`rgba(10,12,24,${a})`;for(let j=-ry;j<=ry;j++){const hw=Math.round(rx*Math.sqrt(1-(j/(ry+.5))**2));if(hw>0)g.fillRect(O.x+cx-hw,O.y+cy+j,hw*2,1)}};
+  const SHD={t:[6,1,11,4],l:[3,1,5,2],n:[3,1,4,2],h:[2,1,7,2],r:[1,1,5,2],v:[1,1,8,2],q:[1,1,4,2]};
+  for(const p of W_.props){const S=SHD[p.c];if(!S)continue;const cx=p.x*16+8+p.dx+S[0],cy=p.y*16+14+S[1];ell(cx,cy,S[2],S[3],.13);ell(cx-1,cy,S[2]-3,Math.max(1,S[3]-1),.1)}
   /* low props, and tall ones nothing can stand behind, in painter's order */
   for(const p of W_.props){if(p.ent)continue;const a=rjWArt(p.k);if(!a)continue;g.drawImage(a.c,O.x+p.x*16+8-a.ax+p.dx,O.y+p.y*16+15-a.ay)}}
 
+/* the day's light, baked: warm sun from the upper left fading to cooler shade at the lower right, a mood per map */
+const RJSUN={meadow:['255,226,160',.26,'40,60,110',.22],moss:['220,236,200',.18,'20,40,50',.26],keep:['230,226,255',.16,'20,24,60',.3]};
+function rjPaintLight(g,O,CW,CH){const S=RJSUN[RJW_.look]||RJSUN.meadow,gr=g.createLinearGradient(0,0,CW,CH);
+  gr.addColorStop(0,`rgba(${S[0]},${S[1]})`);gr.addColorStop(.45,`rgba(${S[0]},0)`);gr.addColorStop(.6,`rgba(${S[2]},0)`);gr.addColorStop(1,`rgba(${S[2]},${S[3]})`);
+  g.save();g.globalCompositeOperation='soft-light';g.fillStyle=gr;g.fillRect(0,0,CW,CH);g.restore()}
+
 /* ---------- the frame: one drawImage of the cached ground, then things that move ---------- */
 {const d0=drawTiles;drawTiles=function(){if(SPECIAL==='rojo'&&RJ&&RJW_&&RJW_.G===RJ.G)return;return d0.apply(this,arguments)}}
-{const d0=drawBG;drawBG=function(){if(SPECIAL==='rojo'&&RJ&&RJW_&&RJW_.G===RJ.G){s.fillStyle='#0c0e12';s.fillRect(0,0,AW,AH);return}return d0.apply(this,arguments)}}
+/* the whole cached ground (map and everything beyond the walls) is laid down as the background, one drawImage a frame.
+   rjDrawTerrain then only draws what moves; with z_rojo_perf active that goes through its RJTERRLIVE list, so its baked
+   terrain layer (which only covers the map plus 16 px) is empty and never cuts the scenery beyond the walls off. */
+{const d0=drawBG;drawBG=function(){if(SPECIAL==='rojo'&&RJ&&RJW_&&RJW_.G===RJ.G){const C=RJW_.cache||rjBuildCache(),X=rjSX((RJ.ox-RJMX)*T),Y=rjSY((RJ.oy-RJMY)*T);
+  if(X>0||Y>0||X+C.width<AW||Y+C.height<AH){s.fillStyle='#0c0e12';s.fillRect(0,0,AW,AH)}s.drawImage(C,X,Y);return}return d0.apply(this,arguments)}}
 {const d0=drawGrass;drawGrass=function(){if(SPECIAL==='rojo')return;return d0.apply(this,arguments)}}
-rjDrawTerrain=function(){const W_=RJW_;if(!W_||W_.G!==RJ.G)return;const C=W_.cache||rjBuildCache();
-  s.drawImage(C,rjSX((RJ.ox-RJMX)*T),rjSY((RJ.oy-RJMY)*T));rjDrawWater();
-  /* the gates where yōkai come in breathe red */
-  const a=.18+.1*Math.sin(floorT*3);for(const R_ of RJ.routes){const p=R_.tiles[0],X=rjSX((RJ.ox+p[0])*T),Y=rjSY((RJ.oy+p[1])*T);s.fillStyle=`rgba(200,40,30,${a})`;s.fillRect(X,Y,16,16)}};
+function rjWorldLive(){const W_=RJW_;if(SPECIAL!=='rojo'||!RJ||!W_||W_.G!==RJ.G)return;rjDrawWater();
+  /* the gates where yōkai come in breathe red, inside their dark openings */
+  const a=.16+.1*Math.sin(floorT*3);s.fillStyle=`rgba(200,40,30,${a.toFixed(3)})`;for(const q of W_.gates||[]){if(q.seal||!q.in)continue;const [x,y,w,h]=q.in;s.fillRect(rjSX(RJ.ox*T)+x,rjSY(RJ.oy*T)+y,w,h)}}
+/* true when z_rojo_perf will call rjWorldLive itself (registered in its RJTERRLIVE list) */
+function rjLiveReg(){try{if(typeof RJPF==='undefined'||RJPF.off||typeof RJTERRLIVE==='undefined')return false;if(!RJTERRLIVE.includes(rjWorldLive))RJTERRLIVE.push(rjWorldLive);
+  const C=RJPF.terr;return !(C&&C.RJ===RJ&&C.G===RJ.G&&!C.c)}catch(e){return false}}
+rjDrawTerrain=function(){const W_=RJW_;if(!W_||W_.G!==RJ.G)return;if(!W_.cache)rjBuildCache();if(rjLiveReg())return;rjWorldLive()};
 
 /* ================= light: dusk to night as the waves go on, lantern pools along the roads, the seal glowing ================= */
 const rjNight=()=>{if(!RJ)return 0;const w=RJ.endless?RJN+4:RJ.wave+(RJ.phase==='wave'?.5:0);return Math.max(0,Math.min(1,(w-1)/(RJN-1)))};
@@ -16844,6 +17234,8 @@ const rjpP=e=>e.rjp||(e.rjp={});
 const rjpT2W=(lx,ly)=>({x:(RJ.ox+lx+.5)*T,y:(RJ.oy+ly+.5)*T});
 function rjpTip(id,text,t){if(!RJ)return;const R=rjR(),X=rjpS();if(!X||R.tut[id])return;R.tut[id]=1;persist();X.tq.push({id,text,t:t||9})}
 const rjpTouch=(tp,pc)=>TOUCHON?tp:pc;
+/* short messages at the top of the screen: kept under ~32 characters so they clear the top panel on a phone, and never stacked twice */
+function rjpSay(t,life){if(toasts.some(o=>o.t===t&&o.life>.5))return;toasts.push({t,life:life||1.6})}
 
 /* ---------------- 4. the gate's one-use feature, found from the grid at runtime ---------------- */
 function rjpFindFeat(){const M=RJMAPS[RJ.map],G=RJ.G,H=G.length,W=G[0].length,at=(x,y)=>G[y]&&G[y][x],isRoad=c=>c==='='||c==='b'||c==='g';
@@ -16873,7 +17265,7 @@ function rjpFindFeat(){const M=RJMAPS[RJ.map],G=RJ.G,H=G.length,W=G[0].length,at
 const rjpFeatC=F=>rjpT2W(F.lx,F.ly);
 function rjpNearFeat(){const X=rjpS(),F=X&&X.feat;if(!F||!P)return false;const c=rjpFeatC(F);return Math.hypot(P.x-c.x,P.y-c.y)<=1.8*T}
 function rjpUseFeat(){const X=rjpS(),F=X&&X.feat;if(!F||F.used)return false;
-  if(RJ.phase!=='wave'){toasts.push({t:`The ${F.n.toLowerCase()} can be used once a wave is under way.`,life:2});return false}
+  if(RJ.phase!=='wave'){rjpSay(`${F.n}: only during a wave.`,2);return false}
   F.used=1;F.act=F.dur;F.tk=0;const c=rjpFeatC(F);rjEmit('feature',F);
   if(F.k==='portc'){X.blocks.push({route:F.route,pd:F.pd,t:F.dur,k:'portc'});sfx('slamdoor');shake=Math.max(shake,5)}
   else if(F.k==='sluice'){sfx('wave');for(const [x,y] of F.tiles){const w=rjpT2W(x,y);if(Math.random()<.35)burst(w.x,w.y,'#7ac0ff',4,80)}}
@@ -16894,19 +17286,19 @@ function rjpInR(x,y,r,fn){let n=0;for(const e of enemies){if(!e.rj||e.hp<=0)cont
 /* where a skill lands: the commander */
 const rjpAt=()=>({x:P.x,y:P.y});
 function rjpCast(i){const X=rjpS();if(!X||!RJ||state!=='play')return false;const sk=X.sk[i];if(!sk)return false;const D=RJSK[sk.id],C=CHARS[sk.id];
-  if(RJ.phase!=='wave'){toasts.push({t:'Skills work during a wave. They are ready again at the start of every wave.',life:2});return false}
-  if(sk.cd>0){toasts.push({t:`${D.n} is recharging (${Math.ceil(sk.cd)}s).`,life:1.2});return false}
+  if(RJ.phase!=='wave'){rjpSay('Skills work during a wave.',2);return false}
+  if(sk.cd>0){rjpSay(`${D.n}: ready in ${Math.ceil(sk.cd)}s`,1.2);return false}
   const {x,y}=rjpAt(),R=D.r*T,col=C?C.sc:'#ffd27a';
   if(D.f==='buff'){const bs=RJ.builds.filter(b=>{if(D.only&&!D.only.includes(b.k))return false;const c=rjBC(b);return Math.hypot(c.x-x,c.y-y)<=R});
-    if(!bs.length){toasts.push({t:D.only?'None of the builds it helps are close enough to your commander.':'No builds are close enough to your commander.',life:1.8});return false}
+    if(!bs.length){rjpSay(D.only?'None of its builds are near you.':'No builds near your commander.',1.8);return false}
     X.z.push({k:'buff',id:sk.id,x,y,r:R,t:D.dur,t0:D.dur,v:D.v,only:D.only||null,c:col});
     if(D.v.prot)for(const b of bs){b.rjpWeb=0;b.rjpProt=D.dur}
     for(const b of bs){const c=rjBC(b);X.fx.push({k:'up',x:c.x,y:c.y-20,t:0,life:.8,c:col})}}
   else if(D.f==='wall'){let n=0;RJ.routes.forEach((R_,ri)=>{let best=-1,bd=R;for(let k=0;k<R_.pts.length;k++){const q=R_.pts[k],d=Math.hypot(q.x-x,q.y-y);if(d<bd){bd=d;best=k}}
       if(best>0&&best<R_.pts.length-1&&!X.blocks.some(B=>B.route===ri&&Math.abs(B.pd-R_.seg[best])<T)){X.blocks.push({route:ri,pd:R_.seg[best],t:D.t,t0:D.t,k:'wall'});n++}});
-    if(!n){toasts.push({t:'No road is close enough to wall off.',life:1.6});return false}sfx('slam');shake=Math.max(shake,4)}
+    if(!n){rjpSay('No road near enough to wall off.',1.6);return false}sfx('slam');shake=Math.max(shake,4)}
   else{const L=[];for(const e of enemies){if(!e.rj||e.hp<=0)continue;const p=e.rjp;if(p&&p.under&&D.f!=='gaze')continue;if(Math.hypot(e.x-x,e.y-y)<=R)L.push(e)}
-    if(!L.length){toasts.push({t:'No yōkai are close enough to your commander.',life:1.6});return false}
+    if(!L.length){rjpSay('No yōkai near your commander.',1.6);return false}
     if(D.f==='drag'){for(const e of L){rjpShove(e,2);rjpCoat(e,'water',4);X.fx.push({k:'drop',x:e.x,y:e.y-8,t:0,life:.5,c:'#7ac0ff'})}sfx('wave')}
     else if(D.f==='pin'){L.sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y));for(const e of L.slice(0,5)){rjpStop(e,2);X.fx.push({k:'line',x1:x,y1:y-14,x2:e.x,y2:e.y-10,t:0,life:.45,c:'#f4ead8'})}sfx('bless')}
     else if(D.f==='coat'){for(const e of L){rjpCoat(e,D.el,D.t);X.fx.push({k:'line',x1:x,y1:y-20,x2:e.x,y2:e.y-10,t:0,life:.25,c:'#fff070',zig:1})}sfx('thunder')}
@@ -16921,7 +17313,7 @@ function rjpCast(i){const X=rjpS();if(!X||!RJ||state!=='play')return false;const
     else if(D.f==='gaze'){for(const e of L){const p=rjpP(e);rjpStop(e,1);p.reveal=8;p.noTun=8;if(p.under){p.under=0;e.hide=false;burst(e.x,e.y,'#8a6a48',10,120)}}X.fx.push({k:'ring',x,y,r:R,t:0,life:.6,c:'120,230,170'});sfx('roar')}
     else if(D.f==='rev'){L.sort((a,b)=>b.hp-a.hp);for(const e of L.slice(0,3)){const p=rjpP(e);p.rev=Math.max(p.rev||0,e.type==='boss'?1:2.5);X.fx.push({k:'line',x1:x,y1:y-14,x2:e.x,y2:e.y-10,t:0,life:.6,c:'#e8402a'})}sfx('summon')}}
   sk.cd=D.cd;sk.max=D.cd;sk.act=D.dur||D.t||1.2;X.show=null;X.fx.push({k:'cast',x,y,r:R,t:0,life:.7,c:col});
-  nums.push({x,y:y-52,v:D.k+' '+D.n,life:1.2,c:col,big:true});sk.at={x,y,r:R};rjEmit('skill',sk.id,sk);return true}
+  {let yy=y-52;for(const q of nums)if(q.rjpCast&&q.life>.5&&Math.abs(q.x-x)<90&&Math.abs(q.y-yy)<14)yy=q.y-16;nums.push({x,y:yy,v:D.k+' '+D.n,life:1.2,c:col,big:true,rjpCast:1})}sk.at={x,y,r:R};rjEmit('skill',sk.id,sk);return true}
 /* builds inside a skill's boost */
 function rjpBuffOf(b){const X=RJ&&RJ.px;if(!X||!X.z.length||!b||b.x<-50)return null;let o=null;const c=rjBC(b);
   for(const z of X.z){if(z.k!=='buff')continue;if(z.only&&!z.only.includes(b.k))continue;if(Math.hypot(c.x-z.x,c.y-z.y)>z.r)continue;o=o||{};for(const k in z.v)o[k]=Math.max(o[k]||0,z.v[k])}return o}
@@ -17246,7 +17638,10 @@ function rjpFeatProp(F,X0,Y0,t){const glow=!F.used?.5+.5*Math.sin(t*3):0,ts=T*A;
   else if(F.k==='portc'&&!(F.act>0)){s.globalAlpha=F.used?.35:.8;for(let i=0;i<4;i++)pr(X0+2+i*4,Y0,1,3,'#3a3e50');pr(X0+1,Y0,14,1,'#22242e');s.globalAlpha=1}}
 function rjpDrawGround(X){const t=floorT,F=X.feat,ts=T*A;
   if(F){if(F.act>0)for(const [x,y] of F.tiles){const w=rjpT2W(x,y),sx=rjSX(w.x)-ts/2,sy=rjSY(w.y)-ts/2;
-      if(F.k==='sluice'){s.fillStyle=`rgba(70,140,220,${.38+.1*Math.sin(t*4+x+y)})`;s.fillRect(sx,sy,ts,ts);pr(sx+((t*14+x*5)%13),sy+3+((x+y)%3)*4,3,1,'#cfe8ff')}
+      if(F.k==='sluice'){if(RJ.G[y]&&RJ.G[y][x]==='b')continue;const set=F._set||(F._set=new Set(F.tiles.map(([a,b])=>b*RJW+a))),wet=(a,b)=>set.has(b*RJW+a)&&!(RJ.G[b]&&RJ.G[b][a]==='b');
+        s.fillStyle=`rgba(70,140,220,${.34+.08*Math.sin(t*4+x+y)})`;s.fillRect(sx,sy,ts,ts);s.fillStyle='rgba(190,225,255,.55)';
+        if(!wet(x,y-1))s.fillRect(sx,sy,ts,1);if(!wet(x,y+1))s.fillRect(sx,sy+ts-1,ts,1);if(!wet(x-1,y))s.fillRect(sx,sy,1,ts);if(!wet(x+1,y))s.fillRect(sx+ts-1,sy,1,ts);
+        pr(sx+((t*14+x*5)%13),sy+3+((x+y)%3)*4,3,1,'#cfe8ff')}
       else if(F.k==='bales'){s.fillStyle=`rgba(255,110,30,${.24+.12*Math.sin(t*9+x*3)})`;s.fillRect(sx,sy,ts,ts);for(let i=0;i<2;i++){const h=rjHash(x*7+i,y*3+((t*7)|0));pr(sx+2+h%12,sy+11-(h>>4)%8,2,3,i?'#ffd040':'#ff7a2a')}}}
     const w=rjpT2W(F.lx,F.ly);rjpFeatProp(F,rjSX(w.x)-ts/2,rjSY(w.y)-ts/2,t)}
   for(const z of X.z){const a=Math.max(0,Math.min(1,z.t/.6)),x=rjSX(z.x),y=rjSY(z.y),r=z.r*A;
@@ -17375,10 +17770,272 @@ RJHELP.push(['Skills, paths and weather',()=>`<p class="rjsmall"><b style="color
 /* ================= 16. balance with everything in (round 3): plain data, read once at load ================= */
 /* With every old build now 1×1 they pack tighter, so the open gates (bridge, outer gate) were easy: their yōkai get tougher.
    The keep stays the tightest map. hpk multiplies yōkai health on that map (the engine reads RJMAPS[m].hpk). */
-const RJPBAL={hpk:{bridge:1,gate:1,keep:.85},diffHp:[1.08,1.6,1.75]};
-for(const M of RJMAPS)if(RJPBAL.hpk[M.id]!=null)M.hpk=RJPBAL.hpk[M.id];
+/* Round 4: hpk can be one number, or [Normal, Hard, Oni]. The open gates were far easier than the keep on Hard and Oni (a bot with no
+   War Council won Hard there, and one with ~56 merit won Oni), so their yōkai get tougher on those two difficulties only. */
+const RJPBAL={hpk:{bridge:[1,1.3,1.45],gate:[1,1.3,1.45],keep:.85},diffHp:[1.08,1.6,1.75]};
+const rjpHpk=(id,d)=>{const v=RJPBAL.hpk[id];return v==null?null:Array.isArray(v)?(v[d]!=null?v[d]:v[v.length-1]):v};
+for(const M of RJMAPS){const v=rjpHpk(M.id,0);if(v!=null)M.hpk=v}
 RJPBAL.diffHp.forEach((v,i)=>{if(RJDIFF[i]&&v!=null)RJDIFF[i].hp=v});
+/* the engine reads RJMAPS[m].hpk when a yōkai spawns, so set it for this defence's difficulty just before (also right after a resume) */
+{const f0=rjSpawnOne;rjSpawnOne=function(){if(RJ){const M=RJMAPS[RJ.map],v=M&&rjpHpk(M.id,RJ.diff|0);if(v!=null)M.hpk=v}return f0.apply(this,arguments)}}
 
+/* ================= 守 Rōjō fx: the defence comes alive =================
+   Builds kick when they fire, projectiles have weight, hits flash in their element's colour, reactions burst, yōkai leave a
+   spirit and a coin, builds drop in, level up and sell with a show, waves open with a banner and close with a stamp, the seal cracks.
+   Everything hangs off the seams: rjOn events, and wraps of rjBuildsTick, rjFrameTick, rjDrawBuild, rjSprite (only while a build is
+   being drawn with a moving part), rjDrawProj (replaced, unknown kinds fall back), rjDrawFx, rjDrawTraps, rjDrawEnemyStatus,
+   rjDrawSeal, rjHit, rjReact, rjWave, rjWaveClear, rjSpawnOne, drawEmissive and rjHudTop, plus one RJHUDX painter.
+   Art rule: no new sprite frames. The hand-drawn sprites are only moved, squashed, tilted, sheared or flashed for a moment;
+   every particle, line, stamp and banner here is drawn in code.
+   Budget: at most RJFX.max particles alive (pooled objects, nothing thrown away per frame), at most RJFX.pbMax new ones a frame
+   (big one-off moments such as placing may go over the per-frame budget, never over the cap). RJFX.off = true switches it all off;
+   RJFX.F.<feature> = 0 switches one part off (fire, proj, hit, status, death, build, wave, seal).
+   Runtime state on builds and yōkai lives in '_fx...' fields, which z_rojo_save skips. */
+const RJFX={off:false,F:{fire:1,proj:1,hit:1,status:1,death:1,build:1,wave:1,seal:1},L:[],pool:[],max:220,pbMax:44,pb:44,frame:0,
+  coins:[],words:[],ban:null,bq:[],sealHit:0,monT:0,cutK:null,cuts:new Map(),vig:null};
+const rjfxOn=f=>!RJFX.off&&RJ&&SPECIAL==='rojo'&&RJFX.F[f];
+const rjfxH=(a,b)=>((a*73856093)^(b*19349663))>>>0;
+const rjfxLift=(x,y)=>typeof rjLift==='function'?rjLift(x,y):0;
+
+/* ---------- particles: world units, pooled; kinds: px (a square), puff (soft blob), ring (ellipse outline), flash (star),
+   glint (twinkle), wisp (a rising spirit), shard. em = drawn after the light pass (glows), gr = drawn on the ground layer,
+   rt = runs on real time (not sped up by ×2/×3) ---------- */
+function rjfxP(k,x,y,vx,vy,life,c,pri){const F=RJFX;if(F.L.length>=F.max)return null;if(!pri){if(F.pb<=0)return null;F.pb--}
+  const p=F.pool.pop()||{};p.k=k;p.x=x;p.y=y;p.vx=vx;p.vy=vy;p.t=0;p.life=life;p.c=c;p.sz=1;p.g=0;p.dr=0;p.rt=0;p.em=0;p.gr=0;p.r=0;p.r2=0;p.a=1;p.ph=Math.random()*6.28;F.L.push(p);return p}
+function rjfxStep(dt,gdt){const F=RJFX,L=F.L;for(let i=L.length-1;i>=0;i--){const p=L[i],d=p.rt?dt:gdt;p.t+=d;
+    if(p.t>=p.life){L[i]=L[L.length-1];L.pop();F.pool.push(p);continue}
+    if(p.dr){const f=Math.max(0,1-p.dr*d);p.vx*=f;p.vy*=f}p.vy+=p.g*d;p.x+=p.vx*d;p.y+=p.vy*d}}
+function rjfxClear(){const F=RJFX;for(const p of F.L)F.pool.push(p);F.L.length=0;F.coins.length=0;F.words.length=0;F.ban=null;F.bq.length=0;F.sealHit=0}
+/* draw one pass: 0 = ground, 1 = top (lit), 2 = glow (after the light pass) */
+function rjfxDraw(pass){const L=RJFX.L;if(!L.length)return;const ga=s.globalAlpha;
+  for(let i=0;i<L.length;i++){const p=L[i];if((p.gr?0:p.em?2:1)!==pass)continue;
+    const q=p.t/p.life,X=rjSX(p.x),Y=rjSY(p.y),fa=q<.6?1:1-(q-.6)/.4;
+    if(p.k==='px'){s.globalAlpha=ga*fa*p.a;s.fillStyle=p.c;s.fillRect(X,Y,p.sz,p.sz)}
+    else if(p.k==='puff'){const r=p.r+(p.r2-p.r)*q;s.globalAlpha=ga*(1-q)*p.a;s.fillStyle=p.c;const R=Math.max(1,Math.round(r));s.fillRect(X-R,Y-R+1,R*2,R*2-2);s.fillRect(X-R+1,Y-R,R*2-2,R*2)}
+    else if(p.k==='ring'){const r=(p.r+(p.r2-p.r)*(1-(1-q)*(1-q)))*A;s.globalAlpha=ga*(1-q)*p.a;s.strokeStyle=p.c;s.lineWidth=1;s.beginPath();s.ellipse(X,Y,Math.max(.5,r),Math.max(.5,r*(p.sz||.55)),0,0,TAU);s.stroke()}
+    else if(p.k==='flash'){const z=Math.max(1,Math.round(p.sz*(1-q*.6)));s.globalAlpha=ga*(1-q);s.fillStyle=p.c;s.fillRect(X-z,Y,z*2+1,1);s.fillRect(X,Y-z,1,z*2+1);s.fillStyle='#ffffff';s.fillRect(X-(z>1?1:0),Y-(z>1?1:0),z>1?3:1,z>1?3:1)}
+    else if(p.k==='glint'){const w=Math.sin(q*Math.PI),z=w>.6?2:1;s.globalAlpha=ga*w;s.fillStyle=p.c;s.fillRect(X-z,Y,z*2+1,1);s.fillRect(X,Y-z,1,z*2+1)}
+    else if(p.k==='wisp'){const sw=Math.round(Math.sin(p.t*7+p.ph)*1.5),a=(q<.15?q/.15:1-(q-.15)/.85)*p.a;s.globalAlpha=ga*a*.55;s.fillStyle=p.c;s.fillRect(X-2+sw,Y-1,5,4);s.globalAlpha=ga*a;s.fillRect(X-1+sw,Y,3,3);
+      s.fillRect(X+Math.round(sw*1.6),Y-3,1,3);s.fillStyle='#ffffff';s.fillRect(X+sw,Y+1,1,1);s.globalAlpha=ga*a*.6;s.fillStyle=p.c;s.fillRect(X-Math.round(sw*.8),Y+3,1,2)}
+    else if(p.k==='shard'){s.globalAlpha=ga*fa;s.fillStyle=p.c;s.fillRect(X,Y,2,1);s.fillStyle='#ffffff';s.fillRect(X,Y,1,1)}}
+  s.globalAlpha=ga}
+
+/* ---------- the clocks: game time ticks with the defence (×1/×2/×3), real time once a frame ---------- */
+{const f0=typeof rjFrameTick==='function'?rjFrameTick:null;rjFrameTick=function(dt){const r=f0?f0.apply(this,arguments):undefined;
+  try{if(!RJFX.off&&RJ){const n=Math.max(1,Math.min(3,RJ.speed|0)),d=Math.min(.1,Math.max(0,dt||0));RJFX.frame++;RJFX.pb=RJFX.pbMax;rjfxStep(d,d*n);rjfxTickUI(d)}}catch(e){console.error(e)}return r}}
+function rjfxTickUI(dt){const F=RJFX;
+  for(let i=F.coins.length-1;i>=0;i--){const c=F.coins[i];c.t+=dt;if(c.t>=c.dur){F.coins.splice(i,1);F.monT=.3}}
+  for(let i=F.words.length-1;i>=0;i--){const w=F.words[i];w.t+=dt;if(w.t>=w.dur)F.words.splice(i,1)}
+  if(F.ban){F.ban.t+=dt;if(F.ban.t>=F.ban.dur){F.ban=null;if(F.bq.length)F.ban=F.bq.shift()}}
+  if(F.sealHit>0)F.sealHit-=dt;if(F.monT>0)F.monT-=dt;
+  if(RJ&&RJ.builds)for(const b of RJ.builds){if(b._fxIn!=null){const p0=b._fxIn;b._fxIn+=dt;if(p0<RJFXDROP&&b._fxIn>=RJFXDROP)rjfxLand(b);if(b._fxIn>.42)b._fxIn=null}
+    if(b._fxUp!=null){b._fxUp+=dt;if(b._fxUp>.6)b._fxUp=null}}}
+rjOn('start',()=>rjfxClear());rjOn('end',()=>rjfxClear());
+
+/* ================= 1. builds firing: a kick on the sprite, a flash or puff at the muzzle ================= */
+/* where each kind's shot leaves the build (world units from its centre), matching rjBuildsTick */
+const RJFXMZ={arch:[0,-20,6],cannon:[0,-12,16],fire:[0,-22,2],water:[0,-18,6],frost:[0,-2,0],volt:[0,-28,0],wind:[0,-12,8]};
+{const f0=rjBuildsTick;rjBuildsTick=function(dt){if(!rjfxOn('fire'))return f0.apply(this,arguments);const B=RJ.builds;for(let i=0;i<B.length;i++)B[i]._fxPF=B[i].fire||0;
+  const r=f0.apply(this,arguments);try{const B2=RJ&&RJ.builds;if(B2)for(let i=0;i<B2.length;i++){const b=B2[i];if((b.fire||0)>(b._fxPF||0)+.01)rjfxFire(b)}}catch(e){console.error(e)}return r}}
+function rjfxFire(b){const c=rjBC(b),m=RJFXMZ[b.k],a=b.aim||0,ca=Math.cos(a),sa=Math.sin(a);if(!m){const p=rjfxP('puff',c.x,c.y+10,0,-10,.35,'#c8b89a');if(p){p.r=1;p.r2=3;p.a=.5}return}
+  const x=c.x+m[0]+ca*m[2],y=c.y+m[1]+sa*m[2],R=Math.random;let p;
+  if(b.k==='arch'){p=rjfxP('flash',x,y,0,0,.07,'#fff2c8');if(p){p.em=1;p.sz=1}}
+  else if(b.k==='cannon'){p=rjfxP('flash',x,y,0,0,.1,'#ffd27a',1);if(p){p.em=1;p.sz=3}
+    for(let i=0;i<3;i++){p=rjfxP('puff',x+ca*4,y+sa*4,ca*(40+R()*40)+(R()-.5)*20,sa*30-14-R()*16,.55+R()*.35,'#d8d0c4');if(p){p.r=1.5;p.r2=4+R()*2;p.a=.55;p.dr=2.4}}
+    for(let i=0;i<2;i++){p=rjfxP('px',x,y,ca*120+(R()-.5)*90,sa*120+(R()-.5)*90,.18,'#ffb050');if(p)p.em=1}}
+  else if(b.k==='fire'){for(let i=0;i<3;i++){p=rjfxP('px',x+(R()-.5)*8,y,(R()-.5)*20,-70-R()*50,.35+R()*.2,i%2?'#ffd27a':'#ff8a3a');if(p)p.em=1}}
+  else if(b.k==='water'){for(let i=0;i<3;i++){p=rjfxP('px',x,y,ca*(70+R()*60)+(R()-.5)*30,sa*60-50-R()*40,.4,i%2?'#9fd8ff':'#5ab4ff');if(p)p.g=420}}
+  else if(b.k==='frost'){for(let i=0;i<4;i++){const q=i/4*TAU+R()*.6;p=rjfxP('px',x+Math.cos(q)*8,y-12+Math.sin(q)*4,Math.cos(q)*40,Math.sin(q)*20-10,.6,'#eaf8ff');if(p)p.dr=1.5}}
+  else if(b.k==='volt'){for(let i=0;i<3;i++){const q=R()*TAU;p=rjfxP('px',x,y,Math.cos(q)*130,Math.sin(q)*130,.14,i?'#ffe45a':'#ffffff');if(p)p.em=1}}
+  else if(b.k==='wind'){for(let i=0;i<3;i++){p=rjfxP('px',x,y+(i-1)*5,ca*(110+R()*40),sa*(110+R()*40),.35,'#c8f8de');if(p){p.dr=2;p.a=.8}}}}
+
+/* the sprite's own kick, and the parts that move by themselves (the bell swings after each toll, the banner's cloth ripples).
+   rjDrawBuild(b,X,Y): X,Y = screen px of the footprint's top-left; the sprite stands on (X + fw*8, Y + fh*16). */
+const RJFXDROP=.15;
+/* parts cut out of a sprite and drawn moving on their own: [x, y, w, h] in sprite px, for the art's current size only */
+const RJFXPART={bell:{w:22,h:28,r:[5,9,13,16],px:11,py:9},banner:{w:12,h:32,r:[4,3,8,21]}};
+{const f0=rjSprite;rjSprite=function(k){const im=f0.apply(this,arguments);if(!RJFX.cutK||k!==RJFX.cutK||!im)return im;
+  let c=RJFX.cuts.get(im);if(c===undefined){const P_=RJFXPART[k];c=null;if(P_&&im.c.width===P_.w&&im.c.height===P_.h){const cv_=document.createElement('canvas');cv_.width=P_.w;cv_.height=P_.h;const g=cv_.getContext('2d');g.drawImage(im.c,0,0);g.clearRect(...P_.r);c={c:cv_,ax:im.ax,ay:im.ay}}RJFX.cuts.set(im,c)}
+  return c||im}}
+function rjfxSway(b){if(b.k==='bell'){const t=floorT+((b.x*7+b.y*13)%10),ph=t%3;return .16*Math.sin(ph*6.2)*Math.exp(-ph*1.5)}return 0}
+{const f0=rjDrawBuild;rjDrawBuild=function(b,X,Y){if(!b||RJFX.off||!RJ||SPECIAL!=='rojo'||!RJB[b.k])return f0.apply(this,arguments);
+  const D=RJB[b.k],fw=b.fw||1,fh=b.fh||1,ax=X+fw*8,ay=Y+fh*16,F=RJFX.F;let sx=1,sy=1,dx=0,dy=0,rot=0,py=0;
+  /* dropping in after being placed, then a squash as it lands */
+  if(F.build&&b._fxIn!=null){const t=b._fxIn;if(t<RJFXDROP){const q=t/RJFXDROP;dy=-Math.round(22*(1-q*q));sy=1.06;sx=.96}else{const q=Math.min(1,(t-RJFXDROP)/.27);const w=Math.sin(q*Math.PI)*(1-q*.5);sy*=1-.16*w;sx*=1+.12*w}}
+  /* firing */
+  const f=F.fire&&b.fire>0&&D.slot==='tower'?Math.min(1,b.fire/.18):0;
+  if(f>0){const a=b.aim||0;
+    if(b.k==='cannon'){dx-=Math.round(Math.cos(a)*2*f);dy-=Math.round(Math.sin(a)*f);sy*=1-.06*f;sx*=1+.05*f}
+    else if(b.k==='volt'){const g=1+.1*Math.sin(f*Math.PI);sx*=g;sy*=g;py=12}
+    else if(b.k==='fire'){sy*=1+.08*f;sx*=1-.04*f}
+    else if(b.k==='wind'){rot=(Math.cos(a)>=0?1:-1)*.12*f}
+    else if((b.cells?b.cells.length:1)<=2){sy*=1-.08*f;sx*=1+.05*f}}
+  const sw=rjfxSway(b),part=sw!==0&&RJFXPART[b.k]||(b.k==='banner'?RJFXPART.banner:null);
+  const plain=sx===1&&sy===1&&!dx&&!dy&&!rot;if(plain&&!part)return f0.apply(this,arguments);
+  s.save();if(!plain){s.translate(ax+dx,ay+dy-py);if(rot)s.rotate(rot);if(sx!==1||sy!==1)s.scale(sx,sy);s.translate(-ax,-ay+py)}
+  let r;try{if(part)RJFX.cutK=b.k;r=f0.apply(this,arguments)}finally{RJFX.cutK=null}
+  try{if(part)rjfxPart(b,ax,ay,sw)}catch(e){}s.restore();return r}}
+/* draw the moving part from the untouched sprite: the bell swings from its hook, the banner's cloth ripples down its length */
+function rjfxPart(b,ax,ay,sw){const im=rjSprite(b.k,b.lv,b),P_=RJFXPART[b.k];if(!im||!P_||im.c.width!==P_.w||im.c.height!==P_.h)return;const ox=ax-im.ax,oy=ay-im.ay,[x,y,w,h]=P_.r;
+  if(b.k==='bell'){s.save();s.translate(ox+P_.px,oy+P_.py);s.transform(1,0,Math.tan(sw),1,0,0);s.drawImage(im.c,x,y,w,h,x-P_.px,y-P_.py,w,h);s.restore();return}
+  const t=floorT*4.2+(b.x*5+b.y*3);for(let j=0;j<h;j+=3){const hh=Math.min(3,h-j),o=Math.round(Math.max(0,Math.sin(t-j*.42))*(j/h)*1.6);s.drawImage(im.c,x,y+j,w,hh,ox+x+o,oy+y+j,w,hh)}}
+
+/* ================= 2. projectiles: arrows with fletching, shells on an arc over their shadow, fire orbs with a trail ================= */
+const rjfxProj0=rjDrawProj;
+function rjfxTrail(p){if(p._fxf===RJFX.frame)return;p._fxf=RJFX.frame;const y=p.y-(p.h||0);if(p._x1===undefined){p._x1=p._x2=p._x3=p.x;p._y1=p._y2=p._y3=y}
+  p._x3=p._x2;p._y3=p._y2;p._x2=p._x1;p._y2=p._y1;p._x1=p.x;p._y1=y}
+rjDrawProj=function(){if(RJFX.off||!RJ||!RJFX.F.proj)return rjfxProj0.apply(this,arguments);let other=null;
+  for(const p of RJ.proj){rjfxTrail(p);
+    if(p.k==='arrow'){const X=rjSX(p.x),Y=rjSY(p.y),a=p.a||0,c=Math.cos(a),n=Math.sin(a),tx=X-c*6,ty=Y-n*6;
+      s.globalAlpha=.25;pline(Math.round(tx-c*4),Math.round(ty-n*4),Math.round(tx),Math.round(ty),'#fff4dc');s.globalAlpha=1;
+      pline(Math.round(tx),Math.round(ty),Math.round(X),Math.round(Y),'#c8a878');pr(X+c,Y+n,1,1,'#ffffff');pr(X,Y,1,1,'#d8d8e0');
+      pr(tx-n,ty+c,1,1,'#e04838');pr(tx+n,ty-c,1,1,'#f4ead8');pr(tx-c-n,ty-n+c,1,1,'#e04838');pr(tx-c+n,ty-n-c,1,1,'#f4ead8')}
+    else if(p.k==='ball'){const gx=rjSX(p.x),gy=rjSY(p.y),h=(p.h||0)*A,X=gx,Y=gy-h,w=Math.max(2,6-Math.round(h/6));
+      s.globalAlpha=.32;pr(gx-w/2,gy+1,w,2,'#000000');s.globalAlpha=.3;pr(rjSX(p._x3)-1,rjSY(p._y3)-1,2,2,'#c8c0b8');s.globalAlpha=.45;pr(rjSX(p._x2)-1,rjSY(p._y2)-1,2,2,'#a8a0a0');s.globalAlpha=1;
+      pr(X-2,Y-2,5,5,'#0e0e12');pr(X-1,Y-2,3,4,'#2a2a34');pr(X-1,Y-1,1,1,'#9a9aaa')}
+    else if(p.k==='fireball'){/* drawn after the light pass, see rjfxGlowProj */}
+    else (other||(other=[])).push(p)}
+  if(other){const L=RJ.proj;RJ.proj=other;try{rjfxProj0.apply(this,arguments)}finally{RJ.proj=L}}};
+function rjfxGlowProj(){if(!RJ.proj.length)return;const t=floorT;
+  for(const p of RJ.proj){if(p.k!=='fireball')continue;const X=rjSX(p.x),Y=rjSY(p.y);
+    s.globalAlpha=.3;pr(rjSX(p._x3)-1,rjSY(p._y3)-1,2,2,'#ff4a1a');s.globalAlpha=.55;pr(rjSX(p._x2)-1,rjSY(p._y2)-1,3,3,'#ff6a2a');s.globalAlpha=.3;s.globalCompositeOperation='lighter';pr(X-4,Y-4,8,8,'#ff5a1a');s.globalCompositeOperation='source-over';
+    s.globalAlpha=1;pr(X-2,Y-2,4,4,'#ff8a3a');pr(X-1,Y-1,2,2,(Math.floor(t*20+p.x)&1)?'#fff0a0':'#ffd27a');
+    if(Math.random()<.25){const q=rjfxP('px',p.x+(Math.random()-.5)*6,p.y+(Math.random()-.5)*6,(Math.random()-.5)*20,-30,.25,'#ffb050');if(q)q.em=1}}
+  s.globalAlpha=1}
+
+/* ================= 3. hits: sparks in the element's colour ================= */
+const RJFXHC={phys:['#fff4dc','#d8c8a8'],fire:['#ffd27a','#ff8a3a'],water:['#cfe8ff','#5ab4ff'],frost:['#ffffff','#bfefff'],volt:['#ffffff','#ffe45a'],wind:['#e8fff2','#9af0c0'],oil:['#d8b070','#8a6a3a']};
+{const f0=rjHit;rjHit=function(e,dmg,el,b,o){const n=f0.apply(this,arguments);try{if(n>0&&rjfxOn('hit')&&!(o&&o.dot)&&e){const now=RJ.time||0;if(!(e._fxH>now)){e._fxH=now+.09;
+    const E=el||(b&&RJB[b.k]&&RJB[b.k].el)||'phys',C=RJFXHC[E]||RJFXHC.phys,y=e.y-10-rjfxLift(e.x,e.y),R=Math.random,nn=n>=20?4:3;
+    for(let i=0;i<nn;i++){const a=R()*TAU,v=60+R()*80;let p;
+      if(E==='water'){p=rjfxP('px',e.x+(R()-.5)*8,y,Math.cos(a)*v*.6,-40-R()*50,.35,C[i&1]);if(p)p.g=380}
+      else if(E==='frost'){p=rjfxP('shard',e.x,y,Math.cos(a)*v,Math.sin(a)*v-30,.3,C[1]);if(p)p.g=200}
+      else{p=rjfxP('px',e.x,y,Math.cos(a)*v,Math.sin(a)*v*.7-20,.2+R()*.1,C[i&1]);if(p){p.em=E!=='phys'&&E!=='oil'?1:0;p.dr=3}}}}}}catch(x){}return n}}
+
+/* ---------- the glow pass: after the light pass, so sparks, flashes, fire and spirits are never dimmed by the night ---------- */
+{const de=drawEmissive;drawEmissive=function(){const r=de.apply(this,arguments);if(RJFX.off||!RJ||SPECIAL!=='rojo')return r;
+  try{if(RJFX.F.proj)rjfxGlowProj();if(RJFX.F.status)rjfxStatusGlow();rjfxDraw(2)}catch(e){console.error(e)}return r}}
+{const f0=rjDrawFx;rjDrawFx=function(){const r=f0.apply(this,arguments);if(!RJFX.off&&RJ)try{rjfxDraw(1)}catch(e){console.error(e)}return r}}
+{const f0=rjDrawTraps;rjDrawTraps=function(){const r=f0.apply(this,arguments);if(!RJFX.off&&RJ)try{rjfxDraw(0)}catch(e){console.error(e)}return r}}
+
+/* ================= 4. reactions: a burst in the reaction's colour, and its name as a word that pops (one word per spot, not a pile) ================= */
+{const f0=rjReact;rjReact=function(e,k){const n0=nums.length,r=f0.apply(this,arguments);try{if(rjfxOn('hit')&&e&&RJREACT[k]){const R=RJREACT[k],L=rjfxLift(e.x,e.y),y=e.y-12-L;
+    if(nums.length>n0&&nums[nums.length-1].v===R.k+' '+R.n)nums.pop();
+    const W=RJFX.words,o=W.find(w=>w.k===k&&w.t<.45&&Math.abs(w.x-e.x)<56&&Math.abs(w.y-y)<40);
+    if(o){o.n++;o.t=.06}else{if(W.length>=8)W.shift();W.push({k,x:e.x,y:y-24,t:0,dur:1.05,n:1,c:R.c,s:R.k+' '+R.n})}
+    let p=rjfxP('ring',e.x,y,0,0,.4,R.c,1);if(p){p.em=1;p.r=4;p.r2=30;p.sz=.62}
+    for(let i=0;i<6;i++){const a=i/6*TAU+Math.random()*.5;p=rjfxP('px',e.x,y,Math.cos(a)*110,Math.sin(a)*80-20,.3,i&1?'#ffffff':R.c);if(p){p.em=1;p.dr=3;p.sz=i&1?1:2}}}}catch(x){}return r}}
+
+/* ================= 5. yōkai: what they carry shows on them; on death a spirit rises and a coin flies to the purse ================= */
+function rjfxSeed(e){return e._fxS||(e._fxS=1+(Math.random()*1e6|0))}
+{const f0=rjDrawEnemyStatus;rjDrawEnemyStatus=function(){const r=f0.apply(this,arguments);if(rjfxOn('status'))try{rjfxStatusTop()}catch(e){console.error(e)}return r}}
+function rjfxStatusTop(){const t=floorT;
+  for(const e of enemies){if(!e.rj||e.hp<=0)continue;const s0=e.rjs;if(!s0||!(s0.wet>0||s0.frz>0||s0.oil>0))continue;if(e.rjp&&(e.rjp.under||e.rjp.hid))continue;
+    const L=rjfxLift(e.x,e.y),X=rjSX(e.x),Yb=rjSY(e.y-L),rr=Math.max(3,Math.round((e.r||10)*A)),h=rjfxSeed(e);
+    if(s0.frz>0){/* ice: the block z_rojo draws, given faces, a lit edge, a crack and a glint; it flickers as it thaws */
+      const w=Math.round((e.r||10)*A*2)+4,x0=Math.round(X-w/2),y0=Yb-w-2,hh=w+2,th=s0.frz<.3?(Math.floor(t*16)&1?.5:1):1;
+      s.globalAlpha=.85*th;pr(x0,y0,1,hh,'#f4fdff');pr(x0+w-1,y0,1,hh,'#78b4dc');pr(x0,y0+hh-1,w,1,'#5a98c8');pr(x0+1,y0,w-2,1,'#ffffff');
+      s.globalAlpha=.6*th;for(let i=0;i<Math.min(4,w-4);i++)pr(x0+2+i,y0+2+i,1,1,'#ffffff');pline(x0+Math.round(w*.62),y0+1,x0+Math.round(w*.48),y0+Math.round(hh*.45),'#a8d8f4');pline(x0+Math.round(w*.48),y0+Math.round(hh*.45),x0+Math.round(w*.7),y0+hh-2,'#a8d8f4');
+      if(((t*2+h%7)%3)<.25){s.globalAlpha=th;pr(x0+w-4,y0+3,1,3,'#ffffff');pr(x0+w-5,y0+4,3,1,'#ffffff')}s.globalAlpha=1;continue}
+    if(s0.wet>0){/* drips */for(let i=0;i<2;i++){const ph=(t*1.5+i*.5+(h%97)/97)%1,x=X-rr+((h>>(i*5))%(rr*2+1));s.globalAlpha=(1-ph)*.9;pr(x,Yb-rr*1.6+ph*rr*1.5,1,2,'#8ad0ff')}s.globalAlpha=1}
+    if(s0.oil>0){const ph=(t*.9+(h%53)/53)%1;s.globalAlpha=(1-ph)*.8;pr(X-rr+((h>>3)%(rr*2+1)),Yb-rr+ph*rr,1,2,'#3a2a14');s.globalAlpha=1}}}
+function rjfxStatusGlow(){const t=floorT,fr=Math.floor(t*24);
+  for(const e of enemies){if(!e.rj||e.hp<=0)continue;const s0=e.rjs;if(!s0||!(s0.fire>0||s0.volt>0))continue;if(e.rjp&&(e.rjp.under||e.rjp.hid))continue;
+    const L=rjfxLift(e.x,e.y),X=rjSX(e.x),Yb=rjSY(e.y-L),rr=Math.max(3,Math.round((e.r||10)*A)),h=rjfxSeed(e);
+    if(s0.fire>0){for(let i=0;i<3;i++){const ph=(t*2.4+i*.33+(h%89)/89)%1,x=X-rr+((h>>(i*4))%(rr*2+1))+Math.round(Math.sin(t*9+i)*1);s.globalAlpha=1-ph*.9;
+        s.fillStyle=ph<.35?'#fff0a0':ph<.7?'#ffa040':'#ff5a1a';s.fillRect(x,Yb-rr*.5-Math.round(ph*rr*1.8),ph<.5?2:1,ph<.5?2:1)}s.globalAlpha=1}
+    if(s0.volt>0){for(let i=0;i<2;i++){const q=rjfxH(fr,h+i*31);if((q&3)!==0)continue;const x=X-rr+(q>>4)%(rr*2+1),y=Yb-rr*2+((q>>9)%(rr*2));s.fillStyle=i?'#ffe45a':'#ffffff';
+        s.fillRect(x,y,1,1);s.fillRect(x+1,y+1,1,1);s.fillRect(x,y+2,1,1);s.fillRect(x+1,y+3,1,1)}}}}
+/* the coin's flight ends on the mon counter (CSS px). z_rojo_place may set RJ.hudMonX / RJ.hudMonY to aim it exactly */
+function rjfxMonXY(k){if(RJ.hudMonX!=null)return [RJ.hudMonX,RJ.hudMonY];const tr=RJ.hudTR||(8+232*k),tb=RJ.hudTB||(6+46*k);return RJ.cmp?[tr-22*k,tb/2+1]:[tr-34*k,tb-14*k]}
+function rjfxCSS(wx,wy){return [((wx*A-CX)*PS)/DPR,((wy*A-CY)*PS)/DPR]}
+function rjfxCoin(wx,wy,delay,big){const F=RJFX;if(F.coins.length>=24)return;const [x,y]=rjfxCSS(wx,wy);F.coins.push({x,y,t:-(delay||0),dur:.55+(delay||0),big:!!big,ph:Math.random()*6})}
+rjOn('kill',e=>{if(!rjfxOn('death')||!e)return;const L=rjfxLift(e.x,e.y),bo=e.type==='boss';
+  for(let i=0;i<(bo?4:1);i++){const p=rjfxP('wisp',e.x+(i?(Math.random()-.5)*30:0),e.y-14-L,(Math.random()-.5)*8,-34-Math.random()*10,bo?1.6:1.05,bo?'#ffd8f0':'#c8f6ff',1);if(p)p.em=1}
+  if(bo){const p=rjfxP('ring',e.x,e.y-L,0,0,.7,'#ffe0b0',1);if(p){p.em=1;p.r=10;p.r2=90;p.sz=.6}}
+  rjfxCoin(e.x,e.y-16-L,0,e.rjElite);if(bo)for(let i=1;i<6;i++)rjfxCoin(e.x+(Math.random()-.5)*30,e.y-20-L,i*.05,1)});
+
+/* ================= 6. placing, upgrading, selling ================= */
+rjOn('place',b=>{if(rjfxOn('build')&&b)b._fxIn=0});
+function rjfxLand(b){if(!RJ)return;const c=rjBC(b),fw=b.fw||1,fh=b.fh||1,n=(b.cells||[1]).length,by=(b.ty+fh)*T-6,R=Math.random;
+  let p=rjfxP('ring',c.x,by-fh*6,0,0,.5,'#e8d8b0',1);if(p){p.gr=1;p.r=Math.max(fw,fh)*10;p.r2=Math.max(fw,fh)*18+16;p.sz=.5;p.a=.8;p.rt=1}
+  const m=Math.min(30,5+n*3);for(let i=0;i<m;i++){const a=R()*TAU,ex=Math.cos(a),ey=Math.sin(a);p=rjfxP('puff',c.x+ex*fw*14,by-fh*6+ey*fh*7,ex*(50+R()*40),ey*24-8,.45+R()*.35,R()<.5?'#d8c8a8':'#bca888',1);if(p){p.r=1.5;p.r2=3.5+R()*2;p.a=.75;p.dr=3;p.rt=1}}
+  sfx('land');shake=Math.max(shake,Math.min(5,1.5+n*.5))}
+rjOn('upgrade',b=>{if(!rjfxOn('build')||!b)return;b._fxUp=0;const cells=b.cells||[[b.x,b.y]],n=Math.min(26,8+cells.length*3),R=Math.random;
+  for(let i=0;i<n;i++){const [lx,ly]=cells[i%cells.length],x=(RJ.ox+lx+.15+R()*.7)*T,y=(RJ.oy+ly+.3+R()*.6)*T-12;const p=rjfxP(i%3?'glint':'px',x,y,(R()-.5)*10,-28-R()*34,.55+R()*.4,i%2?'#ffe8a0':'#ffd23f',1);if(p){p.em=1;p.rt=1}}
+  const c=rjBC(b);const p=rjfxP('ring',c.x,(b.ty+(b.fh||1))*T-8,0,0,.5,'#ffd27a',1);if(p){p.gr=1;p.em=0;p.r=8;p.r2=(b.fw||1)*18+12;p.sz=.5;p.rt=1}sfx('chime')});
+rjOn('sell',b=>{if(!rjfxOn('build')||!b)return;const c=rjBC(b),cells=b.cells||[[b.x,b.y]],R=Math.random,n=Math.min(7,3+Math.floor(rjRefund(b)/30));
+  for(let i=0;i<n;i++)rjfxCoin(c.x+(R()-.5)*16,c.y-14,i*.05);
+  for(const [lx,ly] of cells)for(let i=0;i<3;i++){const p=rjfxP('puff',(RJ.ox+lx+.2+R()*.6)*T,(RJ.oy+ly+.5+R()*.4)*T,(R()-.5)*30,-14-R()*16,.6+R()*.3,'#c8b8a0',1);if(p){p.r=2;p.r2=5;p.a=.6;p.dr=2;p.rt=1}}});
+/* the level-up flash and the new pip filling, drawn over the build (inside the build's own transform) */
+{const f0=rjDrawBuild;rjDrawBuild=function(b,X,Y){const r=f0.apply(this,arguments);if(b&&b._fxUp!=null&&!RJFX.off&&RJ&&RJB[b.k])try{const t=b._fxUp,fw=b.fw||1,fh=b.fh||1,ax=X+fw*8,ay=Y+fh*16;
+    if(t<.3){const im=rjSprite(b.k,b.lv,b);if(im){s.save();s.globalAlpha=(1-t/.3)*.75;s.globalCompositeOperation='lighter';s.drawImage(im.c,ax-im.ax,ay-im.ay);s.restore()}}
+    if(RJB[b.k].slot==='tower'&&b.lv>0&&t<.45){const i=b.lv-1,px=ax-3+i*4,py=ay-1,q=Math.min(1,t/.35);pr(px,py,3,2,'#2a1a10');pr(px,py,Math.max(1,Math.ceil(3*q)),2,q<1?'#fff4c0':'#ffd23f');if(q>.7){s.globalAlpha=1-(t-.25)/.2;pr(px+1,py-2,1,1,'#ffffff');s.globalAlpha=1}}}catch(e){}return r}}
+
+/* ================= 7. waves: a banner with a drum when a wave opens, a stamp when it is held, a title card when a boss comes ================= */
+if(typeof SFX==='object'&&typeof play==='function'&&typeof BUF==='object')Object.assign(SFX,{rjdon(t){if(!BUF.odaiko)return;play(BUF.odaiko,t,{g:.95,r:.95,v:.35});play(BUF.odaiko,t+.17,{g:.75,r:1.04,v:.3})}});
+function rjfxBan(o){const F=RJFX;if(o.k==='boss'&&F.ban&&F.ban.k!=='boss'){F.bq.push(o);return}if(F.ban&&o.k!=='boss'){F.bq.length=0}F.ban=o}
+{const f0=rjWave;rjWave=function(){const was=RJ&&RJ.phase,r=f0.apply(this,arguments);try{if(rjfxOn('wave')&&was==='build'&&RJ.phase==='wave'&&banner&&/Wave/.test(banner.text)){
+    const parts=banner.text.replace(/^守\s*/,'').split(' · ');banner=null;rjfxBan({k:'wave',t:0,dur:2.2,title:parts[0],of:RJ.endless?'':`of ${RJN}`,sub:parts.slice(1).join(' · '),boss:RJ.wave%5===0,done:0})}}catch(e){console.error(e)}return r}}
+{const f0=rjWaveClear;rjWaveClear=function(){const R0=RJ,r=f0.apply(this,arguments);try{if(rjfxOn('wave')&&RJ===R0&&RJ.phase==='build'&&banner&&/held/.test(banner.text)){
+    const parts=banner.text.replace(/^守\s*/,'').split(' · ');banner=null;rjfxBan({k:'clear',t:0,dur:2.3,title:parts[0],sub:parts.slice(1).join(' · '),done:0})}}catch(e){console.error(e)}return r}}
+{const f0=rjSpawnOne;rjSpawnOne=function(it){const r=f0.apply(this,arguments);try{if(it&&it.boss&&rjfxOn('wave')){const e=boss&&boss.rj?boss:null,nm=(e&&e.rjd&&e.rjd.n)||BOSSN[it.boss]||'A great yōkai',i=nm.indexOf(', ');
+    rjfxBan({k:'boss',t:0,dur:2.6,title:i>0?nm.slice(0,i):nm,sub:i>0?nm.slice(i+2):'',done:0});sfx('roar')}}catch(e){console.error(e)}return r}}
+/* CSS px; drawn under the HUD panels, in the field between the top and bottom HUD (RJFX.tb / RJFX.bb, from last frame's HUD) */
+function rjfxBanDraw(z,Wc,Hc,k){const B=RJFX.ban;if(!B||B.t<0)return;const tb=RJFX.tb||0,bb=RJFX.bb||Hc,t=B.t,out=Math.max(0,(t-(B.dur-.35))/.35),al=1-out,ink=RJC.ink;cx.save();cx.textBaseline='middle';
+  if(B.k==='wave'){const cy=tb+(bb-tb)*.3-out*8*k,bh=Math.round(38*k),bw=Math.round(Math.min(Wc*.72,340*k)),x0=Wc/2-bw/2,q=Math.min(1,t/.24),ww=bw*(1-(1-q)*(1-q)*(1-q));
+    if(!B.done&&t>=.24){B.done=1;sfx('rjdon')}const thud=t>=.24&&t<.4?Math.sin((t-.24)/.16*Math.PI)*2*k:0;cx.globalAlpha=al;
+    cx.fillStyle='rgba(16,8,4,.9)';cx.fillRect(x0*z,(cy-bh/2)*z,ww*z,bh*z);cx.fillStyle=RJC.gold;cx.fillRect((x0-10*k)*z,(cy-bh/2-3*k)*z,(ww+20*k)*z,Math.max(1,2*k*z));cx.fillRect((x0-10*k)*z,(cy+bh/2+1*k)*z,(ww+20*k)*z,Math.max(1,2*k*z));
+    cx.fillStyle=RJC.gold2;for(const xx of [x0-12*k,x0+ww+8*k])cx.fillRect(xx*z,(cy-bh/2-4*k)*z,4*k*z,4*k*z);
+    if(q>=1){const hx=x0+22*k,r_=13*k;cx.fillStyle='#a8262a';cx.beginPath();cx.arc(hx*z,(cy+thud*.5)*z,r_*z,0,TAU);cx.fill();cx.strokeStyle='#f4d8b0';cx.lineWidth=Math.max(1,1.5*k*z);cx.beginPath();cx.arc(hx*z,(cy+thud*.5)*z,(r_-3*k)*z,0,TAU);cx.stroke();
+      cx.fillStyle='#fff0d8';cx.font=rjFont(14*k);cx.textAlign='center';cx.fillText('守',hx*z,(cy+thud*.5+1)*z);
+      const tx=Wc/2+10*k;cx.font=rjFont(22*k);const tw=cx.measureText(B.title).width/z;cx.font=rjFont(12*k);const ow=B.of?cx.measureText(B.of).width/z+6*k:0;const x1=tx-(tw+ow)/2;
+      cx.font=rjFont(22*k);cx.textAlign='left';cx.fillStyle=ink;cx.fillText(B.title,(x1+1.5*k)*z,(cy+1.5*k+thud)*z);cx.fillStyle=B.boss?'#ff9a7a':RJC.gold2;cx.fillText(B.title,x1*z,(cy+thud)*z);
+      if(B.of){cx.font=rjFont(12*k);cx.fillStyle=RJC.mute;cx.fillText(B.of,(x1+tw+6*k)*z,(cy+3*k)*z)}
+      if(B.sub){cx.font=rjFont(12*k);const sw_=cx.measureText(B.sub).width/z+16*k,sy=cy+bh/2+14*k;cx.fillStyle='rgba(16,8,4,.82)';cx.fillRect((Wc/2-sw_/2)*z,(sy-9*k)*z,sw_*z,18*k*z);cx.fillStyle=B.boss?'#ffb0a0':RJC.txt;cx.textAlign='center';cx.fillText(B.sub,Wc/2*z,(sy+.5)*z)}}}
+  else if(B.k==='clear'){const cy=tb+(bb-tb)*.3,sz=44*k,q=Math.min(1,t/.15),sc=2.6-1.6*q,rot=-.36+.24*q,tw_=(()=>{cx.font=rjFont(20*k);return cx.measureText(B.title).width/z})(),tot=sz+12*k+tw_,sx=Wc/2-tot/2+sz/2;
+    if(!B.done&&t>=.15){B.done=1;sfx('slam')}cx.globalAlpha=al*Math.min(1,q*1.5);
+    if(t>=.15&&t<.6){const g=(t-.15)/.45;cx.strokeStyle=`rgba(200,50,40,${(1-g)*.8})`;cx.lineWidth=Math.max(1,2*k*z);cx.beginPath();cx.arc(sx*z,cy*z,(sz*.6+g*sz*.9)*z,0,TAU);cx.stroke()}
+    cx.save();cx.translate(sx*z,cy*z);cx.rotate(rot);cx.scale(sc,sc);const h_=sz/2;cx.fillStyle='rgba(0,0,0,.35)';cx.fillRect((-h_+2*k)*z,(-h_+3*k)*z,sz*z,sz*z);cx.fillStyle='#b8262a';cx.fillRect(-h_*z,-h_*z,sz*z,sz*z);
+    cx.strokeStyle='#f6dcc0';cx.lineWidth=Math.max(1,2*k*z);cx.strokeRect((-h_+4*k)*z,(-h_+4*k)*z,(sz-8*k)*z,(sz-8*k)*z);cx.fillStyle='#f6dcc0';cx.font=rjFont(24*k);cx.textAlign='center';cx.fillText('守',0,1*z);
+    cx.fillStyle='rgba(120,10,10,.5)';for(let i=0;i<5;i++){const a=i*1.9+.6;cx.fillRect(Math.cos(a)*(h_+3*k)*z,Math.sin(a)*(h_+3*k)*z,2*k*z,2*k*z)}cx.restore();
+    if(t>=.15){const g=Math.min(1,(t-.15)/.15),x1=sx+sz/2+12*k-(1-g)*10*k;cx.globalAlpha=al*g;cx.font=rjFont(20*k);cx.textAlign='left';cx.fillStyle=ink;cx.fillText(B.title,(x1+1.5*k)*z,(cy-6*k+1.5*k)*z);cx.fillStyle=RJC.gold2;cx.fillText(B.title,x1*z,(cy-6*k)*z);
+      if(B.sub){cx.font=rjFont(12*k);cx.fillStyle=ink;cx.fillText(B.sub,(x1+1*k)*z,(cy+12*k+1*k)*z);cx.fillStyle=RJC.good;cx.fillText(B.sub,x1*z,(cy+12*k)*z)}}}
+  else if(B.k==='boss'){const cy=tb+(bb-tb)*.42,full=60*k,q=Math.min(1,t/.2),bh=full*(out>0?1-out:q),x0=Math.max(0,(Wc-Math.min(Wc,620*k))/2),bw=Wc-2*x0;cx.globalAlpha=1;
+    cx.fillStyle='rgba(10,3,3,.88)';cx.fillRect(x0*z,(cy-bh/2)*z,bw*z,bh*z);cx.fillStyle='#b8262a';cx.fillRect(x0*z,(cy-bh/2)*z,bw*z,Math.max(1,2*k*z));cx.fillRect(x0*z,(cy+bh/2-2*k)*z,bw*z,Math.max(1,2*k*z));
+    if(q>=1&&out<.6){const g=Math.min(1,(t-.2)/.25);cx.globalAlpha=1-out/.6;cx.textAlign='center';cx.font=rjFont(11*k);cx.fillStyle='#ffb0a0';cx.fillText('A boss comes',Wc/2*z,(cy-18*k)*z);
+      cx.font=rjFont(22*k);const tw=cx.measureText(B.title).width/z;cx.fillStyle=ink;cx.fillText(B.title,(Wc/2+1.5*k)*z,(cy+1.5*k)*z);cx.fillStyle='#ff8a6a';cx.fillText(B.title,Wc/2*z,cy*z);
+      cx.fillStyle='#c8302a';cx.fillRect((Wc/2-tw/2-8*k)*z,(cy+11*k)*z,(tw+16*k)*g*z,Math.max(1,2*k*z));if(B.sub){cx.font=rjFont(11*k);cx.fillStyle=RJC.mute;cx.fillText(B.sub,Wc/2*z,(cy+21*k)*z)}}}
+  cx.restore()}
+/* reaction words: they pop in, rise a little and fade; a repeat on the same spot counts up instead of stacking */
+function rjfxWordsDraw(z,Wc,Hc,k){const W=RJFX.words;if(!W.length)return;cx.save();cx.textAlign='center';cx.textBaseline='middle';cx.lineJoin='round';
+  for(const w of W){const t=w.t,[x,y0]=rjfxCSS(w.x,w.y),sc=t<.12?1.45-.45*(t/.12):1,y=y0-t*16,a=t>w.dur-.3?(w.dur-t)/.3:1;if(a<=0)continue;cx.globalAlpha=a;cx.font=rjFont(13*k*sc);const tx=w.n>1?`${w.s} ×${w.n}`:w.s;
+    cx.lineWidth=3*z;cx.strokeStyle='rgba(10,5,3,.9)';cx.strokeText(tx,x*z,y*z);cx.fillStyle=w.c;cx.fillText(tx,x*z,y*z)}cx.restore()}
+/* coins on their way to the counter, and the counter's glint when they land (above the HUD) */
+function rjfxCoinsDraw(z,Wc,Hc,k){const C=RJFX.coins;const [tx,ty]=rjfxMonXY(k);cx.save();
+  for(const c of C){if(c.t<0)continue;const q=Math.min(1,c.t/(c.dur-(c.dur-.55))),e=1-(1-q)*(1-q),mx=c.x+(tx-c.x)*.25,my=Math.min(c.y,ty)-40*k,x=(1-e)*(1-e)*c.x+2*(1-e)*e*mx+e*e*tx,y=(1-e)*(1-e)*c.y+2*(1-e)*e*my+e*e*ty;
+    const r_=(c.big?4.5:3.5)*k*(1-q*.25),w=Math.max(.25,Math.abs(Math.cos(c.t*13+c.ph)));cx.fillStyle='#7a4a10';cx.beginPath();cx.ellipse(x*z,y*z,(r_*w+.8*k)*z,(r_+.8*k)*z,0,0,TAU);cx.fill();
+    cx.fillStyle='#ffd23f';cx.beginPath();cx.ellipse(x*z,y*z,r_*w*z,r_*z,0,0,TAU);cx.fill();if(w>.5){cx.fillStyle='#fff4c0';cx.fillRect((x-r_*w*.4)*z,(y-r_*.5)*z,Math.max(1,k*z),Math.max(1,1.5*k*z))}}
+  if(RJFX.monT>0){const g=RJFX.monT/.3;cx.globalAlpha=g*.8;cx.strokeStyle='#ffe8a0';cx.lineWidth=Math.max(1,1.5*k*z);cx.beginPath();cx.arc(tx*z,ty*z,(5+8*(1-g))*k*z,0,TAU);cx.stroke()}cx.restore()}
+
+/* ================= 8. the seal: cracks as it weakens, shards and a red edge flash when something gets through ================= */
+/* hand-placed crack paths on the seal's 30×30 art (sprite px), each shown once the seal has lost that share of its strength */
+const RJFXCRK=[[.15,[[14,11],[15,13],[14,15],[15,17]]],[.3,[[7,9],[6,11],[7,13],[6,15],[7,18]]],[.45,[[13,17],[12,19],[13,21],[12,23]]],[.6,[[22,9],[23,12],[22,15],[23,18],[22,21]]],
+  [.72,[[8,1],[10,2],[12,1],[13,2]]],[.84,[[17,12],[16,15],[17,18],[16,21],[17,24]]],[.92,[[19,1],[21,2],[23,1]]]];
+{const f0=rjDrawSeal;rjDrawSeal=function(){const r=f0.apply(this,arguments);if(rjfxOn('seal')&&RJ.seal)try{const S=RJ.seal,d=1-rjSealNow()/RJ.sealMax;if(d<.15)return r;
+    const im=typeof rjSprite==='function'&&rjSprite('seal',0);if(!im)return r;const ox=rjSX(S.x)-im.ax,oy=rjSY(S.y)+8-im.ay,kx=im.c.width/30,ky=im.c.height/30,glow=d>.6?.45+.35*Math.sin(floorT*5):0;
+    for(const [th,path] of RJFXCRK){if(d<th)continue;for(let i=1;i<path.length;i++){const a=path[i-1],b=path[i],x1=ox+Math.round(a[0]*kx),y1=oy+Math.round(a[1]*ky),x2=ox+Math.round(b[0]*kx),y2=oy+Math.round(b[1]*ky);
+        pline(x1,y1,x2,y2,'#1a0806');if(glow){s.globalAlpha=glow;pline(x1+1,y1,x2+1,y2,'#ff5a40');s.globalAlpha=1}}}}catch(e){}return r}}
+rjOn('leak',()=>{if(!rjfxOn('seal'))return;RJFX.sealHit=.6;const S=RJ.seal;if(!S)return;const R=Math.random;
+  for(let i=0;i<6;i++){const a=-Math.PI*(.15+R()*.7),p=rjfxP('shard',S.x+(R()-.5)*20,S.y-30,Math.cos(a)*(60+R()*60),Math.sin(a)*(70+R()*50),.6,i%2?'#f4ead8':'#ff8070',1);if(p){p.g=260;p.em=1}}
+  const p=rjfxP('ring',S.x,S.y-6,0,0,.45,'#ff5040',1);if(p){p.em=1;p.r=8;p.r2=60;p.sz=.55}});
+function rjfxVig(z,Wc,Hc){const g=RJFX.sealHit/.6;if(g<=0)return;let V=RJFX.vig;if(!V){V=RJFX.vig=document.createElement('canvas');V.width=160;V.height=90;const c=V.getContext('2d'),gr=c.createRadialGradient(80,45,22,80,45,92);
+    gr.addColorStop(0,'rgba(200,20,20,0)');gr.addColorStop(.6,'rgba(200,20,20,.25)');gr.addColorStop(1,'rgba(220,20,20,.9)');c.fillStyle=gr;c.fillRect(0,0,160,90)}
+  cx.save();cx.globalAlpha=g*.6;cx.imageSmoothingEnabled=true;cx.drawImage(V,0,0,Wc*z,Hc*z);cx.restore()}
+
+/* ---------- HUD hooks: banners, words and the red flash under the panels; coins above them ---------- */
+{const f0=rjHudTop;rjHudTop=function(z,Wc,Hc,k){if(!RJFX.off&&RJ&&state==='play')try{rjfxVig(z,Wc,Hc);rjfxWordsDraw(z,Wc,Hc,k);rjfxBanDraw(z,Wc,Hc,k)}catch(e){console.error(e)}return f0.apply(this,arguments)}}
+RJHUDX.push((z,Wc,Hc,k)=>{if(RJFX.off||!RJ)return;RJFX.tb=RJ.hudTB||0;RJFX.bb=RJ.hudBot||Hc;if(state==='play')rjfxCoinsDraw(z,Wc,Hc,k)});
 
 /* ================= 守 Rōjō save: a defence survives the page closing =================
    On iPhone, Safari often unloads the page, and a 15-wave defence is long. So the defence is written into SAVE.rojoSave (with the
@@ -17538,7 +18195,8 @@ if(/b\.k==='bell'/.test(String(rjMark))&&String(rjMark).length<260){const f0=rjM
     /* blood and sparks: at most one splash per yokai every 0.12s, at most 8 particles in it, and ~60 new ones a frame in all */
     if(parts.length>p0){if(e._pfT>now||RJPF.pb<=0)parts.length=p0;else{e._pfT=now+.12;const k=Math.min(parts.length-p0,8,RJPF.pb);RJPF.pb-=k;parts.length=p0+k}}
     /* stains on the road: one per yokai every 0.6s */
-    if(stains.length>s0){if(e._psT>now)stains.length=s0;else{e._psT=now+.6;stains.length=s0+1}}
+    /* the owner wants nothing on the roads: no blood stains in Rōjō at all */
+    if(stains.length>s0)stains.length=s0;
     /* numbers: hits on the same yokai within half a second count up on one number that follows it */
     if(!RJPF.inDot&&nums.length===n0+1){const nn=nums[n0],q=e._pfN,v=+nn.v;
       if(q&&q.life>.3&&q.life<=.8&&isFinite(v)&&isFinite(+q.v)){q.v=String(Math.round(+q.v+v));q.life=.8;q.x=e.x+(q.dx||0);q.y=e.y-26;q.c=nn.c;nums.length=n0}
@@ -17582,6 +18240,9 @@ rjDrawTerrain=function(){if(RJPF.off||!RJ||!RJ.G||!RJ.routes)return RJPF.terr0.a
   s.drawImage(C.c,C.x-CX,C.y-CY);
   if(C.live){rjTerrLiveBase();rjTerrGlowBase()}
   for(const f of RJTERRLIVE)try{f()}catch(e){console.error(e)}};
+
+/* no blood stains on Rōjō roads, whatever made them (soldiers, kills, skills) */
+{const f0=update;update=function(){const r=f0.apply(this,arguments);if(SPECIAL==='rojo'&&stains.length)stains.length=0;return r}}
 
 /* ================= after every sprite override: rebuild cached faces so every menu and the team column use the new art ================= */
 for(const k in FACES)delete FACES[k];
