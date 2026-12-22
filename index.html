@@ -16191,7 +16191,7 @@ function rjFinish(){const X=RJ;if(!X)return;const R=rjR(),m=X.map,d=X.diff,D=RJD
 function rjResults(){const L=RJLAST;if(!L)return;state='menu';const M=RJMAPS[L.map],D=RJDIFF[L.diff];
   const net=!SAVE.acct?'Create an account to post to the board.':L.held<1?'Hold at least one wave to get on the board.':(L.net||'Posting to the board…');
   const rx=L.top.length?L.top.map(([k,n])=>`${RJREACT[k].k} ${RJREACT[k].n} ×${n}`).join(' · '):'none';
-  overlay(`<h3>${L.won?'守 The gate held':'守 The seal broke'}</h3><p>${M.jp} ${esc(M.n)} · <span style="color:${D.c}">${D.n}</span> · Waves held <b>${L.held}</b> · Seal <b>${L.seal}/${L.sealMax}</b> · ${Math.floor(L.t/60)}:${String(L.t%60).padStart(2,'0')}${L.better?' · <span style="color:#ffd27a">New best</span>':''}</p>
+  overlay(`<h3>${L.won?'守 The gate held':L.seal>0?'守 You left the defence':'守 The seal broke'}</h3><p>${M.jp} ${esc(M.n)} · <span style="color:${D.c}">${D.n}</span> · Waves held <b>${L.held}</b> · Seal <b>${L.seal}/${L.sealMax}</b> · ${Math.floor(L.t/60)}:${String(L.t%60).padStart(2,'0')}${L.better?' · <span style="color:#ffd27a">New best</span>':''}</p>
     <p class="rjsmall">${L.kills} kills · ${L.leaks} got through · reactions ${L.reacts} (${rx})</p>
     <p class="rrew">Pay <b>${L.pay}</b> mon · <b>功${L.merit}</b> merit${L.keys?` · <b>鍵 ${L.keys}</b>`:''}</p>${L.un.length?`<p class="rrew" style="color:#ffd27a">${L.un.map(esc).join('<br>')}</p>`:''}<p class="rjsmall" id="rjNet">${esc(net)}</p>
     <div class="menu">${btn('rjAgain','Try again')}${btn('rjCouncilGo','War Council','','b2')}${btn('rjBoard','Board','res','b2')}${btn('rjHome','Back to the Gate Market','','b2')}</div>`)}
@@ -19626,6 +19626,15 @@ function rjQWindow(now){const Q=RJQ,a=Array.from(Q.gap.subarray(0,Q.n)).sort((x,
   if(PERFHOLD<1e8)PERFHOLD=1e6;
   if(state==='play'&&g>0&&g<250&&!document.hidden){if(Q.n<240)Q.gap[Q.n++]=g;Q.work+=w;if(!Q.t0)Q.t0=now;if(now-Q.t0>=1000&&Q.n>=8)rjQWindow(now)}else{Q.n=0;Q.work=0;Q.t0=now}
   Q.show+=(Q.q-Q.show)*Math.min(1,g/600);if(Math.abs(Q.q-Q.show)<.01)Q.show=Q.q;return r}}
+
+/* when a defence ends (won, lost or given up) RJ is let go at once, but the results panel and the fade that follows still show the field.
+   The finished defence is kept as RJGHOST and lent back to RJ only while a frame is drawn, so the real map stays behind the panel. */
+let RJGHOST=null;
+{const f0=rjFinish;rjFinish=function(){const X=RJ,r=f0.apply(this,arguments);if(X&&!RJ&&SPECIAL==='rojo'){X.phase='over';X.sel=X.pl=X.info=X.tip=null;X.tray=false;X.proj=[];RJGHOST=X}return r}}
+{const f0=draw;draw=function(){if(RJGHOST&&(RJ||SPECIAL!=='rojo'))RJGHOST=null;if(!RJGHOST)return f0.apply(this,arguments);RJ=RJGHOST;try{return f0.apply(this,arguments)}finally{RJ=null}}}
+{const f0=rjHud;rjHud=function(){if(RJ&&RJ===RJGHOST){RJUI=[];return}return f0.apply(this,arguments)}}
+/* and a run's touch buttons don't show behind the results */
+{const f0=touchDraw;touchDraw=function(){if(RJGHOST&&(!RJ||RJ===RJGHOST)&&SPECIAL==='rojo')return;return f0.apply(this,arguments)}}
 
 /*ART-BEGIN*/
 /* ---------- art: every grid below is typed by hand, one pixel per letter; '.' is empty. Nothing is generated, mirrored or recoloured. ----------
